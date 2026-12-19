@@ -6,6 +6,8 @@ This offline pilot checks whether readers can derive the answer to each public `
 
 ## Coordinator setup
 
+Use [separate practice cases](reviewer-calibration.md) before exposing readers to these prompts. Record their prior exposure, first-attempt results and the coordinator’s decision on the ambiguity explanation privately. Exclude practice results from the review.
+
 Use a clean checkout at a recorded revision. From its root, run the following in a POSIX shell with Git, Python and `mktemp`. Keep the same shell open for the check and record the private workspace path. The [packet script](../scripts/review_packets.py) needs only the standard library. Keep the private workspace outside the checkout, on a local disk with restricted access.
 
 ```sh

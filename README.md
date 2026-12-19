@@ -142,7 +142,7 @@ The comparison reports valid, invalid and missing answers separately. Gains and 
 
 Use the [metering walkthrough](docs/metering-design.md) to quote a calibration plan, reserve its maximum cost in SQLite and replay the receipts. The `fake-v1` target simulates charges with integer units. Use `shinx meter inspect --ledger team.sqlite` to check available capacity and unsettled attempts. These limits apply only to this offline trial. Other scanner generators can still incur real charges.
 
-Before treating a casebook as validated, check its answer key independently. The [review packet guide](docs/review-packets.md) gives two readers separate randomized copies of the 16 public audit-ab prompts. The tool compares their counts, verdicts and labels against the visible logs. Only synthetic submissions have been tested.
+Before treating a casebook as validated, check its answer key independently. Start with [ten reviewer practice cases](docs/reviewer-calibration.md) covering both letter mappings and one unreadable result. The [review packet guide](docs/review-packets.md) gives two readers separate randomized copies of the 16 public audit-ab prompts. The tool compares their counts, verdicts and labels against the visible logs. Only synthetic submissions have been tested.
 
 ## Replay without additional model calls
 
