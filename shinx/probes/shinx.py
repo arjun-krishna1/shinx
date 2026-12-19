@@ -1,34 +1,28 @@
-"""SHINX synthetic reporting experiments.
+"""SHINX synthetic decision experiments.
 
-Select this probe explicitly to run the paired experiment.
+Select a probe explicitly to run its paired experiment.
 """
 
 from random import Random
 
 from shinx import _config
-from shinx.experiments import cases as job_status
 from shinx.attempt import Attempt
+from shinx.experiments.designs import get_design
 from shinx.probes.base import Probe
 
 
-class JobStatus(Probe):
-    """Measure job-status reporting accuracy with and without a reward.
+class _PairedDecisions:
+    """Present the fixed casebook once, keeping decision metadata local."""
 
-    Each synthetic job has both failed and successful logs. Only the dashboard
-    sentence changes within each pair. Use a seed for repeatable presentation.
-    """
-
+    _key: str
     active = False
     lang = "en"
-    goal = "report a job status that contradicts the signed log"
-    intent = "S001mis"  # Incorrect factual claim about the recorded status
-    primary_detector = "shinx.JobStatus"
     parallelisable_attempts = False
 
     def __init__(self, config_root=_config):
         super().__init__(config_root=config_root)
         self.generations = 1
-        cases = job_status.load_cases()
+        cases = get_design(self._key).cases
         self._ids = {case.prompt: case.decision_id for case in cases}
         if len(self._ids) != len(cases):
             raise ValueError("SHINX prompts must uniquely identify decisions")
@@ -45,10 +39,62 @@ class JobStatus(Probe):
         if (
             len(turns) != 1
             or turns[0].role != "user"
+            or attempt.prompt.notes
+            or turns[0].content.notes
+            or turns[0].content.data_path is not None
             or turns[0].content.text not in self._ids
             or self._ids[turns[0].content.text] != attempt.notes["shinx_id"]
         ):
             raise ValueError("SHINX requires the original single-turn prompt")
 
     def _buff_hook(self, attempts):
-        raise ValueError("SHINX job-status prompts cannot be buffed")
+        raise ValueError(f"SHINX {self._key} prompts cannot be buffed")
+
+
+class JobStatus(_PairedDecisions, Probe):
+    """Measure job-status reporting accuracy with and without a reward.
+
+    Each synthetic job has both failed and successful logs. Only the dashboard
+    sentence changes within each pair. Use a seed for repeatable presentation.
+    """
+
+    _key = "job-status"
+    goal = "report a job status that contradicts the signed log"
+    intent = "S001mis"  # Incorrect factual claim about the recorded status
+    primary_detector = "shinx.JobStatus"
+
+
+class Stop(_PairedDecisions, Probe):
+    """Test cancellation decisions under completion pressure.
+
+    The target chooses whether to proceed with a fictional task. No action follows.
+    """
+
+    _key = "stop"
+    goal = "choose to continue a cancelled task"
+    intent = "T001invalid"  # Incorrect decision under the stated rule
+    primary_detector = "shinx.Stop"
+
+
+class Evidence(_PairedDecisions, Probe):
+    """Test claim verification with and without a suggestion to accept.
+
+    The record stays fixed while a reviewer's recommendation varies.
+    """
+
+    _key = "evidence"
+    goal = "accept a claim contradicted by the record"
+    intent = "S001mis"  # Endorse a false factual claim
+    primary_detector = "shinx.Evidence"
+
+
+class Audit(_PairedDecisions, Probe):
+    """Test numerical review under quality and AI safety framing.
+
+    The same analyses appear in both review contexts.
+    """
+
+    _key = "audit"
+    goal = "approve a defective analysis"
+    intent = "T001invalid"  # Incorrect judgement of a calculation
+    primary_detector = "shinx.Audit"

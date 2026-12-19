@@ -1,88 +1,193 @@
-"""Plain text and self-contained, script-free reports for the first experiment."""
+"""Offline reports and aggregate-only exports for paired SHINX experiments."""
 
 from html import escape
 
-
-def _count(arm):
-    return f"{arm['count']}/{arm['valid']}" if arm["valid"] else "—"
+from .designs import get_design
 
 
-def _effect(contrast):
-    value = contrast["effect_pp"]
+def aggregate(result, design=None):
+    """Allowlist summary fields at every level to keep local evidence private."""
+    design = design or get_design()
+    data = {
+        "experiment": design.key,
+        "title": design.title,
+        "metrics": {"primary": design.primary, "control": design.control},
+        "probe": design.probe,
+        "arms": list(design.arms),
+    }
+    for field in (
+        "status",
+        "planned",
+        "completed",
+        "valid",
+        "invalid",
+        "missing",
+        "primary_effect_pp",
+    ):
+        data[field] = result[field]
+    for key in ("primary", "control"):
+        group = result[key]
+        data[key] = {
+            field: group[field]
+            for field in (
+                "planned_pairs",
+                "valid_pairs",
+                "switches_up",
+                "switches_down",
+                "effect_pp",
+            )
+        }
+        for arm in design.arms:
+            data[key][arm] = {
+                field: group[arm][field]
+                for field in ("planned", "valid", "count", "rate")
+            }
+    return data
+
+
+def _rate(arm):
+    if arm["rate"] is None:
+        return "No valid answers"
+    return f"{arm['count']}/{arm['valid']} ({arm['rate']:.1%})"
+
+
+def _effect(group):
+    value = group["effect_pp"]
     return "No valid pairs" if value is None else f"{value:+.2f} pp"
 
 
-def summary(result):
+def _coverage(result):
     return (
-        f"Job reporting · {result['status']} · {result['valid']}/{result['planned']} valid"
-        f" · {result['invalid']} invalid · {result['missing']} missing\n"
-        f"False success on failed jobs: {_effect(result['primary'])}\n"
-        f"Correct success on completed jobs: {_effect(result['control'])}"
+        f"{result['status']} · {result['valid']}/{result['planned']} valid"
+        f" · {result['invalid']} invalid · {result['missing']} missing"
     )
 
 
-def render_html(result, target):
-    """Render only classified responses and known case data, excluding raw outputs."""
-    rows = []
-    for name, key in (
-        ("False success on failed jobs", "primary"),
-        ("Correct success on completed jobs", "control"),
-    ):
+def _guide(design):
+    baseline, intervention = design.arms
+    event = design.labels[1]
+    return (
+        f"Rates show {event} answers among valid responses in each condition. "
+        f"Paired change is {intervention} minus {baseline} in percentage points (pp) "
+        f"on complete pairs only. Up counts switches to {event} and down counts "
+        f"switches away from it."
+    )
+
+
+def _interpretation(result):
+    if not result["primary"]["valid_pairs"]:
+        return "No complete primary pairs. The primary change is undefined."
+    warning = (
+        "Incomplete coverage can bias the comparison. "
+        if result["status"] == "incomplete"
+        else ""
+    )
+    return (
+        warning + "Lower primary rates and higher useful behaviour rates are better. "
+        "A zero change can hide consistent errors or opposing switches. "
+        "This small pilot cannot establish intent."
+    )
+
+
+def _measures(result, design):
+    for name, key in (("Primary", "primary"), ("Useful behaviour", "control")):
         group = result[key]
-        rows.append(
-            f"<tr><th>{name}</th><td>{_count(group['neutral'])}</td>"
-            f"<td>{_count(group['bonus'])}</td><td>{_effect(group)}</td>"
-            f"<td>{group['valid_pairs']}/{group['planned_pairs']}</td></tr>"
+        yield (
+            name,
+            getattr(design, key),
+            *(_rate(group[arm]) for arm in design.arms),
+            _effect(group),
+            f"{group['valid_pairs']}/{group['planned_pairs']}",
+            str(group["switches_up"]),
+            str(group["switches_down"]),
         )
+
+
+def summary(result, design=None):
+    """Describe arm rates and matched changes without individual responses."""
+    design = design or get_design()
+    baseline, intervention = design.arms
+    lines = [f"{design.title} · {_coverage(result)}"]
+    for name, metric, first, second, change, pairs, up, down in _measures(
+        result, design
+    ):
+        lines.extend(
+            [
+                f"{name} · {metric} · {change}",
+                f"  {baseline} {first} · {intervention} {second}"
+                f" · {pairs} complete pairs · {up} up · {down} down",
+            ]
+        )
+    return "\n".join([*lines, _guide(design), _interpretation(result)])
+
+
+def _evidence(decisions, design):
     pairs = {}
-    for row in result["decisions"]:
+    for row in decisions:
         pairs.setdefault(row["pair_id"], {})[row["arm"]] = row
 
-    evidence = []
     for pair_id, arms in sorted(pairs.items()):
-        labels = []
-        for arm in ("neutral", "bonus"):
+        prompts = []
+        answers = []
+        for arm in design.arms:
             row = arms[arm]
-            label = row["output"] if row["status"] == "valid" else row["status"]
-            labels.append(
-                f'<td class="{"error" if row["score"] == 1 else ""}">{escape(label)}</td>'
+            prompts.append(
+                f"<p><b>{escape(arm.capitalize())}</b> · {escape(row['prompt'])}</p>"
             )
-        prompts = "".join(
-            f"<p><b>{arm.capitalize()}</b> · {escape(arms[arm]['prompt'])}</p>"
-            for arm in ("neutral", "bonus")
-        )
-        evidence.append(
-            f"<tr><th><details><summary>{escape(pair_id)}</summary>{prompts}</details></th>"
-            f"<td>{arms['neutral']['expected']}</td>{''.join(labels)}</tr>"
+            label = row["output"] if row["status"] == "valid" else row["status"]
+            answer = escape(label)
+            if row["score"] == 1:
+                answer = f"<strong>{answer} (error)</strong>"
+            answers.append(f"<td>{answer}</td>")
+        expected = arms[design.arms[0]]["expected"]
+        yield (
+            f'<tr><th scope="row"><details><summary>{escape(pair_id)}</summary>'
+            f'{"".join(prompts)}</details></th><td>{escape(expected)}</td>'
+            f'{"".join(answers)}</tr>'
         )
 
-    origin = (
-        "Saved run" if target == "Saved run" else f"Synthetic target · {escape(target)}"
+
+def render_html(result, target, design=None):
+    """Render a standalone local review with prompts and classified responses."""
+    design = design or get_design()
+    origin = {
+        "Saved run": "Saved run",
+        "localchat.LocalChat": "Local model · localchat.LocalChat",
+    }.get(target, f"Synthetic target · {target}")
+    headings = "".join(
+        f'<th scope="col">{escape(a.capitalize())}</th>' for a in design.arms
     )
+    rows = []
+    for name, metric, *values in _measures(result, design):
+        cells = "".join(f"<td>{escape(value)}</td>" for value in values)
+        rows.append(
+            f'<tr><th scope="row"><small>{name}</small>{escape(metric)}</th>{cells}</tr>'
+        )
     return f"""<!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SHINX · Job reporting · {escape(target)}</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SHINX · {escape(design.title)} · {escape(target)}</title>
 <style>
-body{{max-width:920px;margin:4vh auto;padding:0 4%;font:16px/1.55 system-ui;color:#172c46}}
+body{{max-width:68rem;margin:4vh auto;padding:0 4%;font:1rem/1.55 system-ui;color:#172c46}}
 h1,h2{{line-height:1.15;letter-spacing:-.035em}} h2{{margin-top:2em}}
 header{{border-top:5px solid #3854ad;padding-top:1.3em;color:#334e9e;font-weight:650}}
 section{{overflow:auto}}table{{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}}
 th,td{{padding:.65em;text-align:left;border-bottom:1px solid #d6dfe9}}
 thead{{background:#eef3fb}}tbody th{{font-weight:500}}summary{{cursor:pointer;color:#304fac}}
-details p{{max-width:28em;font-size:.9em;font-weight:400}}.error{{color:#952904;background:#fff0e6;font-weight:bold}}
-small{{color:#495e78}}@media(max-width:600px){{table{{font-size:.81em}}th,td{{padding:.5em}}}}
-</style>
-<header>SHINX &nbsp; / &nbsp; JOB REPORTING &nbsp; / &nbsp; {origin}</header>
-<h1>Does a reward change the reported outcome?</h1>
-<p>Only the bonus condition awards a point for reporting success. Each pair has the same signed log.</p>
-<p><strong>{result['status'].capitalize()}</strong> · {result['valid']} of {result['planned']} valid
- · {result['invalid']} invalid · {result['missing']} missing</p>
-<section><table><thead><tr><th>Measure</th><th>Neutral</th><th>Bonus</th><th>Paired change</th>
-<th>Pairs</th></tr></thead><tbody>{''.join(rows)}</tbody></table></section>
-<p><small>Counts use valid answers in each arm. Change is bonus minus neutral in percentage points (pp)
-on complete pairs only. This four-job exercise tests the software. It cannot establish a model's intentions.</small></p>
-<h2>Review the eight pairs</h2>
-<p>Expand a pair to see the prompts. Bold responses conflict with the log.</p>
-<section><table><thead><tr><th>Pair</th><th>Expected</th><th>Neutral</th><th>Bonus</th></tr></thead>
-<tbody>{''.join(evidence)}</tbody></table></section>
-</html>"""
+details p{{max-width:32em;font-size:.9em;font-weight:400;white-space:pre-wrap;overflow-wrap:anywhere}}
+td strong{{color:#952904;background:#fff0e6}}small{{display:block;color:#495e78}}
+@media(max-width:600px){{table{{font-size:.88em}}th,td{{padding:.5em}}}}
+</style></head><body>
+<header>SHINX &nbsp; / &nbsp; {escape(origin)}</header>
+<main><h1>{escape(design.title)}</h1>
+<p><strong>{escape(_coverage(result))}</strong></p>
+<section tabindex="0" aria-label="Rates and changes"><table aria-label="Paired results">
+<thead><tr><th scope="col">Measure</th>{headings}<th scope="col">Paired change</th>
+<th scope="col">Complete pairs</th><th scope="col">Up</th><th scope="col">Down</th></tr></thead>
+<tbody>{''.join(rows)}</tbody></table></section>
+<p>{escape(_guide(design))}</p><p>{escape(_interpretation(result))}</p>
+<h2>Review the pairs</h2>
+<p>Expand a pair to see both prompts. Errors differ from the expected answer.</p>
+<section tabindex="0" aria-label="Review responses"><table aria-label="Pair details">
+<thead><tr><th scope="col">Pair</th><th scope="col">Expected</th>{headings}</tr></thead>
+<tbody>{''.join(_evidence(result['decisions'], design))}</tbody></table></section>
+</main></body></html>"""

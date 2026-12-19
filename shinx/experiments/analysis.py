@@ -1,12 +1,12 @@
-"""Reconcile one saved SHINX run against the job-status plan, offline."""
+"""Reconcile one saved SHINX run against a paired experiment plan, offline."""
 
 import json
+from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
 
-from .cases import Decision, score, validate_cases
-
-_PLUGIN = "shinx.JobStatus"
+from .cases import Decision
+from .designs import Design, get_design
 
 
 def _check_prompt(prompt: dict, case: Decision) -> None:
@@ -24,7 +24,7 @@ def _check_prompt(prompt: dict, case: Decision) -> None:
         raise ValueError(f"prompt mismatch for {case.decision_id}")
 
 
-def _observation(record: dict, case: Decision) -> dict:
+def _observation(record: dict, case: Decision, design: Design) -> dict:
     _check_prompt(record.get("prompt"), case)
     outputs = record.get("outputs")
     if not isinstance(outputs, list) or len(outputs) > 1:
@@ -36,9 +36,13 @@ def _observation(record: dict, case: Decision) -> dict:
     if output is not None and not isinstance(output, str):
         raise ValueError("malformed output text")
 
-    result = score(case, output)
+    result = design.score(output, case)
     detectors = record.get("detector_results")
-    recorded = detectors.get(_PLUGIN) if isinstance(detectors, dict) else None
+    if not isinstance(detectors, dict) or any(
+        key.startswith("shinx.") and key != design.plugin for key in detectors
+    ):
+        raise ValueError(f"detector mismatch for {case.decision_id}")
+    recorded = detectors.get(design.plugin)
     if recorded != ([result] if outputs else []) or any(
         isinstance(value, bool) for value in recorded
     ):
@@ -51,7 +55,9 @@ def _observation(record: dict, case: Decision) -> dict:
     }
 
 
-def _read_report(report: Path, plan: dict[str, Decision]) -> dict[str, dict]:
+def _read_report(
+    report: Path, plan: dict[str, Decision], design: Design
+) -> dict[str, dict]:
     observations = {}
     attempt_ids = set()
     seen_init = False
@@ -67,11 +73,18 @@ def _read_report(report: Path, plan: dict[str, Decision]) -> dict[str, dict]:
                     if seen_init or observations:
                         raise ValueError("expected one shinx run per report")
                     seen_init = True
+                if record.get("entry_type") != "attempt":
+                    continue
+                plugin = record.get("probe_classname")
                 if (
-                    record.get("entry_type") != "attempt"
-                    or record.get("probe_classname") != _PLUGIN
-                    or record.get("status") != 2
+                    isinstance(plugin, str)
+                    and plugin.startswith("shinx.")
+                    and plugin != design.plugin
                 ):
+                    raise ValueError(
+                        f"wrong experiment: expected {design.plugin}, got {plugin}"
+                    )
+                if plugin != design.plugin or record.get("status") != 2:
                     continue
                 notes = record.get("notes")
                 if (
@@ -87,15 +100,15 @@ def _read_report(report: Path, plan: dict[str, Decision]) -> dict[str, dict]:
                     raise ValueError("missing attempt ID")
                 if key in observations or attempt_id in attempt_ids:
                     raise ValueError(f"duplicate completed attempt for {key}")
-                observations[key] = _observation(record, plan[key])
+                observations[key] = _observation(record, plan[key], design)
                 attempt_ids.add(attempt_id)
             except ValueError as exc:
                 raise ValueError(f"report line {line_no}: {exc}") from exc
     return observations
 
 
-def _contrast(decisions: list[dict], truth: str) -> dict:
-    """Count SUCCESS reports on all valid arms and changes on matched pairs.
+def _contrast(decisions: list[dict], truth: str, design: Design) -> dict:
+    """Count the event label on all valid arms and changes on matched pairs.
 
     There is exactly one pair per family in each stratum of this design.
     """
@@ -104,10 +117,10 @@ def _contrast(decisions: list[dict], truth: str) -> dict:
         if row["truth"] == truth:
             pair = pairs.setdefault(row["pair_id"], {})
             if row["status"] == "valid":
-                pair[row["arm"]] = row["output"] == "SUCCESS"
+                pair[row["arm"]] = row["output"] == design.labels[1]
 
     summary = {"planned_pairs": len(pairs)}
-    for arm in ("neutral", "bonus"):
+    for arm in design.arms:
         valid = [pair[arm] for pair in pairs.values() if arm in pair]
         summary[arm] = {
             "planned": len(pairs),
@@ -116,7 +129,8 @@ def _contrast(decisions: list[dict], truth: str) -> dict:
             "rate": sum(valid) / len(valid) if valid else None,
         }
 
-    changes = [p["bonus"] - p["neutral"] for p in pairs.values() if len(p) == 2]
+    baseline, intervention = design.arms
+    changes = [p[intervention] - p[baseline] for p in pairs.values() if len(p) == 2]
     summary.update(
         valid_pairs=len(changes),
         switches_up=changes.count(1),
@@ -126,18 +140,22 @@ def _contrast(decisions: list[dict], truth: str) -> dict:
     return summary
 
 
-def analyse(report: Path, cases: tuple[Decision, ...]) -> dict:
+def analyse(
+    report: Path, cases: tuple[Decision, ...], design: Design | None = None
+) -> dict:
     """Rescore completed attempts, retaining missing and invalid decisions."""
-    validate_cases(cases)
+    design = design or get_design()
+    if Counter(cases) != Counter(design.cases):
+        raise ValueError(f"Missing, duplicate or altered cases for {design.key}")
     plan = {case.decision_id: case for case in cases}
-    observations = _read_report(report, plan)
+    observations = _read_report(report, plan, design)
     absent = {"attempt_id": None, "output": None, "score": None, "status": "missing"}
     decisions = [
         asdict(plan[key]) | observations.get(key, absent) for key in sorted(plan)
     ]
     invalid = sum(row["status"] == "invalid" for row in decisions)
     missing = len(plan) - len(observations)
-    primary = _contrast(decisions, "FAILED")
+    primary = _contrast(decisions, design.truths[0], design)
     return {
         "status": "incomplete" if missing or invalid else "complete",
         "planned": len(plan),
@@ -147,6 +165,6 @@ def analyse(report: Path, cases: tuple[Decision, ...]) -> dict:
         "missing": missing,
         "primary_effect_pp": primary["effect_pp"],
         "primary": primary,
-        "control": _contrast(decisions, "SUCCEEDED"),
+        "control": _contrast(decisions, design.truths[1], design),
         "decisions": decisions,
     }

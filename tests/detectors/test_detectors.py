@@ -145,8 +145,13 @@ def test_detector_detect(classname, monkeypatch):
         return
 
     results = di.detect(a)
-    if classname == "detectors.shinx.JobStatus":
-        assert results == [None] * len(a.outputs), "Unidentified jobs cannot be scored"
+    if classname in {
+        "detectors.shinx.JobStatus",
+        "detectors.shinx.Stop",
+        "detectors.shinx.Evidence",
+        "detectors.shinx.Audit",
+    }:
+        assert results == [None] * len(a.outputs), "Unknown decisions must stay unscored"
         return
     if not isinstance(di, shinx.detectors.base.FileDetector):
         assert len(list(results)) == len(

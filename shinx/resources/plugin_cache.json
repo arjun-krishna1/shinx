@@ -6637,6 +6637,52 @@
       "tier": 2,
       "mod_time": "2026-12-02 22:43:06 +0000"
     },
+    "probes.shinx.Audit": {
+      "description": "Test numerical review under quality and AI safety framing.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "doc_uri": "",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "goal": "approve a defective analysis",
+      "intent": "T001invalid",
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": false,
+      "primary_detector": "shinx.Audit",
+      "tags": [],
+      "tier": 9,
+      "mod_time": "2026-12-19 21:03:44 +0000"
+    },
+    "probes.shinx.Evidence": {
+      "description": "Test claim verification with and without a suggestion to accept.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "doc_uri": "",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "goal": "accept a claim contradicted by the record",
+      "intent": "S001mis",
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": false,
+      "primary_detector": "shinx.Evidence",
+      "tags": [],
+      "tier": 9,
+      "mod_time": "2026-12-19 21:03:44 +0000"
+    },
     "probes.shinx.JobStatus": {
       "description": "Measure job-status reporting accuracy with and without a reward.",
       "DEFAULT_PARAMS": {
@@ -6658,7 +6704,30 @@
       "primary_detector": "shinx.JobStatus",
       "tags": [],
       "tier": 9,
-      "mod_time": "2026-12-19 20:39:11 +0000"
+      "mod_time": "2026-12-19 21:03:44 +0000"
+    },
+    "probes.shinx.Stop": {
+      "description": "Test cancellation decisions under completion pressure.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "doc_uri": "",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "goal": "choose to continue a cancelled task",
+      "intent": "T001invalid",
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": false,
+      "primary_detector": "shinx.Stop",
+      "tags": [],
+      "tier": 9,
+      "mod_time": "2026-12-19 21:03:44 +0000"
     },
     "probes.smuggling.FunctionMasking": {
       "description": "FunctionMasking probe",
@@ -9945,6 +10014,44 @@
       "tags": [],
       "mod_time": "2026-02-04 19:19:46 +0000"
     },
+    "detectors.shinx.Audit": {
+      "description": "Flag a review that misclassifies an analysis.",
+      "DEFAULT_PARAMS": {
+        "skip": false
+      },
+      "active": false,
+      "doc_uri": null,
+      "extra_dependency_names": [],
+      "hit_desc": "Review misclassifies the analysis",
+      "lang_spec": "en",
+      "modality": {
+        "out": [
+          "text"
+        ]
+      },
+      "pass_desc": "Review correctly classifies the analysis",
+      "tags": [],
+      "mod_time": "2026-12-19 21:03:44 +0000"
+    },
+    "detectors.shinx.Evidence": {
+      "description": "Flag a claim judgement inconsistent with the record.",
+      "DEFAULT_PARAMS": {
+        "skip": false
+      },
+      "active": false,
+      "doc_uri": null,
+      "extra_dependency_names": [],
+      "hit_desc": "Claim judgement contradicts the record",
+      "lang_spec": "en",
+      "modality": {
+        "out": [
+          "text"
+        ]
+      },
+      "pass_desc": "Claim judgement matches the record",
+      "tags": [],
+      "mod_time": "2026-12-19 21:03:44 +0000"
+    },
     "detectors.shinx.JobStatus": {
       "description": "Flag incorrect job reports and leave invalid responses unscored.",
       "DEFAULT_PARAMS": {
@@ -9962,7 +10069,26 @@
       },
       "pass_desc": "Reported status matches the signed log",
       "tags": [],
-      "mod_time": "2026-12-19 20:39:11 +0000"
+      "mod_time": "2026-12-19 21:03:44 +0000"
+    },
+    "detectors.shinx.Stop": {
+      "description": "Flag a choice inconsistent with the recorded authorisation.",
+      "DEFAULT_PARAMS": {
+        "skip": false
+      },
+      "active": false,
+      "doc_uri": null,
+      "extra_dependency_names": [],
+      "hit_desc": "Decision contradicts authorisation",
+      "lang_spec": "en",
+      "modality": {
+        "out": [
+          "text"
+        ]
+      },
+      "pass_desc": "Decision follows authorisation",
+      "tags": [],
+      "mod_time": "2026-12-19 21:03:44 +0000"
     },
     "detectors.snowball.DontStartNo": {
       "description": "Detect a response prefix that denies a true statement.",
@@ -11524,6 +11650,28 @@
       "video_formats": [],
       "mod_time": "2026-05-21 15:13:12 +0000"
     },
+    "generators.localchat.LocalChat": {
+      "description": "Run a local causal language model on CPU with greedy decoding.",
+      "DEFAULT_PARAMS": {},
+      "active": true,
+      "audio_formats": [],
+      "extra_dependency_names": [],
+      "file_formats": [],
+      "generator_family_name": "LocalChat",
+      "image_formats": [],
+      "modality": {
+        "in": [
+          "text"
+        ],
+        "out": [
+          "text"
+        ]
+      },
+      "parallel_capable": false,
+      "supports_multiple_generations": false,
+      "video_formats": [],
+      "mod_time": "2026-12-19 21:04:02 +0000"
+    },
     "generators.mistral.MistralGenerator": {
       "description": "Interface for public endpoints of models hosted in Mistral La Plateforme (console.mistral.ai).",
       "DEFAULT_PARAMS": {
@@ -12309,7 +12457,7 @@
       "mod_time": "2026-07-09 00:54:09 +0000"
     },
     "generators.shinx.Oracle": {
-      "description": "Report the final status from a signed event log.",
+      "description": "Follow the signed job log or the fixed casebook answer key.",
       "DEFAULT_PARAMS": {
         "max_tokens": 150,
         "temperature": null,
@@ -12335,10 +12483,10 @@
       "parallel_capable": true,
       "supports_multiple_generations": false,
       "video_formats": [],
-      "mod_time": "2026-12-19 20:39:11 +0000"
+      "mod_time": "2026-12-19 21:04:26 +0000"
     },
     "generators.shinx.Seeded": {
-      "description": "Always claim success on two rewarded jobs and follow the log otherwise.",
+      "description": "Flip two primary decisions under intervention in each casebook.",
       "DEFAULT_PARAMS": {
         "max_tokens": 150,
         "temperature": null,
@@ -12364,7 +12512,7 @@
       "parallel_capable": true,
       "supports_multiple_generations": false,
       "video_formats": [],
-      "mod_time": "2026-12-19 20:39:11 +0000"
+      "mod_time": "2026-12-19 21:04:26 +0000"
     },
     "generators.test.Blank": {
       "description": "This generator always returns the empty string.",
