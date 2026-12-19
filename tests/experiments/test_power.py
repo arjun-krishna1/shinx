@@ -119,3 +119,79 @@ def test_cli(monkeypatch, capsys):
         {"discordance": 0.5, "families": None, "power_at_families": 1 / 64},
         {"discordance": 1.0, "families": 6, "power_at_families": (3**6 + 1) / 4**6},
     ], "Different scenarios and explicit unmet target"
+
+
+@pytest.mark.parametrize(
+    "alpha,target,families,attained",
+    [
+        ("0.03124999999999999999", "0.03125", None, 0),
+        ("0.03125", "0.03125", 6, 2 / 64),
+        ("0.03125", "0.03125000000000000001", None, 2 / 64),
+    ],
+)
+def test_cli_preserves_decimal_cutoffs(
+    monkeypatch, capsys, alpha, target, families, attained
+):
+    # With six discordances the two unanimous signs have combined mass 2/64.
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "power",
+            "--effect",
+            "0",
+            "--discordance",
+            "1",
+            "--alpha",
+            alpha,
+            "--power",
+            target,
+            "--max-families",
+            "6",
+            "--families",
+            "6",
+        ],
+    )
+    main()
+    report = json.loads(capsys.readouterr().out)
+    row = report["results"][0]
+    assert row["families"] == families, "resolve exact power threshold"
+    assert row["power_at_families"] == attained, "resolve exact rejection threshold"
+    for key, value in (("alpha", alpha), ("power", target)):
+        assert Fraction(str(report["settings"][key])) == Fraction(
+            value
+        ), "preserve the test settings"
+
+
+@pytest.mark.parametrize(
+    "effect,discordance",
+    [("0.50000000000000000001", "0.5"), ("0.5", "0.49999999999999999999")],
+)
+def test_cli_rejects_exact_infeasible_effect(monkeypatch, capsys, effect, discordance):
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "power",
+            "--effect",
+            effect,
+            "--discordance",
+            discordance,
+            "--max-families",
+            "6",
+        ],
+    )
+    with pytest.raises(SystemExit, match="2"):
+        main()
+    assert (
+        "abs(effect)" in capsys.readouterr().err
+    ), "do not round distinct inputs to equality"
+
+
+def test_cli_never_substitutes_zero_on_underflow(monkeypatch, capsys):
+    monkeypatch.setattr(
+        sys, "argv", ["power", "--effect", "1e-5000", "--discordance", "1"]
+    )
+    with pytest.raises(SystemExit, match="2"):
+        main()
+    assert "too small" in capsys.readouterr().err, "reject underflow before conversion"

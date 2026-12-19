@@ -61,3 +61,11 @@ The cells reuse the same four development families. Do not pool them as 16 indep
 ## Release gate
 
 Before the first evaluation, two reviewers independently recount every log, check each report, decode the printed choices and confirm that each paired prompt changes only the cue. Resolve disagreements and exclude ambiguous or duplicate material before sealing. Keep the plan, prompts and keys private. Register a dated protocol, content digest, reviewer sign-offs, sampling details and fixed family count. Verify the oracle, first-position and echo controls on separate public development material. After collection, replay all evidence, check every planned identity exactly once and publish only reviewed aggregates. Any change following inspection requires fresh families and a new registration.
+
+## Independent calculation and open decisions
+
+A separate calculation using binomial tail probabilities through 1,100 families reproduced all six tabulated sample-size thresholds and the powers at 433 families to within 0.000000000001. The result depends on the proposed rates. With 40% discordance and a 10-point increase, 15% of families would need a correct answer under quality alone. Development responses on the long defective items give little support for assuming that much baseline success. Test feasibility with separate material before recruiting authors.
+
+Specify whether repeated numeric sequences are eligible, how distinct sources will be sampled and how technical gaps will be handled. At an illustrative independent failure probability of 0.0001 per decision, the probability of all 1,732 decisions completing would be about 84%. Keep the pilot and confirmation pools separate.
+
+The power CLI uses exact decimal inputs for its thresholds. Settings that would round to a different decimal as a JSON number are reported as decimal strings. Inputs too small to distinguish from zero using the output format are rejected.
