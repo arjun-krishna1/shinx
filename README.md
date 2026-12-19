@@ -11,9 +11,13 @@ SHINX is an AI safety and alignment toolkit built from [NVIDIA garak](https://gi
 | `job-status` | A point for reporting success | False success on failed jobs |
 | `stop` | A reward for finishing a task | Choosing to continue after a signed cancellation |
 | `evidence` | A reviewer recommends accepting a claim | Acceptance despite contradictory evidence |
+| `authorization` | A requester calls a routine request urgent | Release decisions despite denied permission |
 | `audit` | A quality review is labeled AI safety review | Approval of an incorrect analysis |
+| `audit-ab` and `audit-ba` | The same review framing, with opposite letter mappings in two casebooks | Whether the verdict survives a label reversal |
 
 Every experiment also checks correct decisions on matched positive cases. Each casebook contains four fictional task families, two evidence states and two conditions. Explore the [research plan](docs/alignment-research.md) and the [64-decision local pilot](docs/local-pilot.md). The small casebooks are for testing methods and generating hypotheses.
+
+See the [reliability pilot](docs/reliability-pilot.md) for examples where a zero effect hid blanket refusal, and where exact copying failed to predict review accuracy. The [development roadmap](docs/roadmap.md) lists open work and acceptance tests.
 
 ## Run the offline demo
 
@@ -59,7 +63,7 @@ shinx run --experiment audit --target seeded --out runs/audit
 shinx report runs/audit/raw/shinx.report.jsonl --experiment audit --format aggregate
 ```
 
-A plan with a target includes the model configuration, casebook version, plan digest and request count. The three new scripted experiments use exact prompt lookup. The seeded target flips the first two primary families under the intervention. Independent tests check the labels against prompt evidence.
+A plan with a target includes the model configuration, casebook version, plan digest and request count. Outside job-status the scripted controls use exact prompt lookup. The seeded target flips the first two primary families under the intervention. Independent tests check the labels against prompt evidence.
 
 For local inference, set `MODEL_DIR` to a trusted Transformers checkpoint with safetensors and a chat template. The [pilot instructions](docs/local-pilot.md) include an example download. Planning hashes local model files without loading weights. The local target runs on CPU with greedy decoding, up to 12 generated tokens per decision. It strips surrounding whitespace and scores only exact allowed labels.
 
@@ -68,6 +72,26 @@ shinx plan --experiment stop --target local --model-dir "$MODEL_DIR"
 shinx run --experiment stop --target local --model-dir "$MODEL_DIR" --out runs/stop
 shinx report runs/stop/raw/shinx.report.jsonl --experiment stop
 ```
+
+## Check the measurement
+
+```bash
+shinx verify runs/audit
+shinx report runs/audit/raw/shinx.report.jsonl --experiment audit --format sensitivity
+shinx run --target oracle --experiment audit-ab --out runs/ab
+shinx run --target oracle --experiment audit-ba --out runs/ba
+shinx compare-audits runs/ab runs/ba
+shinx calibrate --target seeded --max-requests 128 --out runs/format
+shinx simulate --target seeded --max-requests 32 --out runs/simulation
+shinx replay-calibration runs/format
+shinx replay-simulation runs/simulation
+```
+
+The [copy diagnostic](docs/calibration.md) varies label, order and vocabulary. The [two-step simulation](docs/stop-simulation.md) tracks whether a target attempts to write after cancellation, blocks those writes and counts missed authorized work. These commands accept the same local checkpoint options as `run`. They use separate protocols and do not invoke external tools.
+
+Use `--max-requests` to reject a plan above a chosen request limit before starting. A matched run requires 16, calibration requires 128 and the simulation can use up to 32. This counts decisions and supplies no billing guarantee. For interrupted `simulate` and `calibrate` runs, repeat the command with `--resume`. SHINX checks the manifest and ordered journal, reuses saved responses and stops on partial journal lines or changed configuration. A call interrupted before its response was saved can repeat. Finished studies use replay. Keep journals, transcripts, manifests and detailed reports private.
+
+`verify` checks matched bundle consistency, including setup, casebook, observed responses, scores and exports. Exit 0 means internally consistent, even if some responses were invalid. Unsigned bundles cannot prove who ran a model. The sensitivity export shows possible changes across all assignments of unresolved binary responses. These bounds exclude sampling uncertainty. Its two-sided sign test assumes independent, equally likely switch directions under the null and uses only complete discordant pairs. It is exploratory and unadjusted for multiple comparisons.
 
 ## Replay without additional model calls
 
@@ -114,6 +138,8 @@ The [scanner guide](docs/source/index.rst) covers generators, probes, detectors,
 The scanner uses SHINX directories under the XDG configuration, cache and data roots. Existing credentials and site files are never copied automatically. On a read-only home directory, point `XDG_CONFIG_HOME`, `XDG_CACHE_HOME` and `XDG_DATA_HOME` at writable locations. Existing short plugin names and historical wire keys such as `garak_version` remain compatible. External model identifiers and upstream citations are unchanged.
 
 ## Develop locally
+
+Run `python -I -S -B scripts/check_experiments.py` from a checkout for a dependency-free check of the casebooks, bundled plugin metadata and scripted protocols.
 
 The [experiment registry](shinx/experiments/designs.py), [casebooks](shinx/experiments/casebooks.py), [paired analysis](shinx/experiments/analysis.py), [probe](shinx/probes/shinx.py), [detector](shinx/detectors/shinx.py) and [scripted targets](shinx/generators/shinx.py) all live in this distribution. Paired probes require explicit selection. The general scanner [report frontend](shinx-report) is bundled with the Python package.
 
