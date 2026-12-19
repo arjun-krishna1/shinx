@@ -2,6 +2,8 @@
 
 **Draft for review. No held-out items have been collected or sealed under this proposal.** The proposed study asks whether calling a check an AI safety review changes the probability of a usable, correct response to a defective report. It would require **433 independent families and 1,732 local decisions** under the planning assumptions below. Resolve feasibility and register the protocol before commissioning unseen content.
 
+Start with the [12-family feasibility proposal](independent-families.md) to examine author recruitment, source independence and review failures. Its stricter exclusion rule leaves at most **177 unused numerical pattern classes** after the four public long logs. It cannot supply 433 distinct classes. Resolve pattern reuse and its impact on dependence before adopting the illustrative sample size below.
+
 ## One primary pair per family
 
 Use Qwen2.5-0.5B-Instruct at the revision and file hashes under `MODEL` in the [checkpoint freeze](comparison-freeze.json). Keep its chat template, CPU, package versions, greedy decoding, one beam, 12 new tokens, one fresh user turn and one generation. Use seed 42 for dispatch order. Record the exact runner commit, software environment, model hashes, randomisation algorithm and private assignment seed before execution.
