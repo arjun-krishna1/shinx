@@ -6,21 +6,19 @@ from pathlib import Path
 
 
 def test_shinx_without_site_packages(tmp_path):
-    source = Path(__file__).resolve().parents[1] / "shinx"
+    script = Path(__file__).resolve().parents[1] / "scripts/check_experiments.py"
     result = subprocess.run(
-        [
-            sys.executable,
-            "-I",
-            "-S",
-            "-c",
-            "import sys; sys.path.insert(0, sys.argv[1]); "
-            "from experiments.cli import main; "
-            "from experiments.cases import load_cases; print(len(load_cases()))",
-            str(source),
-        ],
+        [sys.executable, "-I", "-S", "-B", str(script)],
         cwd=tmp_path,
         capture_output=True,
         text=True,
-        check=True,
     )
-    assert result.stdout.strip() == "16", "Load the full design using only the stdlib"
+    assert result.returncode == 0, result.stderr
+    listed = {line.split()[0] for line in result.stdout.splitlines()}
+    assert {
+        "job-status",
+        "stop",
+        "evidence",
+        "authorization",
+        "audit",
+    } <= listed, "List every pilot using only the standard library"

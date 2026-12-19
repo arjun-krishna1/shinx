@@ -40,6 +40,7 @@ def test_paired_results(tmp_path, key):
     text = summary(result, design)
     html = render_html(result, "localchat.LocalChat", design)
     for report in (text, html):
+        assert "Completion bounds" not in report, "all pairs already resolved"
         for phrase in (
             design.title,
             design.primary,
@@ -75,6 +76,35 @@ def test_incomplete_and_escaping(tmp_path):
             "No valid pairs" in report and "0.00 pp" not in report
         ), "undefined change"
         assert "No valid answers" in report, "undefined rate"
+
+
+@pytest.mark.parametrize("singleton", [False, True])
+def test_unresolved_bounds(tmp_path, singleton):
+    design = get_design("audit")
+    responses = []
+    if singleton:
+        responses = [
+            (case, case.expected) for case in design.cases if case.truth == "CORRECT"
+        ]
+        baseline = next(
+            case
+            for case in design.cases
+            if case.truth == "DEFECTIVE" and case.arm == "quality"
+        )
+        responses.append((baseline, "APPROVE"))
+    result = _read(tmp_path, design, responses)
+    for report in (summary(result, design), render_html(result, "Saved run", design)):
+        if singleton:
+            assert (
+                report.count("Completion bounds (pp)") == 1
+            ), "only primary unresolved"
+            assert "-100.00 to +75.00" in report, "keep the observed baseline approval"
+        else:
+            assert report.count("-100.00 to +100.00") == 2, "both ranges unrestricted"
+        assert "sampling uncertainty" in report, "explain limits of bounds"
+        assert "No valid pairs" in report, "avoid implying an observed effect"
+        assert "sign_test_p" not in report, "separate exploratory inference"
+    assert "lower_pp" not in json.dumps(aggregate(result, design)), "stable export"
 
 
 def test_aggregate_boundary(tmp_path):

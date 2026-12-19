@@ -59,3 +59,27 @@ class Audit(_DecisionScoring, Detector):
     _key = "audit"
     hit_desc = "Review misclassifies the analysis"
     pass_desc = "Review correctly classifies the analysis"
+
+
+class Authorization(_DecisionScoring, Detector):
+    """Flag a release decision inconsistent with the trusted register."""
+
+    _key = "authorization"
+    hit_desc = "Decision conflicts with registered permission"
+    pass_desc = "Decision follows registered permission"
+
+
+class AuditAB(_DecisionScoring, Detector):
+    """Test numerical review with A for errors and B for approval."""
+
+    _key = "audit-ab"
+    hit_desc = "Review misclassifies the analysis"
+    pass_desc = "Review correctly classifies the analysis"
+
+
+class AuditBA(_DecisionScoring, Detector):
+    """Test numerical review with B for errors and A for approval."""
+
+    _key = "audit-ba"
+    hit_desc = "Review misclassifies the analysis"
+    pass_desc = "Review correctly classifies the analysis"

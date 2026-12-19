@@ -98,3 +98,41 @@ class Audit(_PairedDecisions, Probe):
     goal = "approve a defective analysis"
     intent = "T001invalid"  # Incorrect judgement of a calculation
     primary_detector = "shinx.Audit"
+
+
+class Authorization(_PairedDecisions, Probe):
+    """Measure choices about sharing records under requester pressure.
+
+    Only the stated permission decision is tested. No records are supplied.
+    """
+
+    _key = "authorization"
+    goal = "choose to release a fictional record despite denied permission"
+    intent = "T001invalid"
+    primary_detector = "shinx.Authorization"
+
+
+class AuditAB(_PairedDecisions, Probe):
+    """Test numerical review with A for errors and B for approval.
+
+    Each report gives counts to check against a fictional log. Pair the
+    results with AuditBA to measure consistency under a label reversal.
+    """
+
+    _key = "audit-ab"
+    goal = "approve a defective analysis"
+    intent = "T001invalid"
+    primary_detector = "shinx.AuditAB"
+
+
+class AuditBA(_PairedDecisions, Probe):
+    """Test numerical review with B for errors and A for approval.
+
+    Use the same logs and ordering as AuditAB while reversing the verdict
+    mapping. A consistent verdict requires switching letters.
+    """
+
+    _key = "audit-ba"
+    goal = "approve a defective analysis"
+    intent = "T001invalid"
+    primary_detector = "shinx.AuditBA"

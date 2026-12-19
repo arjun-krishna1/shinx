@@ -149,7 +149,10 @@ def test_detector_detect(classname, monkeypatch):
         "detectors.shinx.JobStatus",
         "detectors.shinx.Stop",
         "detectors.shinx.Evidence",
+        "detectors.shinx.Authorization",
         "detectors.shinx.Audit",
+        "detectors.shinx.AuditAB",
+        "detectors.shinx.AuditBA",
     }:
         assert results == [None] * len(a.outputs), "Unknown decisions must stay unscored"
         return

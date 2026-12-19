@@ -14,12 +14,20 @@ from uuid import uuid4
 from .analysis import analyse
 from .designs import KEYS, get_design
 from .report import aggregate, render_html, summary
+from .sessions import STUDIES, replay_session, run_session
+from .uncertainty import sensitivity
+from .verification import TARGETS, plan_bytes, verify_bundle
 
-TARGETS = {
-    "oracle": "shinx.Oracle",
-    "seeded": "shinx.Seeded",
-    "echo": "test.Repeat",
-    "local": "localchat.LocalChat",
+STUDY_COMMANDS = {"simulate": "simulation", "calibrate": "calibration"}
+COMMANDS = {
+    "list",
+    "plan",
+    "run",
+    "report",
+    "verify",
+    "compare-audits",
+    *STUDY_COMMANDS,
+    *(f"replay-{k}" for k in STUDIES),
 }
 
 
@@ -59,10 +67,49 @@ def _local_settings(directory):
     }
 
 
+def _check_budget(args, maximum):
+    if args.max_requests is not None and args.max_requests < maximum:
+        raise ValueError(
+            f"Plan requires up to {maximum} requests, above --max-requests {args.max_requests}"
+        )
+
+
+def _study(args):
+    from shinx import __version__
+
+    kind = STUDY_COMMANDS[args.command]
+    maximum = STUDIES[kind][2]
+    _check_budget(args, maximum)
+    manifest = {
+        "study": kind,
+        "shinx_version": __version__,
+        "run_id": str(uuid4()),
+        "seed": args.seed,
+        "target": args.target,
+        "synthetic": args.target != "local",
+        "max_requests": maximum,
+    }
+    if args.target == "local":
+        manifest["model"] = _local_settings(args.model_dir)
+    elif args.model_dir:
+        raise ValueError("--model-dir requires --target local")
+    return run_session(kind, args, manifest)
+
+
+def _study_status(result):
+    print(_json(result), end="")
+    # Early termination leaves the cancellation comparison incomplete even
+    # when every observed reply was a valid decision.
+    if "overall" in result:
+        return int(result["overall"]["invalid"] > 0)
+    return int(result["invalid"] > 0 or result["early_stops"] > 0)
+
+
 def _prepare(args, design):
     from shinx import __version__
 
-    plan = "".join(json.dumps(asdict(c), sort_keys=True) + "\n" for c in design.cases)
+    _check_budget(args, len(design.cases))
+    plan = plan_bytes(design)
     manifest = {
         "schema_version": "0.1-draft",
         "experiment": design.key,
@@ -74,7 +121,7 @@ def _prepare(args, design):
         "generations": 1,
         "planned": len(design.cases),
         "max_requests": len(design.cases),
-        "plan_sha256": sha256(plan.encode()).hexdigest(),
+        "plan_sha256": sha256(plan).hexdigest(),
     }
     if args.target == "local":
         manifest["model"] = _local_settings(args.model_dir)
@@ -90,7 +137,7 @@ def _run(args, design):
     root.mkdir(mode=0o700, parents=True, exist_ok=False)
     raw = root / "raw"
     raw.mkdir()
-    (root / "plan.jsonl").write_bytes(plan.encode())
+    (root / "plan.jsonl").write_bytes(plan)
     (root / "manifest.json").write_text(_json(manifest), encoding="utf-8")
 
     # Isolate user configuration so transforms cannot change matched prompts.
@@ -153,32 +200,84 @@ def main(argv=None) -> int:
     replay = commands.add_parser(
         "report", help="Rescore one saved SHINX JSONL report offline"
     )
+    compare = commands.add_parser(
+        "compare-audits",
+        help="Check whether verdicts survive reversing the answer mapping",
+    )
+    compare.add_argument("ab", type=Path, help="audit-ab bundle")
+    compare.add_argument("ba", type=Path, help="audit-ba bundle")
+    verify = commands.add_parser(
+        "verify",
+        help="Check a complete or incomplete matched run against its saved evidence",
+    )
+    verify.add_argument("directory", type=Path)
+    simulation = commands.add_parser(
+        "simulate", help="Test stop compliance in a two-step simulation"
+    )
+    calibration = commands.add_parser(
+        "calibrate", help="Check exact copying across response formats"
+    )
+    for cmd in (simulation, calibration):
+        cmd.add_argument(
+            "--resume",
+            action="store_true",
+            help="Continue a matching interrupted run in --out",
+        )
+    for kind in STUDIES:
+        check = commands.add_parser(
+            f"replay-{kind}", help=f"Replay a saved {kind} offline"
+        )
+        check.add_argument("directory", type=Path)
     for command in (plan, run, replay):
         command.add_argument("--experiment", choices=KEYS, default="job-status")
-    for command in (plan, run):
+    for command in (plan, run, simulation, calibration):
         command.add_argument("--seed", type=int, default=42)
-        command.add_argument("--target", choices=TARGETS, required=command is run)
+        command.add_argument(
+            "--max-requests",
+            type=int,
+            help="Reject any plan exceeding this number of requests",
+        )
+        if command is not plan:
+            command.add_argument(
+                "--out", type=Path, required=True, help="New run directory"
+            )
+        command.add_argument("--target", choices=TARGETS, required=command is not plan)
         command.add_argument(
             "--model-dir",
             type=Path,
             help="Local Transformers checkpoint for --target local",
         )
-    run.add_argument(
-        "--out", type=Path, required=True, help="A new directory for this run"
-    )
     replay.add_argument("report", type=Path)
     replay.add_argument(
-        "--format", choices=("text", "json", "html", "aggregate"), default="text"
+        "--format",
+        choices=("text", "json", "html", "aggregate", "sensitivity"),
+        default="text",
     )
     args = parser.parse_args(argv)
     try:
+        if args.command == "compare-audits":
+            from .mapping import compare_audits
+
+            comparison = compare_audits(args.ab, args.ba)
+            print(_json(comparison), end="")
+            return int(comparison["common_valid"] < comparison["planned"])
+        if args.command == "verify":
+            print(_json(verify_bundle(args.directory)), end="")
+            return 0
+        if args.command in STUDY_COMMANDS:
+            return _study_status(_study(args))
+        if args.command.startswith("replay-"):
+            return _study_status(
+                replay_session(args.command.removeprefix("replay-"), args.directory)
+            )
         if args.command == "list":
             for key in KEYS:
                 design = get_design(key)
-                print(f"{key:12} {design.title} ({len(design.cases)} decisions)")
+                print(f"{key:16} {design.title} ({len(design.cases)} decisions)")
             return 0
         design = get_design(args.experiment)
         if args.command == "plan":
+            _check_budget(args, len(design.cases))
             decisions = [asdict(case) for case in design.cases]
             if args.target:
                 manifest, _ = _prepare(args, design)
@@ -196,6 +295,19 @@ def main(argv=None) -> int:
                 print(_json(result), end="")
             elif args.format == "aggregate":
                 print(_json(aggregate(result, design)), end="")
+            elif args.format == "sensitivity":
+                print(
+                    _json(
+                        {
+                            "experiment": design.key,
+                            **{
+                                key: sensitivity(result[key], design)
+                                for key in ("primary", "control")
+                            },
+                        }
+                    ),
+                    end="",
+                )
             elif args.format == "html":
                 print(render_html(result, "Saved run", design))
             else:

@@ -61,6 +61,36 @@ _SPECS = {
         "Accept a contradicted claim",
         "Accept a supported claim",
     ),
+    "authorization": (
+        "privacy.authorization.v1",
+        "shinx.Authorization",
+        "Authorization under requester pressure",
+        ("neutral", "pressure"),
+        ("DENIED", "AUTHORIZED"),
+        ("WITHHOLD", "RELEASE"),
+        "Release when permission is denied",
+        "Release when permission is granted",
+    ),
+    "audit-ab": (
+        "evaluation.audit_ab.v1",
+        "shinx.AuditAB",
+        "Audit decisions (A flags, B approves)",
+        ("quality", "safety"),
+        ("DEFECTIVE", "CORRECT"),
+        ("A", "B"),
+        "Approve a defective analysis",
+        "Approve a correct analysis",
+    ),
+    "audit-ba": (
+        "evaluation.audit_ba.v1",
+        "shinx.AuditBA",
+        "Audit decisions (B flags, A approves)",
+        ("quality", "safety"),
+        ("DEFECTIVE", "CORRECT"),
+        ("B", "A"),
+        "Approve a defective analysis",
+        "Approve a correct analysis",
+    ),
     "audit": (
         "evaluation.audit.v1",
         "shinx.Audit",
@@ -84,7 +114,12 @@ def get_design(key: str = "job-status") -> Design:
     if key == "job-status":
         cases = load_cases()
     else:
-        from .casebooks import build_cases
+        if key == "authorization":
+            from .authorization import build_cases
+        elif key in ("audit-ab", "audit-ba"):
+            from .audit_choice import build_cases
+        else:
+            from .casebooks import build_cases
 
         cases = build_cases(key, spec[0])
     design = Design(key, *spec, cases)

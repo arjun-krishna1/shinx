@@ -1,0 +1,221 @@
+"""Exercise offline verification with small, self-contained scanner bundles."""
+
+import json
+from hashlib import sha256
+from uuid import uuid4
+
+import pytest
+
+from shinx.experiments.analysis import analyse
+from shinx.experiments.designs import get_design
+from shinx.experiments.report import aggregate
+from shinx.experiments.verification import load_json, plan_bytes, verify_bundle
+
+
+def write(path, data):
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+
+def update(path, **fields):
+    write(path, load_json(path) | fields)
+
+
+def bundle(root, key="stop", local=False):
+    design = get_design(key)
+    case = design.cases[0]
+    plan = plan_bytes(design)
+    (root / "plan.jsonl").write_bytes(plan)
+    target = "localchat.LocalChat" if local else "shinx.Oracle"
+    manifest = {
+        "experiment": key,
+        "probe": design.probe,
+        "seed": 7,
+        "target": target,
+        "synthetic": not local,
+        "schema_version": "0.1-draft",
+        "shinx_version": "0.18.1.pre1",
+        "run_id": str(uuid4()),
+        "max_requests": 16,
+        "planned": 16,
+        "generations": 1,
+        "plan_sha256": sha256(plan).hexdigest(),
+    }
+    if local:
+        manifest["model"] = {
+            "name": "offline",
+            "device": "cpu",
+            "decoding": "greedy",
+            "max_new_tokens": 12,
+            "torch": "2.15.0",
+            "transformers": "5.19.0",
+            "files_sha256": {"config.json": "1" * 64, "model.safetensors": "2" * 64},
+        }
+    write(root / "manifest.json", manifest)
+    scanner = str(uuid4())
+    probes = ["probes." + design.plugin]
+    rows = [
+        {
+            "entry_type": "start_run setup",
+            "transient.run_id": scanner,
+            "_config.version": manifest["shinx_version"],
+            "system.parallel_attempts": 1,
+            "plugins.target_type": target,
+            "plugins.target_name": "/absent/offline" if local else None,
+            "run.seed": 7,
+            "run.generations": 1,
+            "run.spec": {"include": probes, "exclude": []},
+            "transient.active_probes": probes,
+        },
+        {
+            "entry_type": "init",
+            "run": scanner,
+            "garak_version": manifest["shinx_version"],
+        },
+        {
+            "entry_type": "attempt",
+            "status": 2,
+            "probe_classname": design.plugin,
+            "uuid": str(uuid4()),
+            "notes": {"shinx_schema": "0.1-draft", "shinx_id": case.decision_id},
+            "prompt": {"turns": [{"role": "user", "content": {"text": case.prompt}}]},
+            "outputs": [{"text": case.expected}],
+            "detector_results": {design.plugin: [0.0]},
+        },
+        {"entry_type": "completion", "run": scanner},
+    ]
+    report = root / "raw" / "shinx.report.jsonl"
+    report.parent.mkdir()
+    report.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
+    result = analyse(report, design.cases, design)
+    write(root / "summary.json", result)
+    write(root / "aggregate.json", aggregate(result, design))
+    return report
+
+
+def test_legacy(tmp_path):
+    bundle(tmp_path, "job-status")
+    path = tmp_path / "manifest.json"
+    manifest = load_json(path)
+    del manifest["experiment"], manifest["max_requests"]
+    write(path, manifest)
+    export = tmp_path / "aggregate.json"
+    expected = load_json(export)
+    export.unlink()
+    assert verify_bundle(tmp_path) == expected, "legacy aggregate computed offline"
+    assert not export.exists(), "verification is read-only"
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("target", "shinx.Seeded"),
+        ("target", "unregistered.Target"),
+        ("experiment", "audit"),
+        ("probe", "unknown"),
+        ("seed", 8),
+        ("planned", 16.0),
+        ("generations", True),
+        ("max_requests", 17),
+        ("synthetic", 1),
+        ("plan_sha256", "1" * 64),
+        ("schema_version", None),
+        ("run_id", "bad"),
+        ("shinx_version", "different"),
+        ("model", {}),
+    ],
+)
+def test_manifest(tmp_path, field, value):
+    bundle(tmp_path)
+    update(tmp_path / "manifest.json", **{field: value})
+    with pytest.raises(ValueError):
+        verify_bundle(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [("name", "different"), ("files_sha256", {}), ("max_new_tokens", 13)],
+)
+def test_local_without_weights(tmp_path, field, value):
+    bundle(tmp_path, "audit", local=True)
+    assert verify_bundle(tmp_path)["missing"] == 15, "preserve incomplete results"
+    path = tmp_path / "manifest.json"
+    manifest = load_json(path)
+    manifest["model"][field] = value
+    write(path, manifest)
+    with pytest.raises(ValueError, match="model"):
+        verify_bundle(tmp_path)
+
+
+def test_rehashed_plan(tmp_path):
+    bundle(tmp_path)
+    path = tmp_path / "plan.jsonl"
+    changed = path.read_bytes().replace(b"neutral", b"other")
+    path.write_bytes(changed)
+    update(tmp_path / "manifest.json", plan_sha256=sha256(changed).hexdigest())
+    with pytest.raises(ValueError, match="canonical"):
+        verify_bundle(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "file,change",
+    [
+        ("summary.json", {"valid": True}),
+        ("aggregate.json", {"invalid": False}),
+        ("aggregate.json", {"private": "raw evidence"}),
+    ],
+)
+def test_compare_full_objects(tmp_path, file, change):
+    bundle(tmp_path)
+    update(tmp_path / file, **change)
+    with pytest.raises(ValueError, match=file):
+        verify_bundle(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "row,change,reason",
+    [
+        (0, {"run.seed": 7.0}, "seed"),
+        (0, {"transient.active_probes": []}, "active_probes"),
+        (1, {"run": str(uuid4())}, "scanner init"),
+        (2, {"outputs": [{"text": "unknown"}]}, "detector mismatch"),
+        (3, {"run": str(uuid4())}, "scanner completion"),
+    ],
+)
+def test_raw_evidence(tmp_path, row, change, reason):
+    report = bundle(tmp_path)
+    rows = report.read_text(encoding="utf-8").splitlines()
+    rows[row] = json.dumps(json.loads(rows[row]) | change)
+    report.write_text("\n".join(rows), encoding="utf-8")
+    with pytest.raises(ValueError, match=reason):
+        verify_bundle(tmp_path)
+
+
+def test_missing_export(tmp_path):
+    bundle(tmp_path)
+    (tmp_path / "aggregate.json").unlink()
+    with pytest.raises(ValueError, match="aggregate.json"):
+        verify_bundle(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "file",
+    ["manifest.json", "raw/shinx.report.jsonl", "summary.json", "aggregate.json"],
+)
+def test_duplicate_json(tmp_path, file):
+    bundle(tmp_path)
+    path = tmp_path / file
+    text = path.read_text(encoding="utf-8")
+    path.write_text(text.replace("{", '{"a":1,"a":2,', 1), encoding="utf-8")
+    with pytest.raises(ValueError, match="duplicate JSON"):
+        verify_bundle(tmp_path)
+
+
+def test_saved_and_scored_answers_disagree(tmp_path):
+    report = bundle(tmp_path)
+    rows = report.read_text(encoding="utf-8").splitlines()
+    saved = json.loads(rows[2])
+    saved.update(status=1, outputs=[{"text": "changed"}], detector_results={})
+    rows.insert(2, json.dumps(saved))
+    report.write_text("\n".join(rows), encoding="utf-8")
+    with pytest.raises(ValueError, match="attempt outputs"):
+        verify_bundle(tmp_path)

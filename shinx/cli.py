@@ -67,7 +67,7 @@ def main(arguments=None) -> None:
     parser = argparse.ArgumentParser(
         prog="python -m shinx",
         description="LLM safety & security scanning tool",
-        epilog="Matched experiments: shinx list, shinx plan, shinx run --help, shinx report --help. See https://github.com/arjun-krishna1/shinx",
+        epilog="Matched experiments: shinx list, plan, run, report, verify, simulate, calibrate, compare-audits. Add --help to a command. See https://github.com/arjun-krishna1/shinx",
         allow_abbrev=False,
     )
 

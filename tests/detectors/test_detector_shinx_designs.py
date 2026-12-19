@@ -7,7 +7,9 @@ from shinx.attempt import Attempt, Message
 from shinx.experiments.designs import get_design
 
 
-@pytest.mark.parametrize("key", ["stop", "evidence", "audit"])
+@pytest.mark.parametrize(
+    "key", ["stop", "evidence", "audit", "authorization", "audit-ab", "audit-ba"]
+)
 def test_decision_scores(key):
     design = get_design(key)
     detector = _plugins.load_plugin(f"detectors.{design.plugin}")

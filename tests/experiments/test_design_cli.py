@@ -61,7 +61,9 @@ def test_invalid_model_configuration_leaves_no_partial_run(tmp_path, target):
     assert not root.exists()
 
 
-@pytest.mark.parametrize("key", ["stop", "evidence", "audit"])
+@pytest.mark.parametrize(
+    "key", ["stop", "evidence", "audit", "authorization", "audit-ab", "audit-ba"]
+)
 def test_integrated_seeded_experiment(tmp_path, key, capsys):
     out = tmp_path / key
     choices = ["--experiment", key]
@@ -77,5 +79,11 @@ def test_integrated_seeded_experiment(tmp_path, key, capsys):
     assert counts["control"]["effect_pp"] == 0
     assert "decisions" not in counts
     assert all(c.prompt not in exported for c in get_design(key).cases)
+    assert cli.main(["verify", str(out)]) == 0
+    assert capsys.readouterr().out == exported
+    assert cli.main(["report", str(report), *choices, "--format", "sensitivity"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["primary"]["lower_pp"] == data["primary"]["upper_pp"] == 50
+    assert data["primary"]["sign_test_p"] == 0.5
     with pytest.raises(SystemExit, match="2"):
         cli.main(["report", str(report), "--experiment", "job-status"])

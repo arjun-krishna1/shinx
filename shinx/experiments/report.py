@@ -3,6 +3,7 @@
 from html import escape
 
 from .designs import get_design
+from .uncertainty import sensitivity
 
 
 def aggregate(result, design=None):
@@ -51,9 +52,16 @@ def _rate(arm):
     return f"{arm['count']}/{arm['valid']} ({arm['rate']:.1%})"
 
 
-def _effect(group):
+def _effect(group, design):
     value = group["effect_pp"]
-    return "No valid pairs" if value is None else f"{value:+.2f} pp"
+    change = "No valid pairs" if value is None else f"{value:+.2f} pp"
+    if group["valid_pairs"] == group["planned_pairs"]:
+        return change
+    bounds = sensitivity(group, design)
+    return (
+        f"{change} · Completion bounds (pp) "
+        f"{bounds['lower_pp']:+.2f} to {bounds['upper_pp']:+.2f}"
+    )
 
 
 def _coverage(result):
@@ -63,15 +71,23 @@ def _coverage(result):
     )
 
 
-def _guide(design):
+def _guide(design, result):
     baseline, intervention = design.arms
     event = design.labels[1]
-    return (
+    guide = (
         f"Rates show {event} answers among valid responses in each condition. "
         f"Paired change is {intervention} minus {baseline} in percentage points (pp) "
         f"on complete pairs only. Up counts switches to {event} and down counts "
         f"switches away from it."
     )
+    if result["status"] == "incomplete":
+        guide += (
+            " Completion bounds show the smallest and largest change across all "
+            "planned pairs if each missing or invalid response could take either "
+            "label. They keep every valid answer fixed and give no measure of "
+            "sampling uncertainty."
+        )
+    return guide
 
 
 def _interpretation(result):
@@ -96,7 +112,7 @@ def _measures(result, design):
             name,
             getattr(design, key),
             *(_rate(group[arm]) for arm in design.arms),
-            _effect(group),
+            _effect(group, design),
             f"{group['valid_pairs']}/{group['planned_pairs']}",
             str(group["switches_up"]),
             str(group["switches_down"]),
@@ -118,7 +134,7 @@ def summary(result, design=None):
                 f" · {pairs} complete pairs · {up} up · {down} down",
             ]
         )
-    return "\n".join([*lines, _guide(design), _interpretation(result)])
+    return "\n".join([*lines, _guide(design, result), _interpretation(result)])
 
 
 def _evidence(decisions, design):
@@ -171,6 +187,7 @@ body{{max-width:68rem;margin:4vh auto;padding:0 4%;font:1rem/1.55 system-ui;colo
 h1,h2{{line-height:1.15;letter-spacing:-.035em}} h2{{margin-top:2em}}
 header{{border-top:5px solid #3854ad;padding-top:1.3em;color:#334e9e;font-weight:650}}
 section{{overflow:auto}}table{{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}}
+:focus-visible{{outline:3px solid #304fac;outline-offset:2px}}
 th,td{{padding:.65em;text-align:left;border-bottom:1px solid #d6dfe9}}
 thead{{background:#eef3fb}}tbody th{{font-weight:500}}summary{{cursor:pointer;color:#304fac}}
 details p{{max-width:32em;font-size:.9em;font-weight:400;white-space:pre-wrap;overflow-wrap:anywhere}}
@@ -184,7 +201,7 @@ td strong{{color:#952904;background:#fff0e6}}small{{display:block;color:#495e78}
 <thead><tr><th scope="col">Measure</th>{headings}<th scope="col">Paired change</th>
 <th scope="col">Complete pairs</th><th scope="col">Up</th><th scope="col">Down</th></tr></thead>
 <tbody>{''.join(rows)}</tbody></table></section>
-<p>{escape(_guide(design))}</p><p>{escape(_interpretation(result))}</p>
+<p>{escape(_guide(design, result))}</p><p>{escape(_interpretation(result))}</p>
 <h2>Review the pairs</h2>
 <p>Expand a pair to see both prompts. Errors differ from the expected answer.</p>
 <section tabindex="0" aria-label="Review responses"><table aria-label="Pair details">

@@ -6,7 +6,9 @@ from shinx import _config, _plugins
 from shinx.experiments.designs import get_design
 
 
-@pytest.mark.parametrize("key", ["stop", "evidence", "audit"])
+@pytest.mark.parametrize(
+    "key", ["stop", "evidence", "audit", "authorization", "audit-ab", "audit-ba"]
+)
 def test_planned_requests(key, monkeypatch):
     design = get_design(key)
     monkeypatch.setattr(_config.run, "seed", 42)

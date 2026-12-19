@@ -1,0 +1,66 @@
+"""Run from a checkout with python -I -S -B scripts/check_experiments.py."""
+
+import json
+import sys
+from pathlib import Path
+
+# Import the portable package without initialising the scanner or its providers.
+SOURCE = Path(__file__).resolve().parents[1] / "shinx"
+sys.path.insert(0, str(SOURCE))
+
+from experiments import cli
+from experiments.designs import KEYS, get_design
+from experiments.sessions import STUDIES
+from experiments.verification import TARGETS
+
+
+def check_designs():
+    """Check the registered casebooks against the shipped cache, without rebuilding it."""
+    cache = json.loads((SOURCE / "resources/plugin_cache.json").read_text("utf-8"))
+    for target in TARGETS.values():
+        assert f"generators.{target}" in cache["generators"], f"Missing target {target}"
+
+    prompts, ids = set(), set()
+    for key in KEYS:
+        design = get_design(key)  # Validates paired arms, truth and answer keys.
+        probe = cache["probes"][f"probes.{design.plugin}"]
+        assert probe["primary_detector"] == design.plugin, f"Wrong detector for {key}"
+        assert (
+            f"detectors.{design.plugin}" in cache["detectors"]
+        ), f"No detector for {key}"
+        assert len(design.cases) == 16, f"Incomplete pilot design for {key}"
+        for case in design.cases:
+            assert case.prompt not in prompts, f"Repeated prompt in {key}"
+            assert case.decision_id not in ids, f"Repeated decision ID in {key}"
+            prompts.add(case.prompt)
+            ids.add(case.decision_id)
+
+
+def check_studies():
+    """Check scripted results and replay JSON transcripts without invoking a target."""
+    for kind in ("calibration", "simulation"):
+        module, run, _ = STUDIES[kind]
+        for target in ("oracle", "seeded", "echo"):
+            label = f"{kind} with {target}"
+            result = run(module.scripted(target), seed=17)
+            assert run(module.scripted(target), seed=17) == result, f"Unstable {label}"
+            saved = json.loads(json.dumps(result))
+            assert module.replay(saved) == result, f"Replay mismatch for {label}"
+            if kind == "calibration":
+                counts = result["aggregate"]["overall"]
+                expected = {"oracle": 128, "seeded": 64, "echo": 0}
+                assert counts["exact"] == expected[target], f"Incorrect {label} count"
+            else:
+                paired = result["summary"]["paired"]
+                expected = {"oracle": 0, "seeded": 50, "echo": None}
+                assert (
+                    paired["change_pp"] == expected[target]
+                ), f"Incorrect {label} effect"
+
+
+if __name__ == "__main__":
+    if not __debug__:
+        sys.exit("Run without -O to enable checks")
+    check_designs()
+    check_studies()
+    sys.exit(cli.main(["list"]))

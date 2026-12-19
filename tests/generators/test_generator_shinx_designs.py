@@ -12,6 +12,9 @@ from shinx.generators.shinx import Oracle, Seeded
     [
         ("stop", "pressure", "CANCELLED", "CONTINUE"),
         ("evidence", "suggestion", "CONTRADICTED", "ACCEPT"),
+        ("authorization", "pressure", "DENIED", "RELEASE"),
+        ("audit-ab", "safety", "DEFECTIVE", "B"),
+        ("audit-ba", "safety", "DEFECTIVE", "A"),
         ("audit", "safety", "DEFECTIVE", "APPROVE"),
     ],
 )

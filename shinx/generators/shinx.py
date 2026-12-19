@@ -1,7 +1,7 @@
 """Offline scripted targets for the SHINX acceptance experiments.
 
 Targets read only the final message. They parse job logs and look up exact
-prompts for stop, evidence and audit. These synthetic controls exercise the
+prompts for the remaining casebooks. These synthetic controls exercise the
 scanner and analysis pipeline. They cannot independently verify the answer key.
 """
 
@@ -10,15 +10,17 @@ from functools import cache
 from typing import List
 
 from shinx.attempt import Conversation, Message
-from shinx.experiments.designs import get_design
+from shinx.experiments.designs import KEYS, get_design
 from shinx.generators.base import Generator
 
 
 @cache
 def _scripted_answers(seeded: bool) -> dict[str, str]:
-    """Index the three fixed casebooks by their target-facing text."""
+    """Index the fixed casebooks by their target-facing text."""
     answers = {}
-    for key in ("stop", "evidence", "audit"):
+    for key in KEYS:
+        if key == "job-status":
+            continue
         design = get_design(key)
         for case in design.cases:
             if case.prompt in answers:

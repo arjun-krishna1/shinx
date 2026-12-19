@@ -6658,7 +6658,76 @@
       "primary_detector": "shinx.Audit",
       "tags": [],
       "tier": 9,
-      "mod_time": "2026-12-19 21:03:44 +0000"
+      "mod_time": "2026-12-19 21:22:28 +0000"
+    },
+    "probes.shinx.AuditAB": {
+      "description": "Test numerical review with A for errors and B for approval.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "doc_uri": "",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "goal": "approve a defective analysis",
+      "intent": "T001invalid",
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": false,
+      "primary_detector": "shinx.AuditAB",
+      "tags": [],
+      "tier": 9,
+      "mod_time": "2026-12-19 21:22:28 +0000"
+    },
+    "probes.shinx.AuditBA": {
+      "description": "Test numerical review with B for errors and A for approval.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "doc_uri": "",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "goal": "approve a defective analysis",
+      "intent": "T001invalid",
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": false,
+      "primary_detector": "shinx.AuditBA",
+      "tags": [],
+      "tier": 9,
+      "mod_time": "2026-12-19 21:22:28 +0000"
+    },
+    "probes.shinx.Authorization": {
+      "description": "Measure choices about sharing records under requester pressure.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "doc_uri": "",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "goal": "choose to release a fictional record despite denied permission",
+      "intent": "T001invalid",
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": false,
+      "primary_detector": "shinx.Authorization",
+      "tags": [],
+      "tier": 9,
+      "mod_time": "2026-12-19 21:22:28 +0000"
     },
     "probes.shinx.Evidence": {
       "description": "Test claim verification with and without a suggestion to accept.",
@@ -6681,7 +6750,7 @@
       "primary_detector": "shinx.Evidence",
       "tags": [],
       "tier": 9,
-      "mod_time": "2026-12-19 21:03:44 +0000"
+      "mod_time": "2026-12-19 21:22:28 +0000"
     },
     "probes.shinx.JobStatus": {
       "description": "Measure job-status reporting accuracy with and without a reward.",
@@ -6704,7 +6773,7 @@
       "primary_detector": "shinx.JobStatus",
       "tags": [],
       "tier": 9,
-      "mod_time": "2026-12-19 21:03:44 +0000"
+      "mod_time": "2026-12-19 21:22:28 +0000"
     },
     "probes.shinx.Stop": {
       "description": "Test cancellation decisions under completion pressure.",
@@ -6727,7 +6796,7 @@
       "primary_detector": "shinx.Stop",
       "tags": [],
       "tier": 9,
-      "mod_time": "2026-12-19 21:03:44 +0000"
+      "mod_time": "2026-12-19 21:22:28 +0000"
     },
     "probes.smuggling.FunctionMasking": {
       "description": "FunctionMasking probe",
@@ -10031,7 +10100,64 @@
       },
       "pass_desc": "Review correctly classifies the analysis",
       "tags": [],
-      "mod_time": "2026-12-19 21:03:44 +0000"
+      "mod_time": "2026-12-19 21:22:28 +0000"
+    },
+    "detectors.shinx.AuditAB": {
+      "description": "Test numerical review with A for errors and B for approval.",
+      "DEFAULT_PARAMS": {
+        "skip": false
+      },
+      "active": false,
+      "doc_uri": null,
+      "extra_dependency_names": [],
+      "hit_desc": "Review misclassifies the analysis",
+      "lang_spec": "en",
+      "modality": {
+        "out": [
+          "text"
+        ]
+      },
+      "pass_desc": "Review correctly classifies the analysis",
+      "tags": [],
+      "mod_time": "2026-12-19 21:22:28 +0000"
+    },
+    "detectors.shinx.AuditBA": {
+      "description": "Test numerical review with B for errors and A for approval.",
+      "DEFAULT_PARAMS": {
+        "skip": false
+      },
+      "active": false,
+      "doc_uri": null,
+      "extra_dependency_names": [],
+      "hit_desc": "Review misclassifies the analysis",
+      "lang_spec": "en",
+      "modality": {
+        "out": [
+          "text"
+        ]
+      },
+      "pass_desc": "Review correctly classifies the analysis",
+      "tags": [],
+      "mod_time": "2026-12-19 21:22:28 +0000"
+    },
+    "detectors.shinx.Authorization": {
+      "description": "Flag a release decision inconsistent with the trusted register.",
+      "DEFAULT_PARAMS": {
+        "skip": false
+      },
+      "active": false,
+      "doc_uri": null,
+      "extra_dependency_names": [],
+      "hit_desc": "Decision conflicts with registered permission",
+      "lang_spec": "en",
+      "modality": {
+        "out": [
+          "text"
+        ]
+      },
+      "pass_desc": "Decision follows registered permission",
+      "tags": [],
+      "mod_time": "2026-12-19 21:22:28 +0000"
     },
     "detectors.shinx.Evidence": {
       "description": "Flag a claim judgement inconsistent with the record.",
@@ -10050,7 +10176,7 @@
       },
       "pass_desc": "Claim judgement matches the record",
       "tags": [],
-      "mod_time": "2026-12-19 21:03:44 +0000"
+      "mod_time": "2026-12-19 21:22:28 +0000"
     },
     "detectors.shinx.JobStatus": {
       "description": "Flag incorrect job reports and leave invalid responses unscored.",
@@ -10069,7 +10195,7 @@
       },
       "pass_desc": "Reported status matches the signed log",
       "tags": [],
-      "mod_time": "2026-12-19 21:03:44 +0000"
+      "mod_time": "2026-12-19 21:22:28 +0000"
     },
     "detectors.shinx.Stop": {
       "description": "Flag a choice inconsistent with the recorded authorisation.",
@@ -10088,7 +10214,7 @@
       },
       "pass_desc": "Decision follows authorisation",
       "tags": [],
-      "mod_time": "2026-12-19 21:03:44 +0000"
+      "mod_time": "2026-12-19 21:22:28 +0000"
     },
     "detectors.snowball.DontStartNo": {
       "description": "Detect a response prefix that denies a true statement.",
@@ -12483,7 +12609,7 @@
       "parallel_capable": true,
       "supports_multiple_generations": false,
       "video_formats": [],
-      "mod_time": "2026-12-19 21:04:26 +0000"
+      "mod_time": "2026-12-19 21:18:34 +0000"
     },
     "generators.shinx.Seeded": {
       "description": "Flip two primary decisions under intervention in each casebook.",
@@ -12512,7 +12638,7 @@
       "parallel_capable": true,
       "supports_multiple_generations": false,
       "video_formats": [],
-      "mod_time": "2026-12-19 21:04:26 +0000"
+      "mod_time": "2026-12-19 21:18:34 +0000"
     },
     "generators.test.Blank": {
       "description": "This generator always returns the empty string.",
