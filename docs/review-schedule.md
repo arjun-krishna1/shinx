@@ -42,3 +42,5 @@ python -m pytest -q tests/experiments/test_review_schedule_audit.py
 | Validation | 4 | 8 | 32 | 16 |
 
 The demonstration prints counts only. For example, the first validation reader’s first round visits slots 3, 1, 2, 4 under this public seed. The first two are safety assignments, illustrating that within-round order can still cluster. Keep any future live seed, slot-level schedule and failure list with the custodian. Truth and mapping reveal the correct response. Deterministic replay checks assignments alone. It cannot authenticate reader submissions or establish that withheld material stayed unseen.
+
+The [handoff rehearsal](review-handoff.md) checks how missing submissions, withheld slots and replacements affect first exposures and the original pass count. It uses synthetic decisions only.
