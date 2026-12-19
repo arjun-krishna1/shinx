@@ -20,6 +20,17 @@ export HF_HUB_OFFLINE=1 LITELLM_LOCAL_MODEL_COST_MAP=True
 python -I -S -B scripts/check_experiments.py
 ```
 
+## Rehearse the example before editing
+
+From a reviewed checkout, run the guide's Python examples in a temporary copy before making changes. The [walkthrough check](../scripts/check_walkthrough.py) executes Python code from this page. It leaves the original package and scanner cache unchanged. It never executes the Bash blocks.
+
+```bash
+python -I -S -B scripts/check_walkthrough.py
+python -I -S -B scripts/check_walkthrough.py --scanner
+```
+
+The first command uses only the standard library. It runs the prompt test and three direct controls, and checks both plugin snippets for syntax. The second also needs the scanner dependencies. It checks that exactly two new plugins need registration, refreshes the temporary cache and compares three verified scanner runs to the direct controls. Both commands expect the example to be absent from the starting registry. After adding your own casebook, use the tests and clean install below.
+
 ## Define the matched prompts
 
 Create `shinx/experiments/parcel.py`. Keep the design in the portable package.

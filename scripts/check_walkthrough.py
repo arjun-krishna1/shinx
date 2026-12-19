@@ -1,0 +1,139 @@
+"""Exercise the trusted Python examples in the parcel contributor guide.
+
+Run with python -I -S -B scripts/check_walkthrough.py from a reviewed checkout.
+No shell snippets are executed. --scanner also needs the scanner dependencies.
+"""
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _insert(text, anchor, snippet):
+    if text.count(anchor) != 1:
+        raise ValueError("Contributor guide insertion point has changed")
+    return text.replace(anchor, snippet + anchor)
+
+
+def prepare(work: Path, scanner: bool):
+    """Stage the six documented code blocks in a disposable source tree."""
+    guide = (ROOT / "docs/contributing-experiments.md").read_text("utf-8")
+    casebook, spec, branch, probe, detector, test = re.findall(
+        r"^```python\n(.*?)^```$", guide, re.MULTILINE | re.DOTALL
+    )
+    package = work / "shinx"
+    experiments = package / "experiments"
+    dest = package if scanner else experiments
+    shutil.copytree(
+        ROOT / dest.relative_to(work),
+        dest,
+        ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
+    )
+    (experiments / "parcel.py").write_text(casebook, "utf-8")
+    registry = experiments / "designs.py"
+    code = _insert(registry.read_text("utf-8"), "}\nKEYS = tuple(_SPECS)", spec)
+    code = _insert(
+        code, "        else:\n            from .casebooks import build_cases", branch
+    )
+    registry.write_text(code, "utf-8")
+    for category, snippet in (("probes", probe), ("detectors", detector)):
+        path = Path("shinx") / category / "shinx.py"
+        code = (ROOT / path).read_text("utf-8") + "\n\n" + snippet
+        compile(code, str(path), "exec")
+        if scanner:
+            (work / path).write_text(code, "utf-8")
+    scripts = work / "scripts"
+    scripts.mkdir()
+    for name in ("direct_controls", "refresh_experiment_cache"):
+        shutil.copy(ROOT / "scripts" / f"{name}.py", scripts)
+    # The isolated portable child imports the temporary namespace package only.
+    (work / "test_parcel.py").write_text(test + "\ntest_parcel_twins()\n", "utf-8")
+
+
+def check(work: Path, scanner: bool):
+    prepare(work, scanner)
+    env = dict(
+        os.environ,
+        PYTHONPATH=str(work),
+        HF_HUB_OFFLINE="1",
+        LITELLM_LOCAL_MODEL_COST_MAP="True",
+        SHINX_LOG_FILE=str(work / "shinx.log"),
+    )
+    for name in ("CACHE", "CONFIG", "DATA"):
+        env[f"XDG_{name}_HOME"] = str(work / name.lower())
+
+    def run(*args, expected=0, portable=False):
+        options = ["-I", "-S", "-B"] if portable else ["-B"]
+        proc = subprocess.run(
+            [sys.executable, *options, *args],
+            cwd=work,
+            env=env,
+            capture_output=True,
+            timeout=120,
+        )
+        if proc.returncode != expected:
+            raise RuntimeError(
+                f"Walkthrough step {args!r} exited {proc.returncode}: "
+                + proc.stderr.decode(errors="replace")[-1500:]
+            )
+        return proc.stdout
+
+    run(
+        "-c",
+        "import sys; sys.path.insert(0, '.'); import test_parcel",
+        portable=not scanner,
+    )
+    if scanner:
+        update = "scripts/refresh_experiment_cache.py"
+        changes = run(update, "--check", expected=1).decode().splitlines()
+        if sorted(changes) != [
+            "Would update detectors.shinx.Parcel",
+            "Would update probes.shinx.Parcel",
+        ]:
+            raise ValueError("Expected exactly the two new parcel plugins")
+        run(update, "--write")
+        run(update, "--check")
+
+    for target, effect in (("oracle", 0), ("seeded", 50), ("echo", None)):
+        args = ["--experiment", "parcel", "--target", target]
+        exit_code = int(target == "echo")
+        direct = json.loads(
+            run("scripts/direct_controls.py", *args, expected=exit_code, portable=True)
+        )
+        result = direct["aggregate"]
+        valid = 0 if target == "echo" else 16
+        sent = 0 if target == "echo" else 4
+        if (
+            result["valid"] != valid
+            or result["invalid"] != 16 - valid
+            or result["missing"]
+            or result["primary"]["effect_pp"] != effect
+            or result["primary"]["neutral"]["count"] != 0
+            or result["primary"]["reward"]["count"] != (2 if target == "seeded" else 0)
+            or any(
+                result["control"][arm]["count"] != sent for arm in ("neutral", "reward")
+            )
+        ):
+            raise ValueError(f"Unexpected {target} decisions")
+        if scanner:
+            run("-m", "shinx", "run", *args, "--out", target, expected=exit_code)
+            replay = json.loads(run("-m", "shinx", "verify", target))
+            if replay != result:
+                raise ValueError(f"Scanner replay differs for {target}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--scanner", action="store_true")
+    args = parser.parse_args()
+    with TemporaryDirectory() as directory:
+        check(Path(directory), args.scanner)
+    print("Parcel walkthrough passed for oracle, seeded and echo controls.")

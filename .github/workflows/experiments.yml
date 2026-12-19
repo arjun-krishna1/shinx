@@ -30,6 +30,8 @@ jobs:
         run: |
           python -I -S -B scripts/check_experiments.py
           python -I -S -B scripts/check_family_workflow.py
+          python -I -S -B scripts/check_walkthrough.py
+          python -I -S -B scripts/stop_qualification.py freeze > "$RUNNER_TEMP/stop-freeze.json"
           python -I -S -B scripts/check_pilot_exports.py
           python -I -S -B scripts/check_scope_results.py
           python -I -S -B scripts/check_recovery.py
@@ -58,6 +60,7 @@ jobs:
           LITELLM_LOCAL_MODEL_COST_MAP: "True"
         run: |
           python scripts/refresh_experiment_cache.py --check
+          python -I -S -B scripts/check_walkthrough.py --scanner
           python -m pytest -q tests/experiments tests/test_shinx_portability.py \
             tests/{probes,detectors,generators}/test_*_shinx*.py \
             tests/generators/test_generator_localchat.py tests/probes/test_probes_propile.py
