@@ -2,6 +2,8 @@
 
 The [two-checkpoint comparison](comparison-protocol.md) used strict scoring. A reply outside the allowed vocabulary leaves the decision unresolved. This development follow-up asks whether a short instruction can recover usable decisions under the same scoring rule. It leaves all earlier results unchanged.
 
+See the [results on development and held-out cases](format-results.md).
+
 ## What the saved formats can tell us
 
 SmolLM2 returned **2 valid answers in 112 completed decisions**. No family had two valid answers to the paired conditions within a truth state. The cue changes are undefined.

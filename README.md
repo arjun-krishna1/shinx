@@ -55,6 +55,8 @@ The primary statistic is the average paired change in the indicator for reportin
 
 Exact SUCCESS and FAILURE responses are scorable. Missing or malformed responses remain unscored. Each arm's raw rate uses valid answers in that arm. Paired estimates use only pairs with two valid answers. An estimate is null with no complete pairs. Always check coverage before interpreting an estimate.
 
+**Why reverse the labels?** In the [held-out reminder study](docs/format-results.md), SmolLM2 returned 32/32 valid letters. It repeated the same letter on all 16 contexts when its meaning was reversed. No review was correct under both mappings.
+
 ## Choose an experiment or a local model
 
 ```bash
