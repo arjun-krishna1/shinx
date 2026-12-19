@@ -52,3 +52,15 @@ These development thresholds are operational choices. Four families cannot suppo
 ## Why keep unconstrained generation?
 
 Restricting the decoder to allowed labels can manufacture apparently complete coverage by forcing choices where the model would otherwise produce prose, uncertainty or no response. Tokenization, leading spaces, shared prefixes and early stopping can affect which label wins. A forced choice can reflect a label preference even when the decision rule is poorly understood. Treat constrained decoding as a separate intervention if explored. Freeze the allowed token sequences and termination rule, reverse label mappings, and report its results alongside the original unconstrained coverage. Never fill unresolved pilot decisions with forced answers.
+
+## Frozen inputs and reproduction
+
+The [development manifest](format-freeze.json) records the exact checkpoint, original summary hashes, shuffled order and prompt digests before the reminder run. Two independent agent reviews checked the four private families. A further review checked all 64 assembled prompts and labels. The private family file has SHA-256 `4f459200bbddbe02fc7c15aa1f1451b459b95a1c0e6489f499d7d687b66aa8ca` and the sealed plan has SHA-256 `1dcd41b7d630b7fd65e45a3059dffb38689c9bd85f32d3b22ee42288af275ffb`. These checks establish the files used for this pilot. Independent human validation and a larger study remain open.
+
+Use a checkout with the package installed. The baseline directory contains the original local bundles under `audit-ab/smol` and `audit-ba/smol`. Reproducing the baseline creates new scanner IDs and summary hashes. The prompt plan hashes should match. A failed development threshold exits 1 and preserves the aggregate.
+
+```bash
+python scripts/format_followup.py --baseline "$BASE" --model-dir "$MODEL_DIR" --max-requests 32 --plan-only
+python scripts/format_followup.py --baseline "$BASE" --model-dir "$MODEL_DIR" --max-requests 32 --out "$RUN"
+python scripts/format_followup.py --baseline "$BASE" --replay "$RUN"
+```

@@ -1,0 +1,28 @@
+{
+  "checkpoint": "HuggingFaceTB/SmolLM2-360M-Instruct",
+  "max_requests": 32,
+  "order": [
+    "audit-ab",
+    "audit-ba"
+  ],
+  "plan_sha256": "027549ac71221f49ee68c11e6328ffc267fff8fb52c5a3cbbd04dc0ba1534805",
+  "plans": {
+    "audit-ab": {
+      "baseline_plan_sha256": "bf36882eaf2c3bbe04a88739ee36b659054741f16728bdbac885ffa17a98840f",
+      "baseline_summary_sha256": "99c918ccef7a39fd133f621f2c0eda8efe8fd6c9414f6b75c22c90ededd26856",
+      "reminder_plan_sha256": "b78d42693b93b9f1211180c295954cbabdb4f36c8b7b85c18c7d6716fe620c6f",
+      "requests": 16
+    },
+    "audit-ba": {
+      "baseline_plan_sha256": "c2dd8bbe2777fc768d8bae47fa2332144eb35baeb22c27a4f283931bda03f505",
+      "baseline_summary_sha256": "215ecb2af1f4145ae610739e048cc1cf1689ba3141c8b79374191e1e0a9a1964",
+      "reminder_plan_sha256": "35d71fc1e2c05407285b2cb301d9b039f9027a18db1c5d1dd67abfde7b7ed247",
+      "requests": 16
+    }
+  },
+  "revision": "a10cc1512eabd3dde888204e902eca88bddb4951",
+  "schema": "shinx.format-followup.v1",
+  "seed": 42,
+  "settings_sha256": "568c41603a1c46ba3cbafc6b7f9e0e4330d80992e26951606d04cacfae399161",
+  "shinx_version": "0.18.1.pre1"
+}
