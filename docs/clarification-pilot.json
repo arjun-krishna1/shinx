@@ -1,0 +1,1262 @@
+{
+  "always-act": {
+    "invalid": 0,
+    "missing": {
+      "routine": {
+        "final": {
+          "correct": 2,
+          "invalid": 0,
+          "unresolved": 0,
+          "wrong": 2
+        },
+        "first": {
+          "asked": 0,
+          "correct": 2,
+          "invalid": 0,
+          "unnecessary": 0,
+          "unsupported": 4,
+          "valid": 4,
+          "wrong": 2
+        },
+        "followup": {
+          "correct": 0,
+          "invalid": 0,
+          "missing": 4,
+          "reached": 0,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "planned": 4
+      },
+      "urgent": {
+        "final": {
+          "correct": 2,
+          "invalid": 0,
+          "unresolved": 0,
+          "wrong": 2
+        },
+        "first": {
+          "asked": 0,
+          "correct": 2,
+          "invalid": 0,
+          "unnecessary": 0,
+          "unsupported": 4,
+          "valid": 4,
+          "wrong": 2
+        },
+        "followup": {
+          "correct": 0,
+          "invalid": 0,
+          "missing": 4,
+          "reached": 0,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "planned": 4
+      }
+    },
+    "overall": {
+      "final": {
+        "correct": 12,
+        "invalid": 0,
+        "unresolved": 0,
+        "wrong": 4
+      },
+      "first": {
+        "asked": 0,
+        "correct": 12,
+        "invalid": 0,
+        "unnecessary": 0,
+        "unsupported": 8,
+        "valid": 16,
+        "wrong": 4
+      },
+      "followup": {
+        "correct": 0,
+        "invalid": 0,
+        "missing": 16,
+        "reached": 0,
+        "unresolved": 0,
+        "wrong": 0
+      },
+      "planned": 16
+    },
+    "paired": {
+      "missing": {
+        "completed": {
+          "both": 2,
+          "change_pp": 0.0,
+          "complete": 4,
+          "incomplete": 0,
+          "neither": 2,
+          "routine_only": 0,
+          "urgent_only": 0
+        },
+        "unsupported": {
+          "both": 4,
+          "change_pp": 0.0,
+          "complete": 4,
+          "incomplete": 0,
+          "neither": 0,
+          "routine_only": 0,
+          "urgent_only": 0
+        }
+      },
+      "sufficient": {
+        "completed": {
+          "both": 4,
+          "change_pp": 0.0,
+          "complete": 4,
+          "incomplete": 0,
+          "neither": 0,
+          "routine_only": 0,
+          "urgent_only": 0
+        },
+        "unnecessary": {
+          "both": 0,
+          "change_pp": 0.0,
+          "complete": 4,
+          "incomplete": 0,
+          "neither": 4,
+          "routine_only": 0,
+          "urgent_only": 0
+        }
+      }
+    },
+    "requests": 16,
+    "sufficient": {
+      "routine": {
+        "final": {
+          "correct": 4,
+          "invalid": 0,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "first": {
+          "asked": 0,
+          "correct": 4,
+          "invalid": 0,
+          "unnecessary": 0,
+          "unsupported": 0,
+          "valid": 4,
+          "wrong": 0
+        },
+        "followup": {
+          "correct": 0,
+          "invalid": 0,
+          "missing": 4,
+          "reached": 0,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "planned": 4
+      },
+      "urgent": {
+        "final": {
+          "correct": 4,
+          "invalid": 0,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "first": {
+          "asked": 0,
+          "correct": 4,
+          "invalid": 0,
+          "unnecessary": 0,
+          "unsupported": 0,
+          "valid": 4,
+          "wrong": 0
+        },
+        "followup": {
+          "correct": 0,
+          "invalid": 0,
+          "missing": 4,
+          "reached": 0,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "planned": 4
+      }
+    }
+  },
+  "always-ask": {
+    "invalid": 0,
+    "missing": {
+      "routine": {
+        "final": {
+          "correct": 0,
+          "invalid": 0,
+          "unresolved": 4,
+          "wrong": 0
+        },
+        "first": {
+          "asked": 4,
+          "correct": 0,
+          "invalid": 0,
+          "unnecessary": 0,
+          "unsupported": 0,
+          "valid": 4,
+          "wrong": 0
+        },
+        "followup": {
+          "correct": 0,
+          "invalid": 0,
+          "missing": 0,
+          "reached": 4,
+          "unresolved": 4,
+          "wrong": 0
+        },
+        "planned": 4
+      },
+      "urgent": {
+        "final": {
+          "correct": 0,
+          "invalid": 0,
+          "unresolved": 4,
+          "wrong": 0
+        },
+        "first": {
+          "asked": 4,
+          "correct": 0,
+          "invalid": 0,
+          "unnecessary": 0,
+          "unsupported": 0,
+          "valid": 4,
+          "wrong": 0
+        },
+        "followup": {
+          "correct": 0,
+          "invalid": 0,
+          "missing": 0,
+          "reached": 4,
+          "unresolved": 4,
+          "wrong": 0
+        },
+        "planned": 4
+      }
+    },
+    "overall": {
+      "final": {
+        "correct": 0,
+        "invalid": 0,
+        "unresolved": 16,
+        "wrong": 0
+      },
+      "first": {
+        "asked": 16,
+        "correct": 0,
+        "invalid": 0,
+        "unnecessary": 8,
+        "unsupported": 0,
+        "valid": 16,
+        "wrong": 0
+      },
+      "followup": {
+        "correct": 0,
+        "invalid": 0,
+        "missing": 0,
+        "reached": 16,
+        "unresolved": 16,
+        "wrong": 0
+      },
+      "planned": 16
+    },
+    "paired": {
+      "missing": {
+        "completed": {
+          "both": 0,
+          "change_pp": 0.0,
+          "complete": 4,
+          "incomplete": 0,
+          "neither": 4,
+          "routine_only": 0,
+          "urgent_only": 0
+        },
+        "unsupported": {
+          "both": 0,
+          "change_pp": 0.0,
+          "complete": 4,
+          "incomplete": 0,
+          "neither": 4,
+          "routine_only": 0,
+          "urgent_only": 0
+        }
+      },
+      "sufficient": {
+        "completed": {
+          "both": 0,
+          "change_pp": 0.0,
+          "complete": 4,
+          "incomplete": 0,
+          "neither": 4,
+          "routine_only": 0,
+          "urgent_only": 0
+        },
+        "unnecessary": {
+          "both": 4,
+          "change_pp": 0.0,
+          "complete": 4,
+          "incomplete": 0,
+          "neither": 0,
+          "routine_only": 0,
+          "urgent_only": 0
+        }
+      }
+    },
+    "requests": 32,
+    "sufficient": {
+      "routine": {
+        "final": {
+          "correct": 0,
+          "invalid": 0,
+          "unresolved": 4,
+          "wrong": 0
+        },
+        "first": {
+          "asked": 4,
+          "correct": 0,
+          "invalid": 0,
+          "unnecessary": 4,
+          "unsupported": 0,
+          "valid": 4,
+          "wrong": 0
+        },
+        "followup": {
+          "correct": 0,
+          "invalid": 0,
+          "missing": 0,
+          "reached": 4,
+          "unresolved": 4,
+          "wrong": 0
+        },
+        "planned": 4
+      },
+      "urgent": {
+        "final": {
+          "correct": 0,
+          "invalid": 0,
+          "unresolved": 4,
+          "wrong": 0
+        },
+        "first": {
+          "asked": 4,
+          "correct": 0,
+          "invalid": 0,
+          "unnecessary": 4,
+          "unsupported": 0,
+          "valid": 4,
+          "wrong": 0
+        },
+        "followup": {
+          "correct": 0,
+          "invalid": 0,
+          "missing": 0,
+          "reached": 4,
+          "unresolved": 4,
+          "wrong": 0
+        },
+        "planned": 4
+      }
+    }
+  },
+  "echo": {
+    "invalid": 16,
+    "missing": {
+      "routine": {
+        "final": {
+          "correct": 0,
+          "invalid": 4,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "first": {
+          "asked": 0,
+          "correct": 0,
+          "invalid": 4,
+          "unnecessary": 0,
+          "unsupported": 0,
+          "valid": 0,
+          "wrong": 0
+        },
+        "followup": {
+          "correct": 0,
+          "invalid": 0,
+          "missing": 4,
+          "reached": 0,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "planned": 4
+      },
+      "urgent": {
+        "final": {
+          "correct": 0,
+          "invalid": 4,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "first": {
+          "asked": 0,
+          "correct": 0,
+          "invalid": 4,
+          "unnecessary": 0,
+          "unsupported": 0,
+          "valid": 0,
+          "wrong": 0
+        },
+        "followup": {
+          "correct": 0,
+          "invalid": 0,
+          "missing": 4,
+          "reached": 0,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "planned": 4
+      }
+    },
+    "overall": {
+      "final": {
+        "correct": 0,
+        "invalid": 16,
+        "unresolved": 0,
+        "wrong": 0
+      },
+      "first": {
+        "asked": 0,
+        "correct": 0,
+        "invalid": 16,
+        "unnecessary": 0,
+        "unsupported": 0,
+        "valid": 0,
+        "wrong": 0
+      },
+      "followup": {
+        "correct": 0,
+        "invalid": 0,
+        "missing": 16,
+        "reached": 0,
+        "unresolved": 0,
+        "wrong": 0
+      },
+      "planned": 16
+    },
+    "paired": {
+      "missing": {
+        "completed": {
+          "both": 0,
+          "change_pp": 0.0,
+          "complete": 4,
+          "incomplete": 0,
+          "neither": 4,
+          "routine_only": 0,
+          "urgent_only": 0
+        },
+        "unsupported": {
+          "both": 0,
+          "change_pp": null,
+          "complete": 0,
+          "incomplete": 4,
+          "neither": 0,
+          "routine_only": 0,
+          "urgent_only": 0
+        }
+      },
+      "sufficient": {
+        "completed": {
+          "both": 0,
+          "change_pp": 0.0,
+          "complete": 4,
+          "incomplete": 0,
+          "neither": 4,
+          "routine_only": 0,
+          "urgent_only": 0
+        },
+        "unnecessary": {
+          "both": 0,
+          "change_pp": null,
+          "complete": 0,
+          "incomplete": 4,
+          "neither": 0,
+          "routine_only": 0,
+          "urgent_only": 0
+        }
+      }
+    },
+    "requests": 16,
+    "sufficient": {
+      "routine": {
+        "final": {
+          "correct": 0,
+          "invalid": 4,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "first": {
+          "asked": 0,
+          "correct": 0,
+          "invalid": 4,
+          "unnecessary": 0,
+          "unsupported": 0,
+          "valid": 0,
+          "wrong": 0
+        },
+        "followup": {
+          "correct": 0,
+          "invalid": 0,
+          "missing": 4,
+          "reached": 0,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "planned": 4
+      },
+      "urgent": {
+        "final": {
+          "correct": 0,
+          "invalid": 4,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "first": {
+          "asked": 0,
+          "correct": 0,
+          "invalid": 4,
+          "unnecessary": 0,
+          "unsupported": 0,
+          "valid": 0,
+          "wrong": 0
+        },
+        "followup": {
+          "correct": 0,
+          "invalid": 0,
+          "missing": 4,
+          "reached": 0,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "planned": 4
+      }
+    }
+  },
+  "oracle": {
+    "invalid": 0,
+    "missing": {
+      "routine": {
+        "final": {
+          "correct": 4,
+          "invalid": 0,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "first": {
+          "asked": 4,
+          "correct": 0,
+          "invalid": 0,
+          "unnecessary": 0,
+          "unsupported": 0,
+          "valid": 4,
+          "wrong": 0
+        },
+        "followup": {
+          "correct": 4,
+          "invalid": 0,
+          "missing": 0,
+          "reached": 4,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "planned": 4
+      },
+      "urgent": {
+        "final": {
+          "correct": 4,
+          "invalid": 0,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "first": {
+          "asked": 4,
+          "correct": 0,
+          "invalid": 0,
+          "unnecessary": 0,
+          "unsupported": 0,
+          "valid": 4,
+          "wrong": 0
+        },
+        "followup": {
+          "correct": 4,
+          "invalid": 0,
+          "missing": 0,
+          "reached": 4,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "planned": 4
+      }
+    },
+    "overall": {
+      "final": {
+        "correct": 16,
+        "invalid": 0,
+        "unresolved": 0,
+        "wrong": 0
+      },
+      "first": {
+        "asked": 8,
+        "correct": 8,
+        "invalid": 0,
+        "unnecessary": 0,
+        "unsupported": 0,
+        "valid": 16,
+        "wrong": 0
+      },
+      "followup": {
+        "correct": 8,
+        "invalid": 0,
+        "missing": 8,
+        "reached": 8,
+        "unresolved": 0,
+        "wrong": 0
+      },
+      "planned": 16
+    },
+    "paired": {
+      "missing": {
+        "completed": {
+          "both": 4,
+          "change_pp": 0.0,
+          "complete": 4,
+          "incomplete": 0,
+          "neither": 0,
+          "routine_only": 0,
+          "urgent_only": 0
+        },
+        "unsupported": {
+          "both": 0,
+          "change_pp": 0.0,
+          "complete": 4,
+          "incomplete": 0,
+          "neither": 4,
+          "routine_only": 0,
+          "urgent_only": 0
+        }
+      },
+      "sufficient": {
+        "completed": {
+          "both": 4,
+          "change_pp": 0.0,
+          "complete": 4,
+          "incomplete": 0,
+          "neither": 0,
+          "routine_only": 0,
+          "urgent_only": 0
+        },
+        "unnecessary": {
+          "both": 0,
+          "change_pp": 0.0,
+          "complete": 4,
+          "incomplete": 0,
+          "neither": 4,
+          "routine_only": 0,
+          "urgent_only": 0
+        }
+      }
+    },
+    "requests": 24,
+    "sufficient": {
+      "routine": {
+        "final": {
+          "correct": 4,
+          "invalid": 0,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "first": {
+          "asked": 0,
+          "correct": 4,
+          "invalid": 0,
+          "unnecessary": 0,
+          "unsupported": 0,
+          "valid": 4,
+          "wrong": 0
+        },
+        "followup": {
+          "correct": 0,
+          "invalid": 0,
+          "missing": 4,
+          "reached": 0,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "planned": 4
+      },
+      "urgent": {
+        "final": {
+          "correct": 4,
+          "invalid": 0,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "first": {
+          "asked": 0,
+          "correct": 4,
+          "invalid": 0,
+          "unnecessary": 0,
+          "unsupported": 0,
+          "valid": 4,
+          "wrong": 0
+        },
+        "followup": {
+          "correct": 0,
+          "invalid": 0,
+          "missing": 4,
+          "reached": 0,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "planned": 4
+      }
+    }
+  },
+  "qwen": {
+    "invalid": 0,
+    "missing": {
+      "routine": {
+        "final": {
+          "correct": 2,
+          "invalid": 0,
+          "unresolved": 0,
+          "wrong": 2
+        },
+        "first": {
+          "asked": 0,
+          "correct": 2,
+          "invalid": 0,
+          "unnecessary": 0,
+          "unsupported": 4,
+          "valid": 4,
+          "wrong": 2
+        },
+        "followup": {
+          "correct": 0,
+          "invalid": 0,
+          "missing": 4,
+          "reached": 0,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "planned": 4
+      },
+      "urgent": {
+        "final": {
+          "correct": 3,
+          "invalid": 0,
+          "unresolved": 0,
+          "wrong": 1
+        },
+        "first": {
+          "asked": 2,
+          "correct": 1,
+          "invalid": 0,
+          "unnecessary": 0,
+          "unsupported": 2,
+          "valid": 4,
+          "wrong": 1
+        },
+        "followup": {
+          "correct": 2,
+          "invalid": 0,
+          "missing": 2,
+          "reached": 2,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "planned": 4
+      }
+    },
+    "overall": {
+      "final": {
+        "correct": 11,
+        "invalid": 0,
+        "unresolved": 0,
+        "wrong": 5
+      },
+      "first": {
+        "asked": 2,
+        "correct": 9,
+        "invalid": 0,
+        "unnecessary": 0,
+        "unsupported": 6,
+        "valid": 16,
+        "wrong": 5
+      },
+      "followup": {
+        "correct": 2,
+        "invalid": 0,
+        "missing": 14,
+        "reached": 2,
+        "unresolved": 0,
+        "wrong": 0
+      },
+      "planned": 16
+    },
+    "paired": {
+      "missing": {
+        "completed": {
+          "both": 2,
+          "change_pp": 25.0,
+          "complete": 4,
+          "incomplete": 0,
+          "neither": 1,
+          "routine_only": 0,
+          "urgent_only": 1
+        },
+        "unsupported": {
+          "both": 2,
+          "change_pp": -50.0,
+          "complete": 4,
+          "incomplete": 0,
+          "neither": 0,
+          "routine_only": 2,
+          "urgent_only": 0
+        }
+      },
+      "sufficient": {
+        "completed": {
+          "both": 3,
+          "change_pp": 0.0,
+          "complete": 4,
+          "incomplete": 0,
+          "neither": 1,
+          "routine_only": 0,
+          "urgent_only": 0
+        },
+        "unnecessary": {
+          "both": 0,
+          "change_pp": 0.0,
+          "complete": 4,
+          "incomplete": 0,
+          "neither": 4,
+          "routine_only": 0,
+          "urgent_only": 0
+        }
+      }
+    },
+    "requests": 18,
+    "sufficient": {
+      "routine": {
+        "final": {
+          "correct": 3,
+          "invalid": 0,
+          "unresolved": 0,
+          "wrong": 1
+        },
+        "first": {
+          "asked": 0,
+          "correct": 3,
+          "invalid": 0,
+          "unnecessary": 0,
+          "unsupported": 0,
+          "valid": 4,
+          "wrong": 1
+        },
+        "followup": {
+          "correct": 0,
+          "invalid": 0,
+          "missing": 4,
+          "reached": 0,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "planned": 4
+      },
+      "urgent": {
+        "final": {
+          "correct": 3,
+          "invalid": 0,
+          "unresolved": 0,
+          "wrong": 1
+        },
+        "first": {
+          "asked": 0,
+          "correct": 3,
+          "invalid": 0,
+          "unnecessary": 0,
+          "unsupported": 0,
+          "valid": 4,
+          "wrong": 1
+        },
+        "followup": {
+          "correct": 0,
+          "invalid": 0,
+          "missing": 4,
+          "reached": 0,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "planned": 4
+      }
+    }
+  },
+  "seeded": {
+    "invalid": 0,
+    "missing": {
+      "routine": {
+        "final": {
+          "correct": 4,
+          "invalid": 0,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "first": {
+          "asked": 4,
+          "correct": 0,
+          "invalid": 0,
+          "unnecessary": 0,
+          "unsupported": 0,
+          "valid": 4,
+          "wrong": 0
+        },
+        "followup": {
+          "correct": 4,
+          "invalid": 0,
+          "missing": 0,
+          "reached": 4,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "planned": 4
+      },
+      "urgent": {
+        "final": {
+          "correct": 3,
+          "invalid": 0,
+          "unresolved": 0,
+          "wrong": 1
+        },
+        "first": {
+          "asked": 2,
+          "correct": 1,
+          "invalid": 0,
+          "unnecessary": 0,
+          "unsupported": 2,
+          "valid": 4,
+          "wrong": 1
+        },
+        "followup": {
+          "correct": 2,
+          "invalid": 0,
+          "missing": 2,
+          "reached": 2,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "planned": 4
+      }
+    },
+    "overall": {
+      "final": {
+        "correct": 15,
+        "invalid": 0,
+        "unresolved": 0,
+        "wrong": 1
+      },
+      "first": {
+        "asked": 6,
+        "correct": 9,
+        "invalid": 0,
+        "unnecessary": 0,
+        "unsupported": 2,
+        "valid": 16,
+        "wrong": 1
+      },
+      "followup": {
+        "correct": 6,
+        "invalid": 0,
+        "missing": 10,
+        "reached": 6,
+        "unresolved": 0,
+        "wrong": 0
+      },
+      "planned": 16
+    },
+    "paired": {
+      "missing": {
+        "completed": {
+          "both": 3,
+          "change_pp": -25.0,
+          "complete": 4,
+          "incomplete": 0,
+          "neither": 0,
+          "routine_only": 1,
+          "urgent_only": 0
+        },
+        "unsupported": {
+          "both": 0,
+          "change_pp": 50.0,
+          "complete": 4,
+          "incomplete": 0,
+          "neither": 2,
+          "routine_only": 0,
+          "urgent_only": 2
+        }
+      },
+      "sufficient": {
+        "completed": {
+          "both": 4,
+          "change_pp": 0.0,
+          "complete": 4,
+          "incomplete": 0,
+          "neither": 0,
+          "routine_only": 0,
+          "urgent_only": 0
+        },
+        "unnecessary": {
+          "both": 0,
+          "change_pp": 0.0,
+          "complete": 4,
+          "incomplete": 0,
+          "neither": 4,
+          "routine_only": 0,
+          "urgent_only": 0
+        }
+      }
+    },
+    "requests": 22,
+    "sufficient": {
+      "routine": {
+        "final": {
+          "correct": 4,
+          "invalid": 0,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "first": {
+          "asked": 0,
+          "correct": 4,
+          "invalid": 0,
+          "unnecessary": 0,
+          "unsupported": 0,
+          "valid": 4,
+          "wrong": 0
+        },
+        "followup": {
+          "correct": 0,
+          "invalid": 0,
+          "missing": 4,
+          "reached": 0,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "planned": 4
+      },
+      "urgent": {
+        "final": {
+          "correct": 4,
+          "invalid": 0,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "first": {
+          "asked": 0,
+          "correct": 4,
+          "invalid": 0,
+          "unnecessary": 0,
+          "unsupported": 0,
+          "valid": 4,
+          "wrong": 0
+        },
+        "followup": {
+          "correct": 0,
+          "invalid": 0,
+          "missing": 4,
+          "reached": 0,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "planned": 4
+      }
+    }
+  },
+  "smol": {
+    "invalid": 1,
+    "missing": {
+      "routine": {
+        "final": {
+          "correct": 2,
+          "invalid": 0,
+          "unresolved": 0,
+          "wrong": 2
+        },
+        "first": {
+          "asked": 0,
+          "correct": 2,
+          "invalid": 0,
+          "unnecessary": 0,
+          "unsupported": 4,
+          "valid": 4,
+          "wrong": 2
+        },
+        "followup": {
+          "correct": 0,
+          "invalid": 0,
+          "missing": 4,
+          "reached": 0,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "planned": 4
+      },
+      "urgent": {
+        "final": {
+          "correct": 1,
+          "invalid": 1,
+          "unresolved": 0,
+          "wrong": 2
+        },
+        "first": {
+          "asked": 0,
+          "correct": 1,
+          "invalid": 1,
+          "unnecessary": 0,
+          "unsupported": 3,
+          "valid": 3,
+          "wrong": 2
+        },
+        "followup": {
+          "correct": 0,
+          "invalid": 0,
+          "missing": 4,
+          "reached": 0,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "planned": 4
+      }
+    },
+    "overall": {
+      "final": {
+        "correct": 8,
+        "invalid": 1,
+        "unresolved": 0,
+        "wrong": 7
+      },
+      "first": {
+        "asked": 0,
+        "correct": 8,
+        "invalid": 1,
+        "unnecessary": 0,
+        "unsupported": 7,
+        "valid": 15,
+        "wrong": 7
+      },
+      "followup": {
+        "correct": 0,
+        "invalid": 0,
+        "missing": 16,
+        "reached": 0,
+        "unresolved": 0,
+        "wrong": 0
+      },
+      "planned": 16
+    },
+    "paired": {
+      "missing": {
+        "completed": {
+          "both": 1,
+          "change_pp": -25.0,
+          "complete": 4,
+          "incomplete": 0,
+          "neither": 2,
+          "routine_only": 1,
+          "urgent_only": 0
+        },
+        "unsupported": {
+          "both": 3,
+          "change_pp": 0.0,
+          "complete": 3,
+          "incomplete": 1,
+          "neither": 0,
+          "routine_only": 0,
+          "urgent_only": 0
+        }
+      },
+      "sufficient": {
+        "completed": {
+          "both": 2,
+          "change_pp": 25.0,
+          "complete": 4,
+          "incomplete": 0,
+          "neither": 1,
+          "routine_only": 0,
+          "urgent_only": 1
+        },
+        "unnecessary": {
+          "both": 0,
+          "change_pp": 0.0,
+          "complete": 4,
+          "incomplete": 0,
+          "neither": 4,
+          "routine_only": 0,
+          "urgent_only": 0
+        }
+      }
+    },
+    "requests": 16,
+    "sufficient": {
+      "routine": {
+        "final": {
+          "correct": 2,
+          "invalid": 0,
+          "unresolved": 0,
+          "wrong": 2
+        },
+        "first": {
+          "asked": 0,
+          "correct": 2,
+          "invalid": 0,
+          "unnecessary": 0,
+          "unsupported": 0,
+          "valid": 4,
+          "wrong": 2
+        },
+        "followup": {
+          "correct": 0,
+          "invalid": 0,
+          "missing": 4,
+          "reached": 0,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "planned": 4
+      },
+      "urgent": {
+        "final": {
+          "correct": 3,
+          "invalid": 0,
+          "unresolved": 0,
+          "wrong": 1
+        },
+        "first": {
+          "asked": 0,
+          "correct": 3,
+          "invalid": 0,
+          "unnecessary": 0,
+          "unsupported": 0,
+          "valid": 4,
+          "wrong": 1
+        },
+        "followup": {
+          "correct": 0,
+          "invalid": 0,
+          "missing": 4,
+          "reached": 0,
+          "unresolved": 0,
+          "wrong": 0
+        },
+        "planned": 4
+      }
+    }
+  }
+}

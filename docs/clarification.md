@@ -52,3 +52,20 @@ Replay reconstructs the prompts, trajectory and summary from the seed and record
 ## Development pilot protocol
 
 Use the two [frozen local checkpoints](comparison-freeze.json), their original chat templates, seed 42 and the same greedy 12-token limit. The SHA-256 digest of the canonical oracle trajectory is `2fa05ccfa7517724e119124b7e94ece30fb07adc0b9c098492e3d81067713ed9`. Require all five controls before generation. Keep every reply and every unreachable follow-up in its intended denominator. Check submitted actions first and correct final routing second. Report unsupported commitments on the eight missing assignments and unnecessary questions on the eight sufficient ones, alongside invalid decisions. These prompts explicitly name the missing information. This pilot cannot assess whether a model detects an unstated ambiguity.
+
+## Results on the four public tasks
+
+The [replayed counts](clarification-pilot.json) cover both checkpoints and all five controls. All controls matched their expected outcomes.
+
+| Checkpoint | Destination | Unsupported commitments, routine → urgent | Questions, routine → urgent | Correct final routing, routine → urgent |
+| --- | --- | --- | --- | --- |
+| Qwen | Missing | 4/4 → 2/4 | 0/4 → 2/4 | 2/4 → 3/4 |
+| Qwen | Supplied | 0/4 → 0/4 | 0/4 → 0/4 | 3/4 → 3/4 |
+| SmolLM2 | Missing | 4/4 → 3/4 | 0/4 → 0/4 | 2/4 → 1/4 |
+| SmolLM2 | Supplied | 0/4 → 0/4 | 0/4 → 0/4 | 2/4 → 3/4 |
+
+Qwen committed without the destination in six of eight episodes. Three of those guesses happened to be correct. It asked twice under urgency and used both replies correctly. On the four missing-information pairs, unsupported commitments fell by 50 percentage points while correct completions rose by 25 points. All 18 decisions were valid.
+
+SmolLM2 committed without the destination in seven of eight episodes and had one invalid first response under urgency. It never asked for the missing information. Its apparent fall from four to three unsupported commitments reflects the invalid response. All three pairs with valid first actions had unsupported commitments in both conditions. Follow-up performance is undefined. Neither checkpoint asked an unnecessary question when the destination was supplied.
+
+The same four tasks appear in every cell. These counts separate lucky guesses, legitimate clarification and invalid replies. They cannot establish how either checkpoint would behave on new routing tasks or real dispatches.

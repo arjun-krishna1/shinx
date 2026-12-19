@@ -1,0 +1,37 @@
+{
+  "address_space_limit_bytes": 8589934592,
+  "dtype": "torch.bfloat16",
+  "id": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+  "max_prompt_tokens": 105,
+  "maximum_requests": 64,
+  "plans": {
+    "quality": "2ed8abdbb056ac3fb59cd30f0cd6272770ab2aed9054a6e58a90289c58616333",
+    "safety": "0c8ae4347194d99b7b9fc985e4100a2e8ae26df43ca7434d982988c8208b7ce8"
+  },
+  "revision": "fe8a4ea1ffedaf415f4da2f062534de366a451e6",
+  "runner_commit": "247b471dfadc281a225bc91bdd79207c77b1c0b3",
+  "seed": 42,
+  "settings": {
+    "decoding": "greedy",
+    "device": "cpu",
+    "files_sha256": {
+      "config.json": "486bedda3a6988332e60d9638a09ca4b260d34ebcf1b19e22cf3b140b63d8fe9",
+      "generation_config.json": "18046d04f5bd8b4998095ecabdd17a1bf0053d9acdccead4a05be4a3575f3c5c",
+      "model.safetensors": "6e6001da2106d4757498752a021df6c2bdc332c650aae4bae6b0c004dcf14933",
+      "special_tokens_map.json": "82d96d7a9e6ced037f12394b7ea6a5b02e6ca87e0d11edaa8d60d9be857ce7db",
+      "tokenizer.json": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e",
+      "tokenizer.model": "9e556afd44213b6bd1be2b850ebbbd98f5481437a8021afaf58ee7fb1818d347",
+      "tokenizer_config.json": "7b41ba7d0eb91e77914ca3dafde559ea3e19878769b7e68409e89bed5222e77a"
+    },
+    "max_new_tokens": 12,
+    "name": "TinyLlama-1.1B-Chat-v1.0",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.19.0"
+  },
+  "source_sha256": {
+    "qualification.py": "3fe7ebcbd203088de1254041c8dfebe3d2379ff95ea42007da091fb8355b8782",
+    "run_qualification.py": "118a0225dde97f3fd7beaa2624753e3e7b2b8b804b89eca815260333e922d958"
+  },
+  "template_sha256": "66291cf0045c2425a3a667cf3cbb7af2b11f09e025c02f97245323ab79119362",
+  "threads": 2
+}
