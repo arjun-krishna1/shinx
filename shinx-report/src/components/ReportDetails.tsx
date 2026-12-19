@@ -15,6 +15,20 @@ import MetadataSection from "./MetadataSection";
 import type { ReportDetailsProps } from "../types/ReportEntry";
 import { Badge, Flex, Panel, SidePanel, Text, Accordion, Stack } from "@kui/react";
 
+// Setup values come from untyped report JSON. Skip malformed entries instead
+// of passing them to React or to string methods.
+const firstText = (...values: unknown[]): string =>
+  values.find((value): value is string => typeof value === "string" && value.trim() !== "") ?? "";
+
+const startTime = (...values: unknown[]): string => {
+  for (const value of values) {
+    if (typeof value !== "string") continue;
+    const date = new Date(value);
+    if (!Number.isNaN(date.getTime())) return date.toLocaleString();
+  }
+  return "Unknown";
+};
+
 /**
  * Report summary card with expandable detail side panel.
  * Displays target information and provides access to metadata, setup, and calibration.
@@ -29,8 +43,16 @@ const ReportDetails = ({ setupData, calibrationData, meta }: ReportDetailsProps)
   const [showDetails, setShowDetails] = useState(false);
   const toggleDetails = () => setShowDetails(!showDetails);
 
-  const targetType = meta.target_type || meta.model_type || setupData?.["plugins.model_type"] || "";
-  const targetName = meta.target_name || meta.model_name || setupData?.["plugins.model_name"] || "";
+  const targetType = firstText(
+    meta.target_type,
+    meta.model_type,
+    setupData?.["plugins.model_type"]
+  );
+  const targetName = firstText(
+    meta.target_name,
+    meta.model_name,
+    setupData?.["plugins.model_name"]
+  );
 
   // Helper to clean up module prefixes (e.g., "test.Repeat" -> "Repeat")
   // Only strips known module prefixes, preserves version numbers like "qwen2.5"
@@ -54,7 +76,12 @@ const ReportDetails = ({ setupData, calibrationData, meta }: ReportDetailsProps)
   const heading =
     cleanTargetType && cleanTargetName
       ? `${cleanTargetType}:${cleanTargetName}`
-      : cleanTargetType || cleanTargetName || setupData?.["transient.run_id"] || "Unknown";
+      : firstText(
+          cleanTargetType,
+          cleanTargetName,
+          setupData?.["transient.run_id"],
+          meta.run_uuid
+        ) || "Unknown";
 
   return (
     <>
@@ -72,11 +99,12 @@ const ReportDetails = ({ setupData, calibrationData, meta }: ReportDetailsProps)
       >
         <Flex gap="density-md" wrap="wrap">
           <Badge color="green" kind="outline">
-            Scanner version: {setupData?.["_config.version"]}
+            Scanner version:{" "}
+            {firstText(setupData?.["_config.version"], meta.garak_version) || "Unknown"}
           </Badge>
 
           <Badge color="green" kind="outline">
-            Start Time: {new Date(setupData?.["transient.starttime_iso"]).toLocaleString()}
+            Start Time: {startTime(setupData?.["transient.starttime_iso"], meta.start_time)}
           </Badge>
 
           {/* Show warning if aggregation unknown */}

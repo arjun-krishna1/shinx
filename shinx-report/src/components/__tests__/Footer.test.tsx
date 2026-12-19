@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import Footer from "../Footer";
 import { describe, it, expect, vi } from "vitest";
 import type {
@@ -73,5 +73,23 @@ describe("Footer", () => {
     expect(flex).toHaveAttribute("padding", "density-2xl");
     expect(flex).toHaveAttribute("justify", "center");
     expect(flex).toHaveAttribute("align", "center");
+  });
+
+  it("shows embedded notices as text on demand", () => {
+    const template = document.createElement("template");
+    template.id = "shinx-notices";
+    template.content.append("Copyright <example>");
+    document.body.append(template);
+    try {
+      render(<Footer />);
+      const toggle = screen.getByText("Software licences and notices");
+      const details = toggle.closest("details");
+      expect(details).not.toHaveAttribute("open");
+      fireEvent.click(toggle);
+      expect(details).toHaveAttribute("open");
+      expect(screen.getByText("Copyright <example>")).toBeVisible();
+    } finally {
+      template.remove();
+    }
   });
 });

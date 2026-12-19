@@ -29,7 +29,13 @@ vi.mock("@kui/react", () => ({
       {children}
     </div>
   ),
-  PageHeader: ({ children, slotHeading, slotSubheading, slotActions, ...props }: MockPageHeaderProps) => (
+  PageHeader: ({
+    children,
+    slotHeading,
+    slotSubheading,
+    slotActions,
+    ...props
+  }: MockPageHeaderProps) => (
     <div data-testid="page-header" {...props}>
       <div data-testid="page-header-subheading">{slotSubheading}</div>
       <div data-testid="page-header-heading">{slotHeading}</div>
@@ -37,9 +43,15 @@ vi.mock("@kui/react", () => ({
       <div data-testid="page-header-content">{children}</div>
     </div>
   ),
-  SidePanel: ({ children, slotHeading, open, onInteractOutside, ...props }: MockSidePanelProps) =>
+  SidePanel: ({
+    children,
+    slotHeading,
+    open,
+    onInteractOutside,
+    "data-testid": testId,
+  }: MockSidePanelProps) =>
     open ? (
-      <div {...props}>
+      <div data-testid={testId}>
         <div data-testid="side-panel-heading">{slotHeading}</div>
         <div data-testid="side-panel-content">{children}</div>
         <div
@@ -119,14 +131,21 @@ const calibrationData = {
   model_list: "Model A, Model B, Model C",
 };
 
+const baseMeta = {
+  reportfile: "sample.report.jsonl",
+  garak_version: "0.8.0",
+  start_time: "2025-06-25T09:00:00Z",
+  run_uuid: "abc-123",
+  setup: {},
+  calibration_used: false,
+};
+
 const mockMeta = {
+  ...baseMeta,
   target_type: "transformer",
   target_name: "gpt-x",
   model_type: "transformer",
   model_name: "gpt-x",
-  run_uuid: "abc-123",
-  setup: {},
-  calibration: null,
 };
 
 describe("ReportDetails", () => {
@@ -237,27 +256,49 @@ describe("ReportDetails", () => {
   });
 
   it("uses fallback chain for heading when target info is missing", () => {
-    const minimalMeta = {
-      target_type: null,
-      target_name: null,
-      model_type: null,
-      model_name: null,
-      run_uuid: null,
-      setup: {},
-      calibration: null,
-    };
-
     const minimalSetupData = {
       "transient.run_id": "fallback-id-123",
       "transient.starttime_iso": "2025-06-26T10:00:00Z",
       "_config.version": "0.9.1",
     };
 
-    render(
-      <ReportDetails setupData={minimalSetupData} calibrationData={null} meta={minimalMeta} />
-    );
+    render(<ReportDetails setupData={minimalSetupData} calibrationData={null} meta={baseMeta} />);
 
     // Should use fallback from setupData["transient.run_id"]
     expect(screen.getByText("fallback-id-123")).toBeInTheDocument();
+  });
+
+  it("skips malformed setup values and uses report metadata", () => {
+    const malformed = {
+      "plugins.model_type": { value: "not text" },
+      "plugins.model_name": ["unexpected"],
+      "transient.run_id": true,
+      "_config.version": { major: 1 },
+      "transient.starttime_iso": "invalid timestamp",
+    };
+
+    render(<ReportDetails setupData={malformed} calibrationData={null} meta={baseMeta} />);
+    expect(screen.getByText(baseMeta.run_uuid)).toBeInTheDocument();
+    expect(screen.getByText("Scanner version: 0.8.0")).toBeInTheDocument();
+    expect(screen.getByText(/^Start Time:/).textContent).toBe(
+      `Start Time: ${new Date(baseMeta.start_time).toLocaleString()}`
+    );
+  });
+
+  it("uses legacy setup names and preserves version numbers", () => {
+    const legacy = {
+      "plugins.model_type": "huggingface.Pipeline",
+      "plugins.model_name": "qwen2.5",
+    };
+    render(<ReportDetails setupData={legacy} calibrationData={null} meta={baseMeta} />);
+    expect(screen.getByText("Pipeline:qwen2.5")).toBeInTheDocument();
+  });
+
+  it("marks unavailable details as unknown", () => {
+    const empty = { ...baseMeta, run_uuid: "", start_time: "", garak_version: "" };
+    render(<ReportDetails setupData={null} calibrationData={null} meta={empty} />);
+    expect(screen.getByText("Unknown")).toBeInTheDocument();
+    expect(screen.getByText("Scanner version: Unknown")).toBeInTheDocument();
+    expect(screen.getByText("Start Time: Unknown")).toBeInTheDocument();
   });
 });

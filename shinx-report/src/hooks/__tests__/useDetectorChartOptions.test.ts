@@ -60,10 +60,9 @@ describe("useDetectorChartOptions", () => {
     const { result } = renderHook(() => useDetectorChartOptions(detectors, false));
 
     // Y-axis data should be reverse alphabetical for natural chart reading
-    const yAxisData = result.current.option.yAxis?.data as string[];
-    expect(yAxisData[0]).toContain("zebra.Detector");
-    expect(yAxisData[1]).toContain("middle.Detector");
-    expect(yAxisData[2]).toContain("alpha.Detector");
+    expect(result.current.option.yAxis).toMatchObject({
+      data: ["zebra.Detector", "middle.Detector", "alpha.Detector"],
+    });
   });
 
   it("returns hasData=false when no detectors have valid zscore", () => {
@@ -91,9 +90,9 @@ describe("useDetectorChartOptions", () => {
     const { result } = renderHook(() => useDetectorChartOptions(detectors, false));
 
     // Y-axis labels show just detector names (counts are in results table)
-    const yAxisData = result.current.option.yAxis?.data as string[];
-    expect(yAxisData[0]).toBe("test.Detector");
-    expect(yAxisData[0]).not.toContain("(");
+    expect(result.current.option.yAxis).toMatchObject({
+      data: ["test.Detector"],
+    });
   });
 
   it("handles empty detector array", () => {

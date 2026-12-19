@@ -1,20 +1,23 @@
 import { describe, it, expect } from "vitest";
+import type { EChartsRenderItemAPI } from "../../types/echarts.d";
+import type { ChartLineData } from "../../types/ProbesChart";
 import { useRenderLineItem } from "../useRenderLineItem";
 
 describe("useRenderLineItem", () => {
   it("produces correct shape and style from api values", () => {
     const render = useRenderLineItem();
 
-    const api = {
-      coord: ([x, y]: [number, number | string]) => {
-        const yNum = typeof y === "string" ? 1 : y;
-        return [x * 10, yNum * 20];
-      },
-      value: (i: number) => {
-        if (i === 0) return 1.5; // zscore
-        if (i === 1) return "label"; // label → fake y = 1
-        if (i === 2) return "#00ff00"; // color
-      },
+    const values: ChartLineData["value"] = [1.5, 1, "#00ff00"];
+    const api: EChartsRenderItemAPI = {
+      coord: ([x, y]) => [x * 10, y * 20],
+      value: (i) => values[i],
+      size: (size) => size,
+      style: (style = {}) => style,
+      styleEmphasis: (style = {}) => style,
+      visual: () => undefined,
+      barLayout: () => [],
+      currentSeriesIndices: () => [0],
+      font: () => "12px sans-serif",
     };
 
     const result = render(null, api);

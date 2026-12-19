@@ -437,3 +437,35 @@ def test_runspec_falls_back_when_absent():
         )
         == "probes.dan"
     ), "reports predating run.spec fall back to the legacy probe_spec"
+
+
+def test_standalone_notices_and_local_fonts():
+    """The distributable report must retain attribution without remote fonts."""
+    from html import unescape
+    from pathlib import Path
+    import re
+
+    html = shinx.analyze.report_digest.build_html({"entry_type": "digest"})
+    opening = '<template id="shinx-notices"><pre>'
+    assert html.count(opening) == 1, "include the notice block once"
+    text = unescape(html.split(opening)[1].split("</pre></template>")[0])
+    root = Path(__file__).resolve().parents[2]
+    for name in ("NOTICE", "LICENSE"):
+        assert (root / name).read_text("utf-8").strip() in text, name
+    for credit in (
+        "Lucide Contributors",
+        "Cole Bemis",
+        "The Apache Software Foundation",
+        "Baidu Inc.",
+        "Joe Bell",
+        "react-dom@",
+        "Microsoft Corporation",
+        "Tailwind Labs",
+    ):
+        assert credit in text, "missing bundled notice for " + credit
+    styles = re.findall(r"<style\b[^>]*>(.*?)</style>", html, re.DOTALL | re.IGNORECASE)
+    assert styles, "keep the single-file styles"
+    for style in styles:
+        assert not re.search(
+            r"""url\(\s*["']?(?:https?:)?//""", style, re.IGNORECASE
+        ), "no remote font or stylesheet assets"

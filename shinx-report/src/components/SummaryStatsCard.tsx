@@ -77,7 +77,6 @@ const SummaryStatsCard = ({ modules }: SummaryStatsCardProps) => {
   return (
     <Notification
       status={getNotificationStatus()}
-      density="spacious"
       slotHeading="Module Security Status"
       slotSubheading={
         <Stack gap="density-lg">

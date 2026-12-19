@@ -8,7 +8,7 @@ Use Node.js 22.12+ or 24 with Corepack. From the repository root, run
 
 ```sh
 cd shinx-report
-corepack yarn install --immutable
+corepack yarn install --immutable --mode=skip-build
 corepack yarn check
 corepack yarn lint
 corepack yarn test
@@ -22,6 +22,8 @@ python -m shinx.analyze.report_digest -r results.report.jsonl -o results.html
 ```
 
 Open `results.html` locally. Treat reports as private because they can contain target responses and configuration details.
+
+Expand **Software licences and notices** at the bottom of a standalone report to inspect bundled attributions. The development server omits the production notice block. The [viewer inventory](../docs/viewer-inventory.md) documents the remaining licence gaps and offline checks.
 
 ## Develop with sample data
 

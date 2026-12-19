@@ -122,7 +122,18 @@ describe("useGroupedDetectors", () => {
       probe_name: "module.category3",
       summary: { probe_name: "module.category3", probe_score: 0.5, probe_severity: 2, probe_descr: "", probe_tier: 1 },
       detectors: [
-        { detector_name: "det-B", detector_descr: "other", absolute_score: 0.8, relative_score: 0.5, relative_comment: "low", detector_defcon: 3, calibration_used: true },
+        {
+          detector_name: "det-B",
+          detector_descr: "other",
+          absolute_score: 0.8,
+          absolute_defcon: 3,
+          absolute_comment: "low",
+          relative_score: 0.5,
+          relative_defcon: 3,
+          relative_comment: "low",
+          detector_defcon: 3,
+          calibration_used: true,
+        },
       ],
     };
 

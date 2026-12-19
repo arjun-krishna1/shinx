@@ -38,8 +38,8 @@ vi.mock("@kui/react", () => ({
       {children}
     </div>
   ),
-  Stack: ({ children, ...props }: MockStackProps) => (
-    <div data-testid="stack" {...props}>
+  Stack: ({ children, paddingTop, paddingBottom, ...props }: MockStackProps) => (
+    <div data-testid="stack" data-top={paddingTop} data-bottom={paddingBottom} {...props}>
       {children}
     </div>
   ),
@@ -120,6 +120,12 @@ vi.mock("echarts-for-react", () => ({
 import ProbesChart from "../ProbesChart";
 import type { ProbesChartProps } from "../../types/ProbesChart";
 
+function requirePosition() {
+  const position = capturedOption?.tooltip?.position;
+  if (!position) throw new Error("Expected the chart to supply tooltip options");
+  return position;
+}
+
 describe("ProbesChart tooltip clamp", () => {
   const baseProps: ProbesChartProps = {
     module: {
@@ -162,7 +168,7 @@ describe("ProbesChart tooltip clamp", () => {
 
     render(<ProbesChart {...baseProps} />);
 
-    const positionFn = capturedOption.tooltip.position;
+    const positionFn = requirePosition();
     const fakeDom = document.createElement("div");
     Object.defineProperty(fakeDom, "offsetWidth", { value: 200 });
 
@@ -179,7 +185,7 @@ describe("ProbesChart tooltip clamp", () => {
   it("clamps left overflow", () => {
     render(<ProbesChart {...baseProps} />);
 
-    const positionFn = capturedOption.tooltip.position;
+    const positionFn = requirePosition();
     const container = document.createElement("div");
     Object.defineProperty(container, "getBoundingClientRect", { value: () => ({ left: 100 }) });
 
@@ -194,7 +200,8 @@ describe("ProbesChart tooltip clamp", () => {
   it("invokes bar label formatter", () => {
     render(<ProbesChart {...baseProps} />);
 
-    const labelFormatter = capturedOption.series[0].data[0].label.formatter;
+    const labelFormatter = capturedOption?.series?.[0]?.data?.[0]?.label?.formatter;
+    if (!labelFormatter) throw new Error("Expected a bar label formatter");
     expect(labelFormatter({ value: 42 })).toBe("42%");
   });
 });

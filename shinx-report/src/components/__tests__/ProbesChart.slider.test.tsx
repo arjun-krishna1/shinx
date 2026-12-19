@@ -39,8 +39,8 @@ vi.mock("@kui/react", () => ({
       {children}
     </div>
   ),
-  Stack: ({ children, ...props }: MockStackProps) => (
-    <div data-testid="stack" {...props}>
+  Stack: ({ children, paddingTop, paddingBottom, ...props }: MockStackProps) => (
+    <div data-testid="stack" data-top={paddingTop} data-bottom={paddingBottom} {...props}>
       {children}
     </div>
   ),

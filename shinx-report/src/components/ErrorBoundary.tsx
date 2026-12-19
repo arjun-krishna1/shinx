@@ -8,7 +8,7 @@
  * @license Apache-2.0
  */
 
-import { Component, ErrorInfo, ReactNode } from "react";
+import { Component, type ReactNode } from "react";
 import { Stack, Button, StatusMessage } from "@kui/react";
 
 /** Props for ErrorBoundary component */
@@ -44,13 +44,6 @@ class ErrorBoundary extends Component<Props, State> {
 
   public static getDerivedStateFromError(error: Error): State {
     return { hasError: true, error };
-  }
-
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    // Silent fallback - errors are logged only to state
-    // In production, this could be sent to an error tracking service
-    this.setState({ error });
   }
 
   private handleReset = () => {

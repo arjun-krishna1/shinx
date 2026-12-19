@@ -8,6 +8,8 @@
  * @license Apache-2.0
  */
 
+import type { ChartLineData } from "./ProbesChart";
+
 declare module "echarts-for-react" {
   import { CSSProperties } from "react";
 
@@ -63,9 +65,9 @@ export interface EChartsDetectorData {
   };
 }
 
-/** API object passed to custom series renderItem functions */
+/** API for the detector line series, with numeric coordinates and a CSS colour */
 export interface EChartsRenderItemAPI {
-  value(dim: number): number;
+  value<D extends 0 | 1 | 2>(dim: D): ChartLineData["value"][D];
   coord(data: number[]): number[];
   size(dataSize: number[]): number[];
   style(opt?: Record<string, unknown>): Record<string, unknown>;

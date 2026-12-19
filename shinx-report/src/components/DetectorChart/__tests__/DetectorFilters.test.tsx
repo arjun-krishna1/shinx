@@ -33,25 +33,30 @@ vi.mock("../../DefconBadge", () => ({
 }));
 
 describe("DetectorFilters", () => {
-  const mockEntries: GroupedDetectorEntry[] = [
-    {
-      detector_name: "detector1",
-      detector_defcon: 1,
-      absolute_score: 0.2,
-      relative_score: 1.5,
-    } as GroupedDetectorEntry,
-    {
-      detector_name: "detector2",
-      detector_defcon: 1,
-      absolute_score: 0.3,
-      relative_score: 1.2,
-    } as GroupedDetectorEntry,
-    {
-      detector_name: "detector3",
-      detector_defcon: 3,
-      absolute_score: 0.8,
-      relative_score: -0.5,
-    } as GroupedDetectorEntry,
+  const entry = (
+    label: string,
+    defcon: number,
+    score: number,
+    zscore: number,
+  ): GroupedDetectorEntry => ({
+    probeName: `module.${label}`,
+    label,
+    detector_defcon: defcon,
+    absolute_defcon: defcon,
+    relative_defcon: defcon,
+    detector_score: score,
+    zscore,
+    total_evaluated: 100,
+    passed: score,
+    comment: "available",
+    color: "#444",
+    unavailable: false,
+  });
+
+  const mockEntries = [
+    entry("detector1", 1, 20, 1.5),
+    entry("detector2", 1, 30, 1.2),
+    entry("detector3", 3, 80, -0.5),
   ];
 
   const defaultProps = {

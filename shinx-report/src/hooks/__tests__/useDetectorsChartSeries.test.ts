@@ -80,20 +80,16 @@ describe("useDetectorsChartSeries", () => {
       comment: "Unavailable",
       symbol: "rect",
       symbolSize: [30, 20],
-    });
-
-    // Check that N/A series has correct label formatting
-    expect(naSeries.data[0].label).toMatchObject({
-      show: true,
-      formatter: "N/A",
-      color: "#444",
-      fontSize: 10,
-    });
-
-    // Check that N/A series has correct styling
-    expect(naSeries.data[0].itemStyle).toMatchObject({
-      borderColor: "#999",
-      borderWidth: 1,
+      label: {
+        show: true,
+        formatter: "N/A",
+        color: "#444",
+        fontSize: 10,
+      },
+      itemStyle: {
+        borderColor: "#999",
+        borderWidth: 1,
+      },
     });
   });
 });

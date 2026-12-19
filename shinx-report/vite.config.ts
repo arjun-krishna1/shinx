@@ -7,6 +7,7 @@ import react from "@vitejs/plugin-react";
 import { viteSingleFile } from "vite-plugin-singlefile";
 import tailwindcss from "@tailwindcss/vite";
 import svgr from "vite-plugin-svgr";
+import { standalone } from "./tools/standalone";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -46,7 +47,7 @@ const viteConfig: UserConfig = viteDefineConfig({
     // Single-file inlining is build-only. Its `config` hook sets `base: "./"`,
     // which breaks the HMR client during `vite dev` (live edits never apply).
     // Keep it out of the dev server so HMR works.
-    ...(isBuild ? [viteSingleFile()] : []),
+    ...(isBuild ? [viteSingleFile(), standalone(__dirname)] : []),
     tailwindcss(),
     svgr(),
   ],

@@ -63,8 +63,8 @@ vi.mock("@kui/react", () => ({
     </button>
   ),
   Divider: () => <hr data-testid="divider" />,
-  Flex: ({ children, ...props }: MockFlexProps) => (
-    <div data-testid="flex" {...props}>
+  Flex: ({ children, paddingX, paddingY, ...props }: MockFlexProps) => (
+    <div data-testid="flex" data-x={paddingX} data-y={paddingY} {...props}>
       {children}
     </div>
   ),
@@ -92,8 +92,9 @@ vi.mock("@kui/react", () => ({
       {children}
     </div>
   ),
-  StatusMessage: ({ slotHeading, slotSubheading, ...props }: MockStatusMessageProps) => (
+  StatusMessage: ({ slotHeading, slotSubheading, slotMedia, ...props }: MockStatusMessageProps) => (
     <div data-testid="status-message" {...props}>
+      {slotMedia}
       <div data-testid="status-heading">{slotHeading}</div>
       <div data-testid="status-subheading">{slotSubheading}</div>
     </div>
@@ -328,8 +329,6 @@ describe("Report", () => {
   it("falls back to window.reportsData in dev mode", async () => {
     // Simulate no build-time data
     vi.stubGlobal("__SHINX_INSERT_HERE__", []);
-    // Inject dev data in window - this is a runtime property not in Window type
-    // @ts-expect-error: injecting dev-only property for testing
     window.reportsData = mockReports;
 
     render(<Report />);
@@ -918,7 +917,6 @@ describe("Report", () => {
             unrecognised_aggregation_function: false,
             show_top_group_score: true,
           },
-          // @ts-expect-error: testing fallback when probes is null
           probes: null,
         },
       ];

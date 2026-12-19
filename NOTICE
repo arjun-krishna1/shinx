@@ -9,3 +9,8 @@ configuration and cache locations, documentation, tests and report branding.
 It adds matched behavioural experiments, local scripted controls, replay and
 paired reporting. Upstream copyright notices and third-party attributions
 remain applicable. NVIDIA does not sponsor or endorse this derivative.
+
+The viewer is based on work by NVIDIA Corporation, copyright 2023-2026.
+The standalone report viewer embeds component notices in its shinx-notices
+template, including the Lucide and Feather attribution for the icon styles.
+See the viewer inventory in the source repository for open review items.

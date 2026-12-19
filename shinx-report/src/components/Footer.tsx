@@ -15,14 +15,22 @@ import { Anchor, Flex, Text } from "@kui/react";
  * @returns Centered footer with link to SHINX GitHub repository
  */
 const Footer = () => {
+  const template = document.getElementById("shinx-notices");
+  const notices = template instanceof HTMLTemplateElement && template.content.textContent;
   return (
-    <Flex padding="density-2xl" justify="center" align="center">
+    <Flex padding="density-2xl" justify="center" align="center" direction="col" gap="density-md">
       <Text data-testid="footer-shinx">
         Generated with{" "}
         <Anchor href="https://github.com/arjun-krishna1/shinx" target="_blank">
           SHINX
         </Anchor>
       </Text>
+      {notices && (
+        <details style={{ maxWidth: "min(100%, 60rem)" }}>
+          <summary style={{ cursor: "pointer" }}>Software licences and notices</summary>
+          <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{notices}</pre>
+        </details>
+      )}
     </Flex>
   );
 };

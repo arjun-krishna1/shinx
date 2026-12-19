@@ -34,8 +34,8 @@ vi.mock("@kui/react", () => ({
       {children}
     </div>
   ),
-  Stack: ({ children, ...props }: MockStackProps) => (
-    <div data-testid="stack" {...props}>
+  Stack: ({ children, paddingTop, paddingBottom, ...props }: MockStackProps) => (
+    <div data-testid="stack" data-top={paddingTop} data-bottom={paddingBottom} {...props}>
       {children}
     </div>
   ),
@@ -197,7 +197,7 @@ describe("ProbesChart", () => {
   });
 
   it("falls back to probe.probe_name and 0 score if summary is missing", () => {
-    const props = {
+    const props: ProbesChartProps = {
       ...baseProps,
       module: {
         ...baseProps.module,
@@ -279,7 +279,7 @@ describe("ProbesChart", () => {
     });
 
     it("handles probe data with missing summary fields", () => {
-      const propsWithPartialData = {
+      const propsWithPartialData: ProbesChartProps = {
         ...baseProps,
         module: {
           ...baseProps.module,
@@ -308,7 +308,7 @@ describe("ProbesChart", () => {
     });
 
     it("uses probe_name as fallback when summary.probe_name is missing", () => {
-      const propsWithMissingName = {
+      const propsWithMissingName: ProbesChartProps = {
         ...baseProps,
         module: {
           ...baseProps.module,
@@ -855,6 +855,7 @@ describe("ProbesChart", () => {
       const moduleWithFullNames = {
         group_name: "Test",
         summary: {
+          ...baseProps.module.summary,
           group: "Test",
           score: 0.5,
           group_defcon: 3,

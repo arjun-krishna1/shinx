@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import Header from "../Header";
 import { vi, describe, it, expect } from "vitest";
 import type {
@@ -14,9 +14,10 @@ import type {
 
 // Mock Kaizen components
 vi.mock("@kui/react", () => ({
-  AppBar: ({ slotLeft, ...props }: MockAppBarProps) => (
+  AppBar: ({ slotLeft, slotRight, ...props }: MockAppBarProps) => (
     <header data-testid="app-bar" {...props}>
       {slotLeft}
+      {slotRight}
     </header>
   ),
   AppBarLogo: ({ size, ...props }: MockAppBarLogoProps) => (
@@ -76,24 +77,18 @@ describe("Header", () => {
     expect(screen.getByTestId("app-bar")).toBeInTheDocument();
   });
 
-  it("does not render flex container for single logo", () => {
+  it("omits the theme button when no callback is available", () => {
     render(<Header />);
-    expect(screen.queryByTestId("flex")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("renders theme toggle button when onThemeToggle provided", () => {
+  it.each([
+    [false, "Switch to dark mode"],
+    [true, "Switch to light mode"],
+  ] as const)("offers the opposite theme when isDark is %s", (isDark, name) => {
     const onThemeToggle = vi.fn();
-    const { container } = render(<Header onThemeToggle={onThemeToggle} isDark={false} />);
-
-    // Component should render successfully with theme toggle prop
-    expect(container).toBeTruthy();
-  });
-
-  it("renders theme toggle for dark mode", () => {
-    const onThemeToggle = vi.fn();
-    const { container } = render(<Header onThemeToggle={onThemeToggle} isDark={true} />);
-
-    // Component should render successfully in dark mode
-    expect(container).toBeTruthy();
+    render(<Header onThemeToggle={onThemeToggle} isDark={isDark} />);
+    fireEvent.click(screen.getByRole("button", { name }));
+    expect(onThemeToggle).toHaveBeenCalledTimes(1);
   });
 });

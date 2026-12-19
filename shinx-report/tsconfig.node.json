@@ -23,8 +23,7 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true,
 
-    /* tests */
-    "types": ["vitest/globals"]
+    "types": ["node"]
   },
-  "include": ["vite.config.ts", "src", "tests", "vitest.setup.ts"]
+  "include": ["vite.config.ts", "tools/**/*.ts"]
 }
