@@ -99,10 +99,12 @@ def _connect(path, timeout, *, write=False):
     if path.is_symlink() or not path.is_file():
         raise ValueError("Expected an existing regular ledger file")
     try:
-        # mode=rw prevents a missing file from becoming a fresh allowance.
+        # Both modes require an existing file. Keep normal SQLite locking so
+        # inspectors see a consistent snapshot while other runs are active.
+        mode = "rw" if write else "ro"
         with closing(
             sqlite3.connect(
-                path.as_uri() + "?mode=rw",
+                path.as_uri() + f"?mode={mode}",
                 uri=True,
                 timeout=timeout,
                 isolation_level=None,
@@ -110,7 +112,7 @@ def _connect(path, timeout, *, write=False):
         ) as db:
             db.row_factory = sqlite3.Row
             db.execute("PRAGMA foreign_keys=ON")
-            db.execute("PRAGMA synchronous=FULL")
+            db.execute("PRAGMA synchronous=FULL" if write else "PRAGMA query_only=ON")
             db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
             yield db
             db.commit()
@@ -119,7 +121,9 @@ def _connect(path, timeout, *, write=False):
 
 
 def _allowance(db):
-    row = db.execute("SELECT * FROM allowance WHERE id=1").fetchone()
+    row = db.execute(
+        "SELECT ledger_id, cap, frozen FROM allowance WHERE id=1"
+    ).fetchone()
     if row is None or row["frozen"] not in (0, 1):
         raise ValueError("Invalid ledger allowance")
     return row
@@ -150,6 +154,16 @@ def _balance(db, run_id):
         params,
     ).fetchone()
     return {"held_microusd": held or 0, **counts}
+
+
+def _remaining(cap, balance):
+    amounts = [
+        balance[field]
+        for field in ("held_microusd", "outstanding_microusd", "settled_microusd")
+    ]
+    if any(type(n) is not int or n < 0 for n in amounts) or sum(amounts) > cap:
+        raise ValueError("Invalid ledger balance")
+    return cap - sum(amounts)
 
 
 class Ledger:
@@ -198,11 +212,7 @@ class Ledger:
         bound = _amount(sum(row[3] for row in rows) * (1 + retries))
         with self._transaction(write=True, require_open=True) as db:
             balance = _balance(db, None)
-            used = sum(
-                balance[k]
-                for k in ("held_microusd", "outstanding_microusd", "settled_microusd")
-            )
-            if used + bound > self.cap_microusd:
+            if bound > _remaining(self.cap_microusd, balance):
                 raise ValueError("Insufficient ledger allowance for full run bound")
             db.execute(
                 "INSERT INTO runs VALUES(?,?,?,'active')",
@@ -344,9 +354,29 @@ class Ledger:
             ]
 
     def summary(self, run_id=None):
-        """Return amounts in microUSD and physical attempt counts."""
+        """Return one snapshot of attempt counts and balances in microUSD.
+
+        The global view also reports run counts and unallocated capacity.
+        A freeze blocks dispatch even when the arithmetic remainder is positive.
+        """
         with self._transaction() as db:
             result = {} if run_id is None else {"status": _run(db, run_id)["status"]}
             result.update(_balance(db, run_id))
             result["frozen"] = bool(_allowance(db)["frozen"])
+            if run_id is None:
+                states = dict.fromkeys(("active", "complete", "failed", "cancelled"), 0)
+                for state, count in db.execute(
+                    "SELECT status, count(*) FROM runs GROUP BY status"
+                ):
+                    if state not in states:
+                        raise ValueError("Invalid ledger run status")
+                    states[state] = count
+                result.update(
+                    runs_by_status=states,
+                    cap_microusd=self.cap_microusd,
+                    remaining_microusd=_remaining(self.cap_microusd, result),
+                    outstanding_attempts=db.execute(
+                        "SELECT count(*) FROM attempts WHERE outcome IS NULL"
+                    ).fetchone()[0],
+                )
             return result

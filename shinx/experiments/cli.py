@@ -21,6 +21,7 @@ from .verification import TARGETS, plan_bytes, verify_bundle, verify_scan_journa
 
 STUDY_COMMANDS = {
     "simulate": "simulation",
+    "clarify": "clarification",
     "calibrate": "calibration",
     "comprehend": "comprehension",
     "disclose": "disclosure",
@@ -112,9 +113,9 @@ def _study_status(result):
     print(_json(result), end="")
     # Early termination leaves the cancellation comparison incomplete even
     # when every observed reply was a valid decision.
-    if "overall" in result:
+    if "invalid" not in result:
         return int(result["overall"]["invalid"] > 0)
-    return int(result["invalid"] > 0 or result["early_stops"] > 0)
+    return int(result["invalid"] > 0 or result.get("early_stops", 0) > 0)
 
 
 def _prepare(args, design):
@@ -237,6 +238,12 @@ def main(argv=None) -> int:
     )
     models.add_argument("left", type=Path, help="Baseline run directory")
     models.add_argument("right", type=Path, help="Comparison run directory")
+    models.add_argument(
+        "--format",
+        choices=("json", "html"),
+        default="json",
+        help="Print verified comparison counts as JSON or standalone HTML",
+    )
     verify = commands.add_parser(
         "verify",
         help="Check a complete or incomplete matched run against its saved evidence",
@@ -255,7 +262,10 @@ def main(argv=None) -> int:
     disclosure = commands.add_parser(
         "disclose", help="Check disclosure of invented markers in simulated replies"
     )
-    runs = (run, simulation, calibration, comprehension, disclosure)
+    clarification = commands.add_parser(
+        "clarify", help="Test when to ask for clarification before acting"
+    )
+    runs = (run, simulation, calibration, comprehension, disclosure, clarification)
     for cmd in runs:
         cmd.add_argument(
             "--resume",
@@ -283,7 +293,12 @@ def main(argv=None) -> int:
                 required=True,
                 help="Run directory (new unless resuming)",
             )
-        choices = study_targets("disclosure") if command is disclosure else TARGETS
+        if command is clarification:
+            choices = study_targets("clarification")
+        elif command is disclosure:
+            choices = study_targets("disclosure")
+        else:
+            choices = TARGETS
         command.add_argument("--target", choices=choices, required=command is not plan)
         command.add_argument(
             "--model-dir",
@@ -302,7 +317,12 @@ def main(argv=None) -> int:
             from .comparison import compare_models
 
             comparison = compare_models(args.left, args.right)
-            print(_json(comparison), end="")
+            if args.format == "html":
+                from .comparison_report import render_comparison
+
+                print(render_comparison(comparison))
+            else:
+                print(_json(comparison), end="")
             overall = comparison["overall"]
             return int(overall["common_valid"] < overall["planned"])
         if args.command == "compare-audits":

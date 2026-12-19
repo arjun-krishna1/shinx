@@ -15,6 +15,11 @@ def _parser():
     init = commands.add_parser(
         "init", help="Create a new shared SQLite ledger", allow_abbrev=False
     )
+    inspect = commands.add_parser(
+        "inspect",
+        help="Read shared balances and run counts without making changes",
+        allow_abbrev=False,
+    )
     quote = commands.add_parser(
         "quote",
         help="Print the upper bound without reserving funds",
@@ -33,7 +38,7 @@ def _parser():
             required=True,
             help="Shared ledger cap" if command is init else "Per-run cap",
         )
-    for command in (init, run):
+    for command in (init, inspect, run):
         command.add_argument(
             "--ledger", type=Path, required=True, help="Local SQLite file"
         )
@@ -63,6 +68,32 @@ def _execute(args):
 
         ledger = Ledger.create(args.ledger, args.cap_microusd)
         return {"ledger_id": ledger.ledger_id, "cap_microusd": ledger.cap_microusd}
+
+    if args.command == "inspect":
+        from .ledger import Ledger
+
+        try:
+            # SQLite can create WAL sidecars even with mode=ro. SHINX creates
+            # rollback ledgers (SQLite header read/write versions both 1).
+            if args.ledger.is_symlink() or not args.ledger.is_file():
+                raise ValueError("Expected a regular ledger file")
+            with args.ledger.open("rb") as stream:
+                rollback = stream.read(20)[18:20] == b"\x01\x01"
+            if not rollback:
+                raise ValueError("Expected a rollback ledger")
+            summary = Ledger(args.ledger).summary()
+        except (OSError, ValueError):
+            # A malformed database can include private values in SQLite errors.
+            raise ValueError(
+                "Cannot inspect ledger. Check the rollback ledger, permissions and locks."
+            ) from None
+        if summary["frozen"] or summary["outstanding_attempts"]:
+            summary["guidance"] = (
+                "Keep unresolved charges reserved. Do not resend uncertain requests "
+                "or assume a refund. Require authoritative reconciliation. "
+                "A frozen ledger blocks all dispatches."
+            )
+        return summary
 
     if args.command == "replay":
         from .metered import replay

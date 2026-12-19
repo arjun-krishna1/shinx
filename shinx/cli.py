@@ -69,7 +69,8 @@ def main(arguments=None) -> None:
         description="LLM safety & security scanning tool",
         epilog=(
             "SHINX commands include list, plan, run, report, verify, simulate, "
-            "calibrate, comprehend, disclose, replay-comprehension, "
+            "calibrate, clarify, comprehend, disclose, replay-clarification, "
+            "replay-comprehension, "
             "replay-disclosure, compare-audits, compare-models and meter (offline). "
             "Add --help to a command. "
             "See https://github.com/arjun-krishna1/shinx"

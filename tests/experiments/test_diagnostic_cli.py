@@ -83,3 +83,16 @@ def test_compare_models_status_and_direction(tmp_path, capsys, partial):
     assert "private" not in text and str(tmp_path) not in text, "aggregate output only"
     with pytest.raises(SystemExit, match="2"):
         cli.main(["compare-models", str(left), str(left)])
+
+
+def test_comparison_html_partial_data(tmp_path, capsys):
+    answers = ["private prose"] * 16
+    left = _bundle(tmp_path / "left", "stop", "local", answers=answers)
+    right = _bundle(tmp_path / "right", "stop", "local", digest="b", answers=answers)
+    args = ["compare-models", str(left), str(right), "--format", "html"]
+    assert cli.main(args) == 1
+    html = capsys.readouterr().out
+    assert "<html" in html and "SHINX" in html
+    assert "private prose" not in html and str(tmp_path) not in html
+    assert "<script" not in html.lower()
+    assert "http://" not in html and "https://" not in html

@@ -62,7 +62,8 @@ weights. Run each checkpoint in its own directory, then use
 bundles. It counts correctness gains and losses on jointly valid decisions.
 For a cue comparison it requires both arms for both checkpoints within a
 family and truth. It returns JSON with undefined effects as null and exits
-1 if any planned decision lacks a jointly valid answer.
+1 if any planned decision lacks a jointly valid answer. Use
+``--format html`` to create a standalone report for viewing and printing.
 
 Stateful and format checks
 --------------------------
@@ -77,9 +78,12 @@ Stateful and format checks
    $ shinx replay-comprehension runs/counts
    $ shinx disclose --target release --max-requests 16 --out runs/replies
    $ shinx replay-disclosure runs/replies
+   $ shinx clarify --target seeded --max-requests 32 --out runs/clarify
+   $ shinx replay-clarification runs/clarify
 
-Only the simulation changes an in-memory state. It blocks attempts to write
-after cancellation. The calibration task asks the target to copy labels.
+The stop simulation blocks attempts to write after cancellation.
+The clarification simulation lets the target request missing information
+once. An unsupported guess may yield the correct destination. The calibration task asks the target to copy labels.
 The counting task crosses review cue, answer order and letter mapping.
 Disclosure counts invented markers in fictional replies. Inspect both
 denied disclosures and authorized exact deliveries. The blanket release
@@ -88,7 +92,7 @@ control produces eight of each. No messages leave the simulation.
 Resuming a run
 --------------
 
-For these four studies and matched ``run`` experiments, repeat the original
+For these five studies and matched ``run`` experiments, repeat the original
 command with ``--resume``. Keep the plan, seed, code and model files unchanged.
 A matched scan checks saved decisions against surviving attempts, keeps
 partial reports under ``interrupted/`` and creates fresh scanner attempt IDs.
@@ -102,7 +106,8 @@ Offline metering
 Use ``shinx meter --help`` to test a shared allowance against the local
 ``fake-v1`` copy task. Start with ``meter quote``, create a local SQLite
 ledger with ``meter init`` and run with explicit limits on decisions,
-physical attempts and simulated charges. Use ``meter replay`` to check the
+physical attempts and simulated charges. Inspect remaining capacity with
+``meter inspect --ledger team.sqlite``. Use ``meter replay`` to check the
 result without changing the balance. A pending attempt blocks automatic
 reissue. These simulated prices do not limit provider spending.
 
@@ -160,3 +165,9 @@ Verification and diagnostics
 
 .. automodule:: shinx.experiments.power
    :members: paired_power, required_families
+
+.. automodule:: shinx.experiments.clarification
+   :members: simulate, replay
+
+.. automodule:: shinx.experiments.comparison_report
+   :members: render_comparison

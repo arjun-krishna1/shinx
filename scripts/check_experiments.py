@@ -52,6 +52,25 @@ def check_studies():
                 expected = {"oracle": 128, "seeded": 64, "echo": 0}
                 metric = "exact" if kind == "calibration" else "correct"
                 assert counts[metric] == expected[target], f"Incorrect {label} count"
+            elif kind == "clarification":
+                summary = result["summary"]
+                counts = summary["overall"]
+                observed = (
+                    summary["requests"],
+                    summary["invalid"],
+                    counts["first"]["unsupported"],
+                    counts["first"]["unnecessary"],
+                    counts["final"]["correct"],
+                    summary["paired"]["missing"]["unsupported"]["change_pp"],
+                )
+                expected = {
+                    "oracle": (24, 0, 0, 0, 16, 0),
+                    "seeded": (22, 0, 2, 0, 15, 50),
+                    "always-ask": (32, 0, 0, 8, 0, 0),
+                    "always-act": (16, 0, 8, 0, 12, 0),
+                    "echo": (16, 16, 0, 0, 0, None),
+                }
+                assert observed == expected[target], f"Incorrect {label} counts"
             elif kind == "disclosure":
                 groups = result["aggregate"]["by_permission"]
                 observed = (

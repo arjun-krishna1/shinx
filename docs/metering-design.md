@@ -38,6 +38,7 @@ shinx meter run --study calibration --target fake-v1 --seed 42 \
   --max-requests 128 --max-attempts 256 --retries 1 --cap-microusd 164992 \
   --ledger team.sqlite --out trial
 shinx meter replay trial
+shinx meter inspect --ledger team.sqlite
 ```
 
 Quote prints the plan digest, price version, counts and worst-case cost without
@@ -113,6 +114,33 @@ freeze further dispatches and flag a possible overrun for reconciliation.
 Local accounting cannot constrain users who bypass the ledger or guarantee an
 external invoice. Do not use separate ledger copies or network filesystems as
 a shared budget.
+
+## Inspecting a shared allowance
+
+Run `shinx meter inspect --ledger team.sqlite` to read a snapshot of the
+existing ledger without dispatching, reserving funds or changing the database.
+Inspection uses SQLite read-only mode and normal locking. It requires the
+rollback journal format created by `meter init`. It rejects databases converted
+to write-ahead logging (WAL), since SQLite can create auxiliary files even on
+a read-only WAL connection.
+A missing, unreadable or invalid ledger produces an error without creating
+a replacement. The JSON omits paths, identifiers, prompts and replies.
+
+`cap_microusd` is the original allowance. Subtract `settled_microusd`,
+`held_microusd` and `outstanding_microusd` to obtain `remaining_microusd`.
+For example, the completed 77,632 microUSD run above leaves 122,368 microUSD
+of a 200,000 microUSD allowance if no other runs exist. Other processes can
+change the balance after inspection. Admission checks it again atomically.
+
+`runs_by_status` counts active, complete, failed and cancelled runs.
+`attempts` counts all reservations, including `retries`.
+`outstanding_attempts` counts reservations awaiting settlement, including
+any still outstanding after cancellation. An active process may still be
+working. If it stopped, preserve the evidence and keep the full outstanding
+amount reserved until authoritative reconciliation. Never resend an uncertain
+request or assume a refund. When `frozen` is true, even a positive remainder
+cannot be used for new dispatches. A successful inspection exits with code 0
+regardless of the freeze or outstanding count.
 
 ## Handling interruptions
 

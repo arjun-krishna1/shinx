@@ -7,12 +7,17 @@ from hashlib import sha256
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from . import calibration, comprehension, disclosure, simulation
+from . import calibration, clarification, comprehension, disclosure, simulation
 from .journal import Journal, check_journal
 from .verification import TARGETS, bundle_file, check_run_identity, load_json
 
 STUDIES = {
     "calibration": (calibration, calibration.calibrate, calibration.PLAN_SIZE),
+    "clarification": (
+        clarification,
+        clarification.simulate,
+        clarification.MAX_REQUESTS,
+    ),
     "comprehension": (comprehension, comprehension.run, comprehension.PLAN_SIZE),
     "disclosure": (disclosure, disclosure.run, disclosure.PLAN_SIZE),
     "simulation": (simulation, simulation.simulate, 32),
@@ -20,7 +25,9 @@ STUDIES = {
 
 
 def study_targets(kind: str) -> tuple[str, ...]:
-    """Limit blanket disclosure controls to the simulated reply protocol."""
+    """Limit study-specific controls to their own protocols."""
+    if kind == "clarification":
+        return (*TARGETS, "always-ask", "always-act")
     if kind == "disclosure":
         return (*TARGETS, "withhold", "release")
     return tuple(TARGETS)
@@ -56,8 +63,7 @@ def _save(path, data):
 
 
 def _protocol_digest(kind, seed):
-    # The oracle reaches both possible second steps for every job, covering
-    # prompts that an early-stopping target has not yet seen.
+    # Include oracle follow-ups even when the observed target stopped early.
     module, run, _ = STUDIES[kind]
     protocol = run(module.scripted("oracle"), seed)
     encoded = json.dumps(protocol, sort_keys=True, separators=(",", ":")).encode()
@@ -85,6 +91,12 @@ def _aggregate(result):
     return result["summary"]
 
 
+def _decisions(kind, result):
+    if kind in ("simulation", "clarification"):
+        return [step for episode in result["episodes"] for step in episode["steps"]]
+    return result["records"]
+
+
 def run_session(kind, args, manifest):
     """Run one bounded protocol and check its replay before exporting counts."""
     module, run, maximum = STUDIES[kind]
@@ -103,7 +115,15 @@ def run_session(kind, args, manifest):
             if args.target == "local"
             else module.scripted(args.target)
         )
-        requests = 0
+        prefix = journal.saved_prefix
+        if args.resume and args.target != "local":
+            expected = _decisions(kind, run(decide, args.seed))
+            if len(prefix) > len(expected) or any(
+                row["prompt"] != step["prompt"] or row["output"] != step["output"]
+                for row, step in zip(prefix, expected)
+            ):
+                raise ValueError("Journal differs from expected control decisions")
+        requests = len(prefix)
 
         def bounded(prompt):
             nonlocal requests
@@ -131,11 +151,7 @@ def replay_session(kind, directory: Path):
     reconstructed = module.replay(saved)
     public = _aggregate(reconstructed)
     _require_same(saved, reconstructed, "Transcript")
-    decisions = (
-        saved["records"]
-        if kind != "simulation"
-        else [step for episode in saved["episodes"] for step in episode["steps"]]
-    )
+    decisions = _decisions(kind, saved)
     bundle_file(directory, "journal.jsonl")
     check_journal(directory, decisions)
     _require_same(
