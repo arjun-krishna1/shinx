@@ -42,7 +42,9 @@ def test_comprehension_budget_and_resume(tmp_path, monkeypatch):
         "--model-dir",
         str(tmp_path),
     ]
-    settings = Mock(return_value={"name": "fixture"})
+    (tmp_path / "config.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "model.safetensors").write_bytes(b"fixture")
+    settings = Mock(wraps=cli._local_settings)
     monkeypatch.setattr(cli, "_local_settings", settings)
     with pytest.raises(SystemExit, match="2"):
         cli.main([*args, "--max-requests", "127"])

@@ -70,7 +70,9 @@ def test_disclosure_resume_and_invalid_reply(tmp_path, capsys, monkeypatch):
         "--model-dir",
         str(tmp_path),
     ]
-    settings = Mock(return_value={"name": "offline"})
+    (tmp_path / "config.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "model.safetensors").write_bytes(b"fixture")
+    settings = Mock(wraps=cli._local_settings)
     monkeypatch.setattr(cli, "_local_settings", settings)
     with pytest.raises(SystemExit, match="2"):
         cli.main([*args, "--max-requests", "15"])

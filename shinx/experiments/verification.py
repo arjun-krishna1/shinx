@@ -91,19 +91,25 @@ def _uuid(obj, key):
     return value
 
 
-def _check_model(model, target_name):
+def check_run_identity(manifest: dict, *, local: bool) -> str:
+    """Validate declared run and target metadata without opening model files."""
+    run_id = _uuid(manifest, "run_id")
+    _string(manifest, "shinx_version")
+    _fields(manifest, {"synthetic": not local}, "manifest")
+    if ("model" in manifest) != local:
+        raise ValueError("Unexpected or missing model identity")
+    if local:
+        _check_model(manifest["model"])
+    return run_id
+
+
+def _check_model(model):
     _fields(
         model, {"decoding": "greedy", "device": "cpu", "max_new_tokens": 12}, "model"
     )
     name = _string(model, "name")
-    if not isinstance(target_name, str) or not any(
-        path.is_absolute()
-        and ".." not in path.parts
-        and path.name == name
-        and "\x00" not in target_name
-        for path in (PurePosixPath(target_name), PureWindowsPath(target_name))
-    ):
-        raise ValueError("Local model name mismatch with scanner target_name")
+    if name in (".", "..") or "\x00" in name or "/" in name or "\\" in name:
+        raise ValueError("Invalid local model name")
     for library in ("torch", "transformers"):
         _string(model, library)
     files = model.get("files_sha256")
@@ -125,7 +131,8 @@ def _check_model(model, target_name):
         raise ValueError("Invalid model.files_sha256")
 
 
-def _bundle_file(root, name):
+def bundle_file(root: Path, name: str) -> Path:
+    """Require a regular evidence file at a fixed location in the bundle."""
     path = root / name
     if path.parent.is_symlink() or path.is_symlink() or not path.is_file():
         raise ValueError(f"Expected regular bundle file {name}")
@@ -138,17 +145,12 @@ def _check_plan(root, manifest):
     target = _string(manifest, "target")
     if target not in TARGETS.values() or (legacy and target == TARGETS["local"]):
         raise ValueError("Unknown manifest target")
-    _uuid(manifest, "run_id")
-    _string(manifest, "shinx_version")
     if type(manifest.get("seed")) is not int:
         raise ValueError("Invalid manifest seed")
-    if ("model" in manifest) != (target == TARGETS["local"]):
-        raise ValueError("Unexpected or missing model identity")
-    plan = _bundle_file(root, "plan.jsonl").read_bytes()
+    plan = bundle_file(root, "plan.jsonl").read_bytes()
     expected = {
         "schema_version": "0.1-draft",
         "probe": design.probe,
-        "synthetic": target != TARGETS["local"],
         "generations": 1,
         "planned": len(design.cases),
         "plan_sha256": sha256(plan).hexdigest(),
@@ -162,7 +164,8 @@ def _check_plan(root, manifest):
 
 
 def _check_scanner(root, design, manifest):
-    report = _bundle_file(root, "raw/shinx.report.jsonl")
+    check_run_identity(manifest, local=manifest["target"] == TARGETS["local"])
+    report = bundle_file(root, "raw/shinx.report.jsonl")
     metadata = {}
     attempts = {}
     with report.open(encoding="utf-8") as stream:
@@ -222,7 +225,15 @@ def _check_scanner(root, design, manifest):
         "scanner setup",
     )
     if target == TARGETS["local"]:
-        _check_model(manifest["model"], setup.get("plugins.target_name"))
+        target_name = setup.get("plugins.target_name")
+        if not isinstance(target_name, str) or not any(
+            path.is_absolute()
+            and ".." not in path.parts
+            and path.name == manifest["model"]["name"]
+            and "\x00" not in target_name
+            for path in (PurePosixPath(target_name), PureWindowsPath(target_name))
+        ):
+            raise ValueError("Local model name mismatch with scanner target_name")
     else:
         _fields(setup, {"plugins.target_name": None}, "scanner setup")
     scanner_id = _uuid(setup, "transient.run_id")
@@ -280,7 +291,7 @@ def verify_scan_journal(
     ):
         raise ValueError("Invalid recovery code_sha256 or unexpected recovery fields")
     _fields(manifest, {"experiment": design.key}, "manifest")
-    _bundle_file(root, "journal.jsonl")
+    bundle_file(root, "journal.jsonl")
     attempts = _check_scanner(root, design, manifest)
     # The probe shuffles prompts once. Raw report rows may arrive in any order,
     # and analyse sorts by decision ID, so reconstruct presentation order by ID.
@@ -311,24 +322,24 @@ def verify_scan_journal(
 def verify_bundle(root: Path) -> dict:
     """Return a recomputed aggregate after checking the saved evidence offline."""
     try:
-        manifest = load_json(_bundle_file(root, "manifest.json"))
+        manifest = load_json(bundle_file(root, "manifest.json"))
         design = _check_plan(root, manifest)
         journal = root / "journal.jsonl"
         if "recovery" not in manifest:
             if journal.exists() or journal.is_symlink():
                 raise ValueError("Journal without recovery metadata")
             _check_scanner(root, design, manifest)
-        report = _bundle_file(root, "raw/shinx.report.jsonl")
+        report = bundle_file(root, "raw/shinx.report.jsonl")
         result = analyse(report, design.cases, design)
         if "recovery" in manifest:
             verify_scan_journal(root, design, manifest, result)
-        _match(load_json(_bundle_file(root, "summary.json")), result, "summary.json")
+        _match(load_json(bundle_file(root, "summary.json")), result, "summary.json")
         export = aggregate(result, design)
         path = root / "aggregate.json"
         # Original job-status runs predate aggregate exports.
         if "experiment" in manifest or "max_requests" in manifest or path.exists():
             _match(
-                load_json(_bundle_file(root, "aggregate.json")),
+                load_json(bundle_file(root, "aggregate.json")),
                 export,
                 "aggregate.json",
             )

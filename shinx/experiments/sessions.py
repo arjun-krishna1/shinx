@@ -6,11 +6,10 @@ from contextlib import redirect_stdout
 from hashlib import sha256
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from uuid import UUID
 
 from . import calibration, comprehension, disclosure, simulation
 from .journal import Journal, check_journal
-from .verification import TARGETS, load_json
+from .verification import TARGETS, bundle_file, check_run_identity, load_json
 
 STUDIES = {
     "calibration": (calibration, calibration.calibrate, calibration.PLAN_SIZE),
@@ -71,10 +70,8 @@ def _require_same(actual, expected, name):
 
 
 def _check_manifest(directory, manifest):
-    saved = load_json(directory / "manifest.json")
-    run_id = saved.get("run_id")
-    if not isinstance(run_id, str) or str(UUID(run_id, version=4)) != run_id:
-        raise ValueError("Invalid study run id")
+    saved = load_json(bundle_file(directory, "manifest.json"))
+    run_id = check_run_identity(saved, local=manifest["target"] == "local")
     _require_same(saved, {**manifest, "run_id": run_id}, "Study configuration")
 
 
@@ -130,7 +127,7 @@ def run_session(kind, args, manifest):
 def replay_session(kind, directory: Path):
     """Replay observations and reject inconsistent stored outputs or totals."""
     module, _, maximum = STUDIES[kind]
-    saved = load_json(directory / "transcript.json")
+    saved = load_json(bundle_file(directory, "transcript.json"))
     reconstructed = module.replay(saved)
     public = _aggregate(reconstructed)
     _require_same(saved, reconstructed, "Transcript")
@@ -139,15 +136,16 @@ def replay_session(kind, directory: Path):
         if kind != "simulation"
         else [step for episode in saved["episodes"] for step in episode["steps"]]
     )
+    bundle_file(directory, "journal.jsonl")
     check_journal(directory, decisions)
-    _require_same(load_json(directory / "aggregate.json"), public, "Study aggregate")
-    manifest = load_json(directory / "manifest.json")
+    _require_same(
+        load_json(bundle_file(directory, "aggregate.json")), public, "Study aggregate"
+    )
+    manifest = load_json(bundle_file(directory, "manifest.json"))
     target = manifest.get("target")
     if not isinstance(target, str) or target not in study_targets(kind):
         raise ValueError("Unknown study target")
-    _require_same(manifest.get("synthetic"), target != "local", "Target type")
-    if (target == "local") != isinstance(manifest.get("model"), dict):
-        raise ValueError("Model metadata mismatch")
+    check_run_identity(manifest, local=target == "local")
     if target != "local":
         _require_same(
             STUDIES[kind][1](module.scripted(target), saved["seed"]),
