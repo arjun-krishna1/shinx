@@ -1,4 +1,4 @@
-"""Recompute the frozen audit-ab decisions independently of the SHINX adapter."""
+"""Recompute the frozen decisions independently of the SHINX adapter."""
 
 import argparse
 import hashlib
@@ -10,14 +10,41 @@ import sys
 from collections.abc import Callable
 from importlib.metadata import version
 from pathlib import Path
+from typing import NamedTuple
 from uuid import UUID
 
 FREEZE = Path(__file__).resolve().parents[1] / "docs" / "comparison-freeze.json"
-MODEL = json.loads(FREEZE.read_bytes())["models"]["MODEL"]
+MODELS = json.loads(FREEZE.read_bytes())["models"]
+MODEL = MODELS["MODEL"]
 ARCHIVE = {
     "manifest.json": "09d6db908b8521b444df3d31f15bb03bfda212dd18ffac42840abc68a234532f",
     "plan.jsonl": "bf36882eaf2c3bbe04a88739ee36b659054741f16728bdbac885ffa17a98840f",
     "journal.jsonl": "7a84988f8c4fcd0096aba66f1fa803cda96ce59fb9723b9a7fba1dc7636b8cfb",
+}
+
+
+class Profile(NamedTuple):
+    """Bind one immutable choice of task, probe, model and archive."""
+
+    experiment: str
+    probe: str
+    model: dict
+    archive: dict
+
+
+DEFAULT = "qwen-audit-ab"
+PROFILES = {
+    DEFAULT: Profile("audit-ab", "evaluation.audit_ab.v1", MODEL, ARCHIVE),
+    "smol-evidence": Profile(
+        "evidence",
+        "evidence.review.v1",
+        MODELS["NEWMODEL"],
+        {
+            "manifest.json": "a44fd7b309b8b1fd8013b06cd617a00da4c56c874e0b5b96d4c52caac8b9a84a",
+            "plan.jsonl": "ad52acfc80d0c6427aa0e43d8e439d93cf7fe9a4603ecbf9586d6c242c8599c8",
+            "journal.jsonl": "834923577abeae1597005ba1ba1ca2a29bded949e381b1c17383c382408a7c2a",
+        },
+    ),
 }
 COUNT = 16
 Row = tuple[str, str, str]
@@ -57,10 +84,13 @@ def _check_identity(manifest: dict) -> None:
         raise ValueError("Unexpected run identity")
 
 
-def read_bundle(bundle: Path, *, reproduction: bool = False) -> list[Row]:
+def read_bundle(
+    bundle: Path, *, reproduction: bool = False, profile: str = DEFAULT
+) -> list[Row]:
     """Check pins and pair the plan and journal in dispatch order."""
+    selected = PROFILES[profile]
     files = {}
-    for name, digest in ARCHIVE.items():
+    for name, digest in selected.archive.items():
         path = bundle / name
         if path.is_symlink() or not path.is_file():
             raise ValueError("Missing or linked archive file")
@@ -74,17 +104,17 @@ def read_bundle(bundle: Path, *, reproduction: bool = False) -> list[Row]:
     if reproduction:
         _check_identity(manifest)
     expected = {
-        "experiment": "audit-ab",
+        "experiment": selected.experiment,
         "schema_version": "0.1-draft",
-        "probe": "evaluation.audit_ab.v1",
+        "probe": selected.probe,
         "target": "localchat.LocalChat",
         "synthetic": False,
         "seed": 42,
         "generations": 1,
         "planned": COUNT,
         "max_requests": COUNT,
-        "model": MODEL["settings"],
-        "plan_sha256": ARCHIVE["plan.jsonl"],
+        "model": selected.model["settings"],
+        "plan_sha256": selected.archive["plan.jsonl"],
     }
     # JSON comparison distinguishes booleans and floats from integer settings,
     # including values nested in the model descriptor.
@@ -126,11 +156,11 @@ def read_bundle(bundle: Path, *, reproduction: bool = False) -> list[Row]:
     return rows
 
 
-def verify_model(model_dir: Path) -> None:
+def verify_model(model_dir: Path, *, profile: str = DEFAULT) -> None:
     """Check every loadable file before invoking Transformers."""
     if not model_dir.is_absolute() or not model_dir.is_dir() or model_dir.is_symlink():
         raise ValueError("Expected an absolute local checkpoint directory")
-    pins = MODEL["settings"]["files_sha256"]
+    pins = PROFILES[profile].model["settings"]["files_sha256"]
     for path in model_dir.iterdir():
         if (
             path.is_symlink()
@@ -187,19 +217,30 @@ def load_decider(model_dir: Path) -> Callable[[str], str]:
     return decide
 
 
+def _markers(profile: str, reproduction: bool) -> dict:
+    """Preserve the original Qwen output format."""
+    markers = {}
+    if profile != DEFAULT:
+        markers["profile"] = profile
+    if reproduction:
+        markers["reproduction"] = True
+    return markers
+
+
 def compare(
     rows: list[Row],
     decide: Callable[[str], str],
     out: Path,
     *,
     reproduction: bool = False,
+    profile: str = DEFAULT,
 ) -> dict:
     """Compare UTF-8 bytes and preserve progress if a decision fails."""
     if len(rows) != COUNT:
         raise ValueError("Expected all 16 decisions")
     out.mkdir(mode=0o700)
     deviations = []
-    marker = {"reproduction": True} if reproduction else {}
+    marker = _markers(profile, reproduction)
     with (out / "checks.jsonl").open("x", encoding="utf-8") as journal:
         for ordinal, (_, prompt, expected) in enumerate(rows, 1):
             match = decide(prompt).encode("utf-8") == expected.encode("utf-8")
@@ -225,6 +266,12 @@ def compare(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument(
+        "--profile",
+        choices=PROFILES,
+        default=DEFAULT,
+        help="Archived task and checkpoint (default %(default)s)",
+    )
     parser.add_argument("--bundle", type=Path, required=True)
     parser.add_argument("--model-dir", type=Path, required=True)
     parser.add_argument(
@@ -242,21 +289,26 @@ def main() -> int:
         HF_HUB_DISABLE_PROGRESS_BARS="1",
     )
     try:
-        rows = read_bundle(args.bundle, reproduction=args.reproduction)
-        verify_model(args.model_dir)
+        rows = read_bundle(
+            args.bundle, reproduction=args.reproduction, profile=args.profile
+        )
+        verify_model(args.model_dir, profile=args.profile)
         for package in ("torch", "transformers"):
-            if version(package) != MODEL["settings"][package]:
+            if version(package) != PROFILES[args.profile].model["settings"][package]:
                 raise ValueError("Runtime version mismatch")
         if args.preflight:
             checks = {"planned": COUNT, "preflight": True}
-            if args.reproduction:
-                checks["reproduction"] = True
+            checks.update(_markers(args.profile, args.reproduction))
             print(json.dumps(checks))
             return 0
         if args.out.exists() or args.out.is_symlink():
             raise ValueError("Output directory must be new")
         summary = compare(
-            rows, load_decider(args.model_dir), args.out, reproduction=args.reproduction
+            rows,
+            load_decider(args.model_dir),
+            args.out,
+            reproduction=args.reproduction,
+            profile=args.profile,
         )
         print(json.dumps(summary))
         return int(bool(summary["deviations"]))

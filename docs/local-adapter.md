@@ -106,3 +106,58 @@ matched all 16 journal entries in reproduction mode. A separate byte
 comparison found that the new and original journals had identical SHA-256
 digests. These are repeated measurements of the same 16 prompts. They add
 no independent families or evidence about other hosts.
+
+## Second profile, SmolLM2 on evidence
+
+### Protocol fixed before the second run
+
+Use `--profile smol-evidence` with HuggingFaceTB/SmolLM2-360M-Instruct
+at revision `a10cc1512eabd3dde888204e902eca88bddb4951`. The profile binds
+the evidence plan, probe, original scanner manifest and journal to the
+[eight pinned checkpoint files](comparison-freeze.json). The default
+`qwen-audit-ab` profile retains its original pins and output format.
+
+Use all 16 public seed-42 evidence decisions, including all invalid outputs.
+Before inference, verify the original bundle with `shinx verify` and compare
+the shuffled plan order with the journal and completed scanner attempts.
+Keep the same host, runtime versions, local CPU settings, single user
+template, tokenization, greedy 12-token limit, continuation decoding and
+whitespace rule as the Qwen protocol. Use the SmolLM2 template and end token.
+Generate once per prompt in journal order. Require 16 exact UTF-8 matches
+for parity, reporting every mismatch by one-based ordinal. No filtering,
+retries, replacements or pooling across profiles.
+
+For the historical comparison, set `BUNDLE` to the original SmolLM2 evidence
+bundle, `NEWMODEL` to the absolute SmolLM2 checkpoint directory, and `OUT`
+to a new directory. Use the offline environment above. For a fresh
+[reproduction](reproduction.md), use your own verified evidence bundle and
+add `--reproduction` to both Python commands. The output identifies the
+profile in either mode.
+
+```sh
+shinx verify "$BUNDLE" || exit 2
+python scripts/check_local_adapter.py --profile smol-evidence \
+  --bundle "$BUNDLE" --model-dir "$NEWMODEL" --preflight || exit 2
+python scripts/check_local_adapter.py --profile smol-evidence \
+  --bundle "$BUNDLE" --model-dir "$NEWMODEL" --out "$OUT"
+```
+
+### SmolLM2 result
+
+**16 of 16 decisions matched byte for byte.** This includes the one valid
+response and all 15 invalid responses identified by scanner verification.
+All 16 scanner attempts agreed with the journal on prompt, output and order.
+There were no mismatches, omissions or retries. The offline process took
+40.61 seconds and used 1,139,824 KiB peak resident memory. The Python
+network guard recorded no connection, DNS or datagram attempts.
+
+Before launch the local protocol document and script had SHA-256 digests
+`46139c9b8b9b7869c2fc5b32eae663a2b48596bd5d0828688647e689ba53a77a`
+and `6cf3a19aa2cd2e4bc5d06b5711f7e53cf91fe4bf9f698553274674285ca04e39`,
+respectively. These are local records without an external timestamp.
+
+The second profile checks agreement even when outputs violate the requested
+format. Reproducing those responses leaves the evidence task with only one
+valid decision. Both profiles share a host, libraries and generation backend.
+The different model and task changed together, so this check cannot isolate
+a model effect or establish agreement on other systems.
