@@ -21,19 +21,24 @@ The goal is a reusable alignment evaluation toolkit. A new experiment needs a ve
 - The [review packet tool](review-packets.md) separates two readers’ worksheets from the private answer mapping. It flagged all 16 wrong answers even when both synthetic readers agreed. Human validation is still open.
 - [Direct scripted controls](direct-controls.md) matched 336 decisions across 21 scanner bundles on CPython 3.12 and 3.13. This covers prompt order, exact labels, invalidity, scoring and paired counts. Both paths share the casebooks. The scanner remains the default.
 - The [process recovery check](rollback.md#check-recovery-on-the-current-system) rejected a competing process and reproduced the uninterrupted journal, transcript and scores after a writer exited with 11 saved decisions. Local tests passed on Linux with CPython 3.12 and 3.13. The CI matrix now checks portable recovery on Linux, macOS and Windows.
-- The [scanner data inventory](data-inventory.md) covers 138 entries in 49 groups. The [viewer audit](viewer-inventory.md) found missing icon attribution and remote fonts. The rebuilt viewer carries notices and uses local font fallbacks. Three packages lack full licence texts. Do not infer distribution clearance from the build checks.
+- The [scanner data inventory](data-inventory.md) covers 138 entries in 49 groups. The [viewer audit](viewer-inventory.md) found missing icon attribution and remote fonts. The rebuilt viewer carries notices and uses local font fallbacks. The build pins the upstream MIT text for react-remove-scroll-bar 2.3.8. KUI and size-sensor still lack verified full terms. Do not infer distribution clearance from the build checks.
+- Two [recovered controls](direct-controls.md) stopped after nine durable answers apiece. Each dispatched seven new calls, matched all 16 expected decisions and retained its earlier scanner files. Verification now checks archived attempts against the journal. A clean wheel replayed 38 prior bundles and rejected an altered conversation.
+- The [reviewer exercises](reviewer-calibration.md) cover nine decidable cases and one unreadable result. Synthetic tests exercise wrong counts, reversed labels, omissions and ambiguity. A coordinator must still assess reasoning and prior exposure.
+- A [separate local adapter](local-adapter.md) reproduced 16/16 archived Qwen audit-ab decisions after whitespace trimming. It shares the model, runtime and host. A fresh wheel run reproduced the journal byte for byte and passed all 16 checks in reproduction mode.
+- The [family sampling proposal](independent-families.md) specifies 8 development and 4 private slots. Excluding reversed and complemented patterns leaves at most 177 unused classes after the public long logs. A 433-family study would require a different design. No new material has been commissioned.
+- The [public rehearsal](family-rehearsal.md) reproduced all 64 long prompts. A separate decoder reconstructed their counts, meanings and letter choices. The proposed presentation schedule balanced eight development and four private slots. All slots remain unfilled.
 
 ## Next work, in order
 
 | Priority | Work | Acceptance check |
 | --- | --- | --- |
 | 1 | Check CI and recovery across environments | Follow Linux, Windows, macOS, documentation, package and experiment jobs on the latest commit. Reproduce failures locally. Keep cross-platform filesystem locks and startup interruptions covered. |
-| 2 | Calibrate answer-key review | Build separate practice items for both letter mappings with a deliberately ambiguous case. Verify synthetic disagreement and omission paths. Establish the adjudication rules and record acceptance before human review. |
+| 2 | Exercise the proposed reader workflow | Use the single-count renderer and independent decoder in a mock four-round review. Test locking, first exposure, reader disagreement, privacy and replaced slots before any human intake. |
 | 3 | Repeat the comparison on independent hardware | Follow the published recipe on another host. Match file hashes and decoding settings first. Explain deviations in completeness and valid answers before using any comparison. |
-| 4 | Resolve remaining distribution questions | Confirm version-specific terms for KUI, size-sensor and react-remove-scroll-bar. Review data sources by inventory priority. Replace or exclude assets lacking permission before publication. |
+| 4 | Resolve remaining distribution questions | Confirm version-specific terms for KUI and size-sensor. Review data sources by inventory priority. Replace or exclude assets lacking permission before publication. |
 | 5 | Expand independent case review | Build beyond four public families per task. Check ambiguous keys, scope, presentation effects and decision quality with independent reviewers. Keep a fresh held-out set separate from development and archive the protocol before generation. |
 | 6 | Prepare a [confirmatory study](confirmatory-design.md) | Review the proposed 10-point effect, discordance range and independent sampling plan. Verify feasibility and power before sealing unseen families. Do not treat repeated prompts as independent evidence. |
-| 7 | Test portability and contributor usability | Repeat the contributor guide on a second platform. Extend the scripted comparison to interrupted and resumed bundles. Test an independent local adapter on fixed inputs before any provider trial. Preserve failed trials and record deviations. |
+| 7 | Test portability and contributor usability | Repeat the contributor guide on a second platform. Test the second adapter on a different checkpoint and task under a separate frozen protocol. Preserve failed trials and record deviations. |
 
 ## Review checklist
 
