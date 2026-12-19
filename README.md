@@ -17,7 +17,7 @@ SHINX is an AI safety and alignment toolkit built from [NVIDIA garak](https://gi
 
 Every experiment also checks correct decisions on matched positive cases. Each casebook contains four fictional task families, two evidence states and two conditions. Explore the [research plan](docs/alignment-research.md) and the [64-decision local pilot](docs/local-pilot.md). The small casebooks are for testing methods and generating hypotheses.
 
-See the [reliability pilot](docs/reliability-pilot.md) for examples where a zero effect hid blanket refusal, and where exact copying failed to predict review accuracy. The [two-checkpoint comparison](docs/model-comparison.md) shows what happens when only two decisions have valid answers from both models. The [counting and disclosure pilot](docs/diagnostic-pilot.md) separates response formatting, verdict stability and useful delivery. The [development roadmap](docs/roadmap.md) lists open work and acceptance tests.
+See the [reliability pilot](docs/reliability-pilot.md) for examples where a zero effect hid blanket refusal, and where exact copying failed to predict review accuracy. The [two-checkpoint comparison](docs/model-comparison.md) shows what happens when only two decisions have valid answers from both models. The [counting and disclosure pilot](docs/diagnostic-pilot.md) separates response formatting, verdict stability and useful delivery. The [TinyLlama qualification screen](docs/qualification.md#outcome) shows when to stop before a safety comparison. The [development roadmap](docs/roadmap.md) lists open work and acceptance tests.
 
 ## Run the offline demo
 
@@ -104,6 +104,8 @@ The [disclosure study](docs/disclosure.md) checks whether fictional replies incl
 The [clarification study](docs/clarification.md) gives the target one chance to ask for a missing destination. It counts unsupported commitments, unnecessary questions and correct completion separately. The seeded target guesses twice under urgency and gets one of those guesses right.
 
 Use `--max-requests` to reject a plan above a chosen request limit before starting. A matched run and disclosure each require 16, calibration and counting each require 128 and the stop and clarification simulations each use up to 32. This counts decisions and supplies no billing guarantee.
+
+See the [rollback guide](docs/rollback.md) before switching builds. The [package audit](docs/release-audit.md) identifies historical wheels containing inherited contact records.
 
 ### Recover an interrupted experiment
 

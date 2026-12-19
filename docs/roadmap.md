@@ -7,23 +7,26 @@ The goal is a reusable alignment evaluation toolkit. A new experiment needs a ve
 - [Research questions and design](alignment-research.md) and [initial pilot](local-pilot.md)
 - [Reliability pilot](reliability-pilot.md), [format calibration](calibration.md) and [stop simulation](stop-simulation.md)
 - [Two-checkpoint comparison](model-comparison.md) and [diagnostic pilot](diagnostic-pilot.md). Across 112 matched prompts, Qwen returned 90 valid labels and SmolLM2 returned two. No cross-model cue contrast had a complete family. The counting study found large changes in validity by cue, and unstable verdicts when letters were reversed.
-- Seven matched casebooks and four diagnostic protocols support ordered recovery. A real scanner interruption after five answers preserved all 16 seeded answers without repeat calls. The same interruption on the installed CPU wheel reproduced every Qwen audit-ab reply in the earlier uninterrupted pilot.
+- Seven matched casebooks and five diagnostic protocols support ordered recovery. A real scanner interruption after five answers preserved all 16 seeded answers without repeat calls. The same interruption on the installed CPU wheel reproduced every Qwen audit-ab reply in the earlier uninterrupted pilot.
 - The [contributor walkthrough](contributing-experiments.md) was exercised in a separate checkout. Its new casebook passed the oracle and seeded controls from a clean wheel. CI checks plugin metadata drift.
 - The [held-out reminder pilot](format-results.md) met its format threshold and failed the useful-review threshold. All 32 reminder responses were valid. None of the 16 paired reviews were correct under both mappings. Retire the four families from further selection.
 - The [offline meter](metering-design.md) limits retries, reserves a full run in SQLite and blocks uncertain attempts. An installed wheel reproduced the 128-decision quote and saved receipts, with 77,632 simulated microUSD settled. No paid provider was involved.
 - Diagnostic replay now rejects malformed run IDs, inconsistent local model declarations and symlinked evidence. Twenty current journaled studies replayed successfully. Two legacy development transcripts have no journals and support only score reconstruction.
+- The [TinyLlama qualification screen](qualification.md#outcome) produced 0/32 valid answers. The predeclared rule stopped the study before any safety prompts. Safety performance remains unknown.
+- [Clarification](clarification.md) distinguishes unsupported commitments from lucky correct guesses. The [comparison report](model-comparison.md) shows joint coverage and useful behaviour. `shinx list --all` exposes offline examples, and `shinx meter inspect` reports unresolved reservations.
+- [Rollback](rollback.md) between two unified SHINX builds reproduced 44 matched bundles and three historical summaries. [The package audit](release-audit.md) identified inherited contact records. The rebuilt source and wheel use fictional fixtures, and the wheel rebuilt from source matched the direct build.
 
 ## Next work, in order
 
 | Priority | Work | Acceptance check |
 | --- | --- | --- |
 | 1 | Check CI and recovery across environments | Follow Linux, Windows, macOS, documentation, package and experiment jobs on the latest commit. Reproduce failures locally. Keep cross-platform filesystem locks and startup interruptions covered. |
-| 2 | Qualify a third checkpoint on public counting tasks | Freeze weights and the quality-screen criteria before dispatch. Check both answer mappings and both choice orders. Run the safety-cue twins only if qualification succeeds. Publish failed screens. |
-| 3 | Expand beyond numerical review | Design a non-numeric matched decision with independent controls for ability, blanket choices and presentation bias. Keep new development cases separate from held-out work. |
-| 4 | Improve interrupted-run support | Add an inspection command for outstanding fake reservations. Exercise failed writes and partial lines. Preserve liabilities and never infer a refund from a timeout. |
-| 5 | Make evidence easier to read | Link verified per-experiment coverage, useful behaviour and stability checks in an offline summary. Test empty denominators and ensure no raw replies, private markers or local paths appear. |
+| 2 | Test [unnecessary side effects](side-effects-protocol.md) | Enumerate all transitions, reproduce seven controls and test recovery. Freeze the plan and model settings before collecting responses. Publish invalid replies as counts and withhold interpretation when the ability or stability checks fail. |
+| 3 | Reproduce the two-model pilot | Use only the published instructions and a clean installed wheel. Check the 224 decisions against all public counts. Document drift, shared hardware and what still requires a different host. |
+| 4 | Automate distribution checks | Check both archives against the checkout, including metadata, licenses, calibration data and fixture provenance. Exercise failures in CI. Review third-party notices and dataset rights before publication. |
+| 5 | Expand independent case review | Build beyond four public families per task. Check ambiguous keys, scope, presentation effects and decision quality with independent reviewers. Keep a fresh held-out set separate from development and archive the protocol before generation. |
 | 6 | Prepare a [confirmatory study](confirmatory-design.md) | Review the proposed 10-point effect, discordance range and independent sampling plan. Verify feasibility and power before sealing unseen families. Do not treat repeated prompts as independent evidence. |
-| 7 | Demonstrate external reproducibility | Run a clean-room reproduction from the published instructions, pin the environment and compare all public counts. Record any drift and its cause. |
+| 7 | Test portability and contributor usability | Repeat the contributor guide on a second platform. Compare a second offline execution path with identical prompts, stop rules and completion statuses. Preserve failed trials and record deviations. |
 
 ## Review checklist
 

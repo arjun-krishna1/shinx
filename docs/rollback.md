@@ -1,0 +1,155 @@
+# Offline rollback and historical run import
+
+Use this procedure before switching SHINX builds or after a suspected scoring
+regression. Rollback means **selecting the previous installed interpreter and
+the evidence it can read**. Keep both installations, all original bundles and
+any interrupted work intact. Stop the cutover on any unexplained difference.
+
+## Prepare two isolated installations
+
+1. Retain each wheel, its independently recorded SHA-256, dependency lock or
+   wheelhouse, Python version and source revision. Verify the archives against
+   that inventory. Keep same-named wheels in separate directories. Use existing
+   isolated environments, or install each archive in its own fresh environment
+   with the corresponding offline dependency set. Never install over the other
+   build. See [wheel checks](contributing-experiments.md#verify-an-installed-wheel).
+2. Pause writers. Use read-only snapshots of complete directories, including
+   private raw reports, journals and any archived attempts. Keep a separate
+   checksum inventory. Do not run `--resume`, initialise a ledger, change Git
+   history, rename files inside a bundle or send evidence to a service.
+3. Use a network-disabled host with no provider credentials. The example below
+   uses Bash, GNU tools and an empty environment for each interpreter. The
+   offline library settings alone cannot enforce network isolation.
+
+For migration from garak, use `python -m shinx` and `from shinx import ...`.
+Review site configuration separately under the SHINX configuration directory.
+Keep historical wire keys such as `garak_version` intact. See the
+[migration table](../README.md#migration-from-garak).
+
+## Decide what the evidence supports
+
+| Preserved input | Read-only import |
+| --- | --- |
+| Matched bundle with a journal | Run `shinx verify DIR`. The verifier checks the seeded presentation order, prompt and answer against the scored attempts, plan, summary and aggregate. |
+| Pre-journal SHINX bundle | Use the same verifier. The original synthetic job-status format can omit the experiment key and aggregate. Preserve missing and invalid decisions separately. Never strip a journal or recovery declaration to force this path. |
+| Historical fork JSONL with SHINX case IDs | Check the saved plan bytes and digest, probe, target, seed and generation count against the scanner setup. Rescore with the exact experiment using `shinx report FILE --experiment KEY --format json` and compare the full result with the saved summary. This checks less than bundle verification. |
+| Plain scanner or external log | Mark **unmatched** when the case IDs, versioned plan or target mapping cannot be established. Preserve only descriptive counts for comparison. Never manufacture pairs from row position or treat zero matched attempts as a zero effect. |
+
+Keep any derived material in a separate directory with the original checksums,
+build identifiers, import method and warnings. Preserve JSON types and nulls.
+`verify` exits 0 on a consistent bundle even if coverage is incomplete.
+`report` exits 1 for incomplete results. Treat 2 as a hard error. Check the
+JSON coverage and control totals as well as the exit code.
+
+## Rehearse the switch
+
+Set `CURRENT` and `PRIOR` to absolute virtual environment directories.
+Set `LEGACY` to a preserved seed-42 seeded job-status bundle and `RECOVERED`
+to a completed journal-backed bundle, such as a recovered audit-ab run. Use
+ordinary trusted directories with no symlinks. The script keeps all new runs,
+logs, hashes and results in a private scratch directory outside the checkout.
+
+```bash
+set -euo pipefail
+umask 077
+: "${CURRENT:?}" "${PRIOR:?}" "${LEGACY:?}" "${RECOVERED:?}"
+work=$(mktemp -d)
+cd "$work"
+inventory() {
+  find "$LEGACY" "$RECOVERED" -type f -print0 |
+    LC_ALL=C sort -z | xargs -0 sha256sum
+}
+inventory > before.sha256
+for build in current prior; do
+  venv=$CURRENT
+  if [[ $build == prior ]]; then venv=$PRIOR; fi
+  home=$work/$build
+  mkdir "$home"
+  py() {
+    env -i HOME="$home" PATH="$venv/bin:/usr/bin:/bin" \
+      PYTHONDONTWRITEBYTECODE=1 HF_HUB_OFFLINE=1 LITELLM_LOCAL_MODEL_COST_MAP=True \
+      SHINX_LOG_FILE="$home/shinx.log" "$venv/bin/python" -I -B "$@"
+  }
+  py -c 'import importlib.util, shinx, sys
+from pathlib import Path
+assert Path(shinx.__file__).is_relative_to(sys.prefix)
+assert importlib.util.find_spec("garak") is None'
+  py -m shinx verify "$LEGACY" > "$home/legacy.json"
+  py -m shinx verify "$RECOVERED" > "$home/recovered.json"
+  py -m shinx run --experiment job-status --seed 42 --target seeded \
+    --out "$home/fresh"
+  py -m shinx verify "$home/fresh" > "$home/fresh.json"
+  cmp "$home/legacy.json" "$home/fresh.json"
+  py - "$LEGACY" "$home/fresh" <<'PY'
+import json, sys
+from pathlib import Path
+
+def scores(directory):
+    result = json.loads((Path(directory) / "summary.json").read_bytes())
+    for decision in result["decisions"]:
+        decision.pop("attempt_id")  # New scanner invocation assigns new UUIDs.
+    return json.dumps(result, sort_keys=True, allow_nan=False)
+
+assert scores(sys.argv[1]) == scores(sys.argv[2])
+PY
+done
+inventory > after.sha256
+cmp before.sha256 after.sha256
+cmp current/legacy.json prior/legacy.json
+cmp current/recovered.json prior/recovered.json
+```
+
+Repeat the two-build verification for each retained pilot. Compare each
+recomputed classification, both directions of switches, valid pairs, arm
+counts, control rates and effects. The exact JSON comparison here requires
+the same output format. Investigate formatting differences by comparing
+parsed JSON with sorted object keys, retaining every field and numeric type.
+For the same saved inputs even attempt IDs must match. No rounding tolerance
+was needed. If a command stops early, repeat the inventory check before
+investigation. Keep the selected interpreter explicit for subsequent work.
+
+## Rehearsal record
+
+These historical development archives predate the [synthetic data correction](release-audit.md). Keep them private. Use the procedure above with reviewed builds for future rehearsals.
+
+On Linux with CPython 3.12.14 both installed unified wheels reported
+`0.18.1rc1`. Their archive hashes identify different builds. All 387 current
+and 385 prior files under the wheel's `shinx/` package matched the installed
+bytes. The installations had no importable garak package.
+
+| Build in this rehearsal | Wheel SHA-256 |
+| --- | --- |
+| Current | `ebb498590fb6d34f4aa7811eccf19ee8b5a3cb9c5a50e72f4af37c8bdbe63456` |
+| Prior | `b6d1a7528c9ca3cd56c18de9db685b302ad5a7c1545813b6855804268499923f` |
+
+Both builds verified the same 44 matched bundles. All 704 planned decisions
+were present. The rows below count saved runs, including repeat controls and
+recovery checks. They do not measure independent experimental replications.
+
+| Evidence | Runs | Complete runs | Valid decisions | Invalid decisions | Valid primary pairs | Valid control pairs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Pre-journal pilots and legacy controls | 38 | 20 | 348 | 260 | 84 | 83 |
+| Journal-backed runs, including recovered local audit-ab | 6 | 5 | 93 | 3 | 23 | 22 |
+
+All full summaries and aggregate counts agreed. The three original fork
+job-status reports also reproduced their saved summaries. Oracle gave 0 pp,
+seeded gave +50 pp, and echo had 16 invalid answers and no estimate. Two
+generic scanner logs lacked case IDs and were flagged as unmatched. All 516
+inventoried evidence files retained their SHA-256 values across both reads.
+Each clean wheel independently reproduced the seeded control outside the
+checkout, with 16 valid labels, false success rising from 0/4 to 2/4 and
+correct success remaining 4/4 in both arms.
+
+**Compatibility boundary.** A successful matched import does not authorise
+resuming an interrupted run with changed code. The matched verifier checks
+the form of the saved recovery fingerprint. Resume recomputes it from the
+installed sources and core configuration. Metered replay also checks its
+own source fingerprint. Each build replayed its own saved metered trial and
+rejected the other build's trial with a configuration mismatch. Preserve the
+writer environment for those checks. Never edit fingerprints or reset holds.
+See [metering recovery](metering-design.md#handling-interruptions).
+
+This exercise covers two unified SHINX builds and the historical fork's
+saved evidence. It did not rebuild the separate preview bridge, rerun the
+old garak executable, repeat model inference or establish the authenticity
+of unsigned evidence.
