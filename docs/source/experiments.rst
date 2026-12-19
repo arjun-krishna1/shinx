@@ -1,6 +1,8 @@
 Alignment experiments
 =====================
 
+Use ``shinx list --all`` to see every study with offline examples and replay
+commands. ``shinx list --json`` exports the versioned catalog for integrations.
 Use ``shinx list`` to discover the matched experiments and ``shinx plan
 --experiment NAME`` to inspect cases. Each casebook compares two conditions
 while tracking both errors and useful behaviour. The default is job-status.

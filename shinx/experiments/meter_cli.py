@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 from . import tariff
+from .catalog import add_command
 
 
 def _parser():
@@ -12,24 +13,32 @@ def _parser():
         prog="shinx meter", description=__doc__, allow_abbrev=False
     )
     commands = parser.add_subparsers(dest="command", required=True)
-    init = commands.add_parser(
-        "init", help="Create a new shared SQLite ledger", allow_abbrev=False
+    init = add_command(
+        commands, "init", help="Create a new shared SQLite ledger", allow_abbrev=False
     )
-    inspect = commands.add_parser(
+    inspect = add_command(
+        commands,
         "inspect",
         help="Read shared balances and run counts without making changes",
         allow_abbrev=False,
     )
-    quote = commands.add_parser(
+    quote = add_command(
+        commands,
         "quote",
         help="Print the upper bound without reserving funds",
         allow_abbrev=False,
     )
-    run = commands.add_parser(
-        "run", help="Reserve the bound and run the local fake", allow_abbrev=False
+    run = add_command(
+        commands,
+        "run",
+        help="Reserve the bound and run the local fake",
+        allow_abbrev=False,
     )
-    replay = commands.add_parser(
-        "replay", help="Verify saved results without dispatch", allow_abbrev=False
+    replay = add_command(
+        commands,
+        "replay",
+        help="Verify saved results without dispatch",
+        allow_abbrev=False,
     )
     for command in (init, quote, run):
         command.add_argument(
@@ -59,7 +68,7 @@ def _parser():
     run.add_argument("--out", type=Path, required=True, help="Private run directory")
     run.add_argument("--resume", action="store_true", help="Resume the same run")
     replay.add_argument("directory", type=Path)
-    return parser
+    return parser, commands.choices
 
 
 def _execute(args):
@@ -119,7 +128,7 @@ def _execute(args):
 
 def main(argv=None) -> int:
     """Print one JSON object, returning 1 for incomplete calibration coverage."""
-    parser = _parser()
+    parser, _ = _parser()
     args = parser.parse_args(argv)
     try:
         result = _execute(args)

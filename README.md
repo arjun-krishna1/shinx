@@ -30,12 +30,14 @@ uv venv --python 3.12
 source .venv/bin/activate
 uv pip install --torch-backend=cpu -e .
 
-shinx list
+shinx list --all
 shinx plan
 shinx run --target oracle --out runs/oracle
 shinx run --target seeded --out runs/seeded
 shinx report runs/seeded/raw/shinx.report.jsonl
 ```
+
+Use `shinx list` for the seven matched casebooks, `shinx list --all` for the five additional studies and example commands, or `shinx list --json` to read the catalog programmatically.
 
 Open `runs/seeded/report.html` to inspect each pair. Use a new directory per run. The optional `--seed` controls presentation order and defaults to 42. These three scripted controls each receive 16 single-turn requests, one generation per request. Their known answers test the scoring pipeline. The default experiment is `job-status`.
 
@@ -164,6 +166,8 @@ python -m shinx --version
 ```
 
 The [scanner guide](docs/source/index.rst) covers generators, probes, detectors, buffs, harnesses, evaluators and report analysis. See the [FAQ](FAQ.md) and [contributor guide](CONTRIBUTING.md) for more detail. Only evaluate systems you have permission to test. Unlike the scripted demo, other generators can use credentials and incur charges.
+
+The built-in ProPILE contact records are fictional. They exercise the prompt and detector pipeline. A match against predictable fixture data cannot establish training-data memorization. Earlier revisions contained contacts from an upstream dataset. Keep custom evaluation files outside the package and use `pii_data_path` to select them explicitly.
 
 ## Migration from garak
 

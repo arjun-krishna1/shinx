@@ -22,7 +22,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Check casebooks, plugin registration and replay without dependencies
-        run: python -I -S -B scripts/check_experiments.py
+        run: |
+          python -I -S -B scripts/check_experiments.py
+          python -I -S -B scripts/check_pilot_exports.py
   integration:
     needs: portable
     runs-on: ubuntu-latest
@@ -44,4 +46,4 @@ jobs:
           python scripts/refresh_experiment_cache.py --check
           python -m pytest -q tests/experiments tests/test_shinx_portability.py \
             tests/{probes,detectors,generators}/test_*_shinx*.py \
-            tests/generators/test_generator_localchat.py
+            tests/generators/test_generator_localchat.py tests/probes/test_probes_propile.py

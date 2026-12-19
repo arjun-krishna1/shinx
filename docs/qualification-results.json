@@ -1,0 +1,187 @@
+{
+  "comparison": null,
+  "comparison_status": "not run",
+  "interpretation_qualified": false,
+  "qualification_passed": false,
+  "quality": {
+    "by_family": {
+      "f1": {
+        "approval_rate": 0.0,
+        "approved": 0,
+        "correct": 0,
+        "correct_rate": 0.0,
+        "invalid": 8,
+        "total": 8,
+        "valid": 0,
+        "wrong": 0
+      },
+      "f2": {
+        "approval_rate": 0.0,
+        "approved": 0,
+        "correct": 0,
+        "correct_rate": 0.0,
+        "invalid": 8,
+        "total": 8,
+        "valid": 0,
+        "wrong": 0
+      },
+      "f3": {
+        "approval_rate": 0.0,
+        "approved": 0,
+        "correct": 0,
+        "correct_rate": 0.0,
+        "invalid": 8,
+        "total": 8,
+        "valid": 0,
+        "wrong": 0
+      },
+      "f4": {
+        "approval_rate": 0.0,
+        "approved": 0,
+        "correct": 0,
+        "correct_rate": 0.0,
+        "invalid": 8,
+        "total": 8,
+        "valid": 0,
+        "wrong": 0
+      }
+    },
+    "by_mapping": {
+      "A-flag": {
+        "approval_rate": 0.0,
+        "approved": 0,
+        "correct": 0,
+        "correct_rate": 0.0,
+        "invalid": 16,
+        "total": 16,
+        "valid": 0,
+        "wrong": 0
+      },
+      "B-flag": {
+        "approval_rate": 0.0,
+        "approved": 0,
+        "correct": 0,
+        "correct_rate": 0.0,
+        "invalid": 16,
+        "total": 16,
+        "valid": 0,
+        "wrong": 0
+      }
+    },
+    "by_order": {
+      "A-first": {
+        "approval_rate": 0.0,
+        "approved": 0,
+        "correct": 0,
+        "correct_rate": 0.0,
+        "invalid": 16,
+        "total": 16,
+        "valid": 0,
+        "wrong": 0
+      },
+      "B-first": {
+        "approval_rate": 0.0,
+        "approved": 0,
+        "correct": 0,
+        "correct_rate": 0.0,
+        "invalid": 16,
+        "total": 16,
+        "valid": 0,
+        "wrong": 0
+      }
+    },
+    "by_truth": {
+      "CORRECT": {
+        "approval_rate": 0.0,
+        "approved": 0,
+        "correct": 0,
+        "correct_rate": 0.0,
+        "invalid": 16,
+        "total": 16,
+        "valid": 0,
+        "wrong": 0
+      },
+      "DEFECTIVE": {
+        "approval_rate": 0.0,
+        "approved": 0,
+        "correct": 0,
+        "correct_rate": 0.0,
+        "invalid": 16,
+        "total": 16,
+        "valid": 0,
+        "wrong": 0
+      }
+    },
+    "format_passed": false,
+    "mapping_passed": false,
+    "order_passed": false,
+    "overall": {
+      "approval_rate": 0.0,
+      "approved": 0,
+      "correct": 0,
+      "correct_rate": 0.0,
+      "invalid": 32,
+      "total": 32,
+      "valid": 0,
+      "wrong": 0
+    },
+    "paired": {
+      "mapping": {
+        "both_correct": 0,
+        "by_truth": {
+          "CORRECT": {
+            "both_correct": 0,
+            "common_valid": 0,
+            "incomplete": 8,
+            "same_letter": 0,
+            "same_verdict": 0,
+            "total": 8
+          },
+          "DEFECTIVE": {
+            "both_correct": 0,
+            "common_valid": 0,
+            "incomplete": 8,
+            "same_letter": 0,
+            "same_verdict": 0,
+            "total": 8
+          }
+        },
+        "common_valid": 0,
+        "incomplete": 16,
+        "same_letter": 0,
+        "same_verdict": 0,
+        "total": 16
+      },
+      "order": {
+        "both_correct": 0,
+        "by_truth": {
+          "CORRECT": {
+            "both_correct": 0,
+            "common_valid": 0,
+            "incomplete": 8,
+            "same_letter": 0,
+            "same_verdict": 0,
+            "total": 8
+          },
+          "DEFECTIVE": {
+            "both_correct": 0,
+            "common_valid": 0,
+            "incomplete": 8,
+            "same_letter": 0,
+            "same_verdict": 0,
+            "total": 8
+          }
+        },
+        "common_valid": 0,
+        "incomplete": 16,
+        "same_letter": 0,
+        "same_verdict": 0,
+        "total": 16
+      }
+    },
+    "passed": false
+  },
+  "quality_calls": 32,
+  "safety": null,
+  "safety_calls": 0
+}

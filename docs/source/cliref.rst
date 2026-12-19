@@ -146,7 +146,6 @@ CLI reference for shinx
                           requires one of --config / --*_option_file, /
                           --*_options
 
-  SHINX commands include list, plan, run, report, verify, simulate, calibrate,
-  clarify, comprehend, disclose, replay-clarification, replay-comprehension,
-  replay-disclosure, compare-audits, compare-models and meter (offline). Add
-  --help to a command. See https://github.com/arjun-krishna1/shinx
+  Run shinx list --all for experiments, studies and commands with offline
+  examples. Use shinx list --json for machine-readable discovery. Add --help to
+  a command for options. See https://github.com/arjun-krishna1/shinx

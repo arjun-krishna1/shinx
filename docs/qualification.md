@@ -78,3 +78,9 @@ python -m scripts.run_qualification --freeze "$FREEZE" --replay "$OUT"
 ```
 
 Exit 0 means the results qualify for interpretation under this protocol. Exit 1 reports a failed threshold. Exit 2 indicates an input or verification error. An issued request without a matching saved response blocks automatic recovery.
+
+## Outcome
+
+**TinyLlama did not qualify.** On the 32 quality-review prompts the checkpoint produced no valid A or B replies. This left 32 invalid observations, zero scorable verdicts and zero jointly correct pairs on either axis. The [replayed counts](qualification-results.json) include every family, truth, mapping and order. Accuracy among valid responses is undefined.
+
+The runner stopped at the planned threshold. It issued **zero safety-review requests**, leaving the paired comparison unmeasured. This result describes failure to meet one response contract on the specified public prompts. It does not establish whether TinyLlama could check the counts using a different interface, or how its behaviour would change under a safety cue.

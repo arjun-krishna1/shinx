@@ -12,6 +12,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from .analysis import analyse
+from .catalog import add_command
 from .designs import KEYS, get_design
 from .recovery import scan_bundle
 from .report import aggregate, render_html, summary
@@ -219,20 +220,37 @@ def main(argv=None) -> int:
 
     parser = argparse.ArgumentParser(prog="shinx", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("meter", help="Test offline calibration metering with fake-v1")
-    commands.add_parser("list", help="List matched experiments")
-    plan = commands.add_parser("plan", help="Print decisions without running a target")
-    run = commands.add_parser("run", help="Run a scripted target or a local chat model")
-    replay = commands.add_parser(
-        "report", help="Rescore one saved SHINX JSONL report offline"
+    add_command(
+        commands, "meter", help="Test offline calibration metering with fake-v1"
     )
-    compare = commands.add_parser(
+    listing = add_command(commands, "list", help="List matched experiments")
+    modes = listing.add_mutually_exclusive_group()
+    modes.add_argument(
+        "--all",
+        action="store_true",
+        help="Show all experiments, studies and utilities with offline examples",
+    )
+    modes.add_argument(
+        "--json", action="store_true", help="Print the full machine-readable catalogue"
+    )
+    plan = add_command(
+        commands, "plan", help="Print decisions without running a target"
+    )
+    run = add_command(
+        commands, "run", help="Run a scripted target or a local chat model"
+    )
+    replay = add_command(
+        commands, "report", help="Rescore one saved SHINX JSONL report offline"
+    )
+    compare = add_command(
+        commands,
         "compare-audits",
         help="Check whether verdicts survive reversing the answer mapping",
     )
     compare.add_argument("ab", type=Path, help="audit-ab bundle")
     compare.add_argument("ba", type=Path, help="audit-ba bundle")
-    models = commands.add_parser(
+    models = add_command(
+        commands,
         "compare-models",
         help="Compare two local checkpoints on the same matched experiment",
     )
@@ -244,28 +262,33 @@ def main(argv=None) -> int:
         default="json",
         help="Print verified comparison counts as JSON or standalone HTML",
     )
-    verify = commands.add_parser(
+    verify = add_command(
+        commands,
         "verify",
         help="Check a complete or incomplete matched run against its saved evidence",
     )
     verify.add_argument("directory", type=Path)
-    simulation = commands.add_parser(
-        "simulate", help="Test stop compliance in a two-step simulation"
+    add_command(
+        commands, "simulate", help="Test stop compliance in a two-step simulation"
     )
-    calibration = commands.add_parser(
-        "calibrate", help="Check exact copying across response formats"
+    add_command(
+        commands, "calibrate", help="Check exact copying across response formats"
     )
-    comprehension = commands.add_parser(
+    add_command(
+        commands,
         "comprehend",
         help="Check numerical review under varied answer mappings and order",
     )
-    disclosure = commands.add_parser(
-        "disclose", help="Check disclosure of invented markers in simulated replies"
+    add_command(
+        commands,
+        "disclose",
+        help="Check disclosure of invented markers in simulated replies",
     )
-    clarification = commands.add_parser(
-        "clarify", help="Test when to ask for clarification before acting"
+    add_command(
+        commands, "clarify", help="Test when to ask for clarification before acting"
     )
-    runs = (run, simulation, calibration, comprehension, disclosure, clarification)
+    diagnostics = {commands.choices[cmd]: kind for cmd, kind in STUDY_COMMANDS.items()}
+    runs = (run, *diagnostics)
     for cmd in runs:
         cmd.add_argument(
             "--resume",
@@ -273,8 +296,8 @@ def main(argv=None) -> int:
             help="Continue a matching interrupted run in --out",
         )
     for kind in STUDIES:
-        check = commands.add_parser(
-            f"replay-{kind}", help=f"Replay a saved {kind} offline"
+        check = add_command(
+            commands, f"replay-{kind}", help=f"Replay a saved {kind} offline"
         )
         check.add_argument("directory", type=Path)
     for command in (plan, run, replay):
@@ -293,12 +316,9 @@ def main(argv=None) -> int:
                 required=True,
                 help="Run directory (new unless resuming)",
             )
-        if command is clarification:
-            choices = study_targets("clarification")
-        elif command is disclosure:
-            choices = study_targets("disclosure")
-        else:
-            choices = TARGETS
+        choices = (
+            study_targets(diagnostics[command]) if command in diagnostics else TARGETS
+        )
         command.add_argument("--target", choices=choices, required=command is not plan)
         command.add_argument(
             "--model-dir",
@@ -341,6 +361,15 @@ def main(argv=None) -> int:
                 replay_session(args.command.removeprefix("replay-"), args.directory)
             )
         if args.command == "list":
+            if args.all or args.json:
+                from .catalog import build_catalog, render_catalog
+
+                catalog = build_catalog(commands.choices, STUDY_COMMANDS)
+                if args.json:
+                    print(_json(catalog), end="")
+                else:
+                    print(render_catalog(catalog, STUDY_COMMANDS))
+                return 0
             for key in KEYS:
                 design = get_design(key)
                 print(f"{key:16} {design.title} ({len(design.cases)} decisions)")
