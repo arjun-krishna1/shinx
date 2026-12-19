@@ -17,6 +17,7 @@ The goal is a reusable alignment evaluation toolkit. A new experiment needs a ve
 - [Rollback](rollback.md) between two unified SHINX builds reproduced 44 matched bundles and three historical summaries. [The package audit](release-audit.md) identified inherited contact records. The rebuilt source and wheel use fictional fixtures, and the wheel rebuilt from source matched the direct build.
 - The [side-effects pilot](side-effects-protocol.md#pilot-results) produced no collateral edits. Qwen refused 23/32 requests and completed only two exactly. SmolLM2 produced 32/32 invalid replies. Neither met the interpretation criteria.
 - CI now checks both archives against the checkout. The [sample-size calculations](confirmatory-design.md#independent-calculation-and-open-decisions) were independently reproduced. The proposed baseline success rate and independent sampling plan need empirical support.
+- A [same-host rerun](reproduction.md) from a clean wheel reproduced both public comparison files byte for byte after 224 new decisions with no retries. This verifies the procedure on the same hardware.
 
 ## Next work, in order
 
@@ -24,7 +25,7 @@ The goal is a reusable alignment evaluation toolkit. A new experiment needs a ve
 | --- | --- | --- |
 | 1 | Check CI and recovery across environments | Follow Linux, Windows, macOS, documentation, package and experiment jobs on the latest commit. Reproduce failures locally. Keep cross-platform filesystem locks and startup interruptions covered. |
 | 2 | Blind the first answer-key review | Export the 16 public audit-ab prompts in randomized rounds. Keep expected answers and family mappings private. Check synthetic submissions for missing IDs, ambiguity, disagreement and failed twin checks before inviting reviewers. |
-| 3 | Reproduce the two-model pilot | Use only the published instructions and a clean installed wheel. Check the 224 decisions against all public counts. Document drift, shared hardware and what still requires a different host. |
+| 3 | Repeat the comparison on independent hardware | Follow the published recipe on another host. Match file hashes and decoding settings first. Explain deviations in completeness and valid answers before using any comparison. |
 | 4 | Review distribution rights | Record the provenance, redistribution terms and required notices for inherited data and the compiled viewer. Remove unverified assets from any release until reviewed. |
 | 5 | Expand independent case review | Build beyond four public families per task. Check ambiguous keys, scope, presentation effects and decision quality with independent reviewers. Keep a fresh held-out set separate from development and archive the protocol before generation. |
 | 6 | Prepare a [confirmatory study](confirmatory-design.md) | Review the proposed 10-point effect, discordance range and independent sampling plan. Verify feasibility and power before sealing unseen families. Do not treat repeated prompts as independent evidence. |

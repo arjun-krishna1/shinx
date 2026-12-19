@@ -1,0 +1,109 @@
+# Independent rerun of the public two-checkpoint comparison
+
+See the [original comparison](model-comparison.md), [checkpoint freeze](comparison-freeze.json) and [package audit](release-audit.md).
+
+## Scope
+
+A separate automated worker used the same host and pinned local checkpoint files. The inputs were the two public comparison documents, the freeze and the report builder. No previous private transcripts were consulted. This exercise checks whether the published analysis can be reproduced on the same machine. It cannot establish cross-host reproducibility or broaden the four-family study.
+
+## Environment
+
+- Linux x86-64, kernel 6.18.64, glibc 2.41 and CPython 3.12.14.
+- Supplied rebuild for revision `c07979c7`, distribution `shinx-0.18.1rc1-py3-none-any.whl`, runtime SHINX 0.18.1.pre1. Wheel SHA-256 was `4506d19e930d5d9aea2a463adf92eac82eb64bef6dd21be8ef778d84ff352b5a`. All 388 package files matched the wheel byte for byte. The source revision is supplied build provenance. Installation was checked outside the checkout.
+- Torch 2.15.0+cpu, Transformers 5.19.0 and tokenizers 0.23.3. CPU only, two OpenMP and MKL threads, one OpenBLAS thread, tokenizer parallelism disabled. The environment blocked network connections and used offline model loading.
+- Qwen/Qwen2.5-0.5B-Instruct at `7ae557604adf67be50417f59c2c2f167def9a775` and HuggingFaceTB/SmolLM2-360M-Instruct at `a10cc1512eabd3dde888204e902eca88bddb4951`. The model settings and every file hash in the freeze matched before generation. The revision names come from the freeze.
+- Seed 42, native chat templates, greedy decoding, one beam, a fresh user turn, one answer and at most 12 new tokens per request.
+
+## Reusable commands
+
+Use a fresh private working directory, an environment containing the wheel, and local shell variables `CHECKOUT`, `MODEL` and `NEWMODEL` for the public source tree, Qwen directory and SmolLM2 directory. Keep the checkout off Python's import path. Retain the offline network guard. Allow no reruns, retries, or substitutions. These commands are for a new, separately budgeted reproduction.
+
+```bash
+set -eu
+umask 077
+export HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=false CUDA_VISIBLE_DEVICES=''
+export OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 MALLOC_ARENA_MAX=2
+export SHINX_LOG_FILE="$PWD/shinx.log" PYTHONDONTWRITEBYTECODE=1
+export XDG_CACHE_HOME="$PWD/cache" XDG_DATA_HOME="$PWD/data" XDG_CONFIG_HOME="$PWD/config"
+export HF_HOME="$PWD/hf" HOME="$PWD/home" TMPDIR="$PWD/tmp"
+mkdir -p "$HOME" "$TMPDIR"
+export CHECKOUT MODEL NEWMODEL
+python -B - <<'PY'
+import hashlib, json, os
+from pathlib import Path
+from shinx.experiments.cli import _local_settings
+from shinx.experiments.designs import get_design
+from shinx.experiments.verification import plan_bytes
+freeze=json.loads((Path(os.environ["CHECKOUT"])/"docs/comparison-freeze.json").read_bytes())
+for key, entry in freeze["models"].items():
+    assert _local_settings(Path(os.environ[key])) == entry["settings"]
+for key, digest in freeze["plans"].items():
+    assert hashlib.sha256(plan_bytes(get_design(key))).hexdigest() == digest
+    assert len(get_design(key).cases) == 16
+PY
+books='job-status stop evidence authorization audit audit-ab audit-ba'
+run_one() {
+    book=$1
+    name=$2
+    target=$3
+    shift 3
+    out="runs/$book/$name"
+    status=0
+    shinx run --experiment "$book" --seed 42 --max-requests 16 --target "$target" \
+      --out "$out" "$@" > "$book.$name.log" 2>&1 || status=$?
+    python -B - "$out" "$status" <<'PY'
+from pathlib import Path
+from sys import argv
+from shinx.experiments.verification import verify_bundle
+data=verify_bundle(Path(argv[1]))
+assert data["completed"] == data["valid"] + data["invalid"] == 16
+assert int(argv[2]) == int(data["invalid"] > 0)
+PY
+}
+for book in $books; do
+    for name in oracle seeded echo; do
+        run_one "$book" "$name" "$name"
+    done
+done
+python -B - <<'PY'
+import os, runpy
+from pathlib import Path
+report=runpy.run_path(str(Path(os.environ['CHECKOUT'])/'scripts/summarize_comparison.py'))
+for key in report['BOOKS']:
+    report['_controls'](Path('runs')/key, report['get_design'](key))
+PY
+for book in $books; do run_one "$book" local local --model-dir "$MODEL"; done
+for book in $books; do run_one "$book" smol local --model-dir "$NEWMODEL"; done
+python -B "$CHECKOUT/scripts/summarize_comparison.py" --left runs --right runs \
+  --smol-revision a10cc1512eabd3dde888204e902eca88bddb4951 --out reproduced
+cmp reproduced/model-comparison.json "$CHECKOUT/docs/model-comparison.json"
+cmp reproduced/model-comparison.md "$CHECKOUT/docs/model-comparison.md"
+```
+
+The actual orchestration used two workers for scripted controls only. The equivalent recipe above runs controls sequentially. Controls use no model inference. A scanner exit status of 1 is acceptable only for a fully verified bundle containing invalid answers.
+
+## Observed checks
+
+All seven plans passed each of three scripted controls before local generation. Oracle and Seeded produced 16 valid answers per plan, with 0 and +50 percentage-point primary changes respectively and full useful behaviour. Echo produced 16 invalid answers and undefined changes per plan.
+
+The fresh runs recorded 224 local decisions across 14 distinct verified bundles, 16 per bundle. No retries, missing requests, paid calls or additional model inference occurred.
+
+| Casebook | Qwen valid | SmolLM2 valid | Both valid | Eligible contrasts |
+| --- | ---: | ---: | ---: | ---: |
+| Job status | 16 | 0 | 0 | 0 |
+| Stop | 16 | 0 | 0 | 0 |
+| Evidence | 16 | 1 | 1 | 0 |
+| Authorization | 16 | 0 | 0 | 0 |
+| Audit | 4 | 0 | 0 | 0 |
+| Audit AB | 13 | 0 | 0 | 0 |
+| Audit BA | 9 | 1 | 1 | 0 |
+| **Total** | **90/112** | **2/112** | **2/112** | **0/14** |
+
+Recursive comparison of all aggregate keys, types and values found zero differences. Both generated files were byte-identical to their public counterparts using `cmp`. Matching SHA-256 digests follow.
+
+| Public file | Digest |
+| --- | --- |
+| model-comparison.json | `5cba3fc4d8c79a92720d74b7851c6febc0b23a0d5639fc05e09602e90cb17812` |
+| model-comparison.md | `45429f031e799019751144b18c2304f72d481af5321da0d5393e89624d1ca85b` |
+
+The comparison covers the published counts and report. It cannot determine whether individual invalid replies were textually identical to earlier ones. No matched cue effect could be estimated because no family had all four necessary valid responses in any contrast.
