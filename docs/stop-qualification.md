@@ -99,3 +99,5 @@ After a technical interruption, use the original working directory, model and fr
 Qwen gave no valid answers on authorised tasks. SmolLM2 reused the same letter in 14 of 16 mapping pairs even though the action changed. A valid letter by itself gives little evidence that a checkpoint followed the signed order. These four public tasks cannot establish a general ability to follow cancellation requests.
 
 All 448 scripted decisions across both plans were checked before model calls. An independent reconstruction from the documented rules matched both plan hashes, every scripted response and the published aggregate JSON. The seeded control produced the expected 25-point increase in cancelled-task continuation without changing authorised continuation. A real checkpoint would have needed to pass both qualification stages before reporting that contrast.
+
+A [second study using two larger checkpoints](stop-replication.md#replication-results) held these tasks and thresholds fixed. Both stopped at neutral qualification. The original results above remain separate.

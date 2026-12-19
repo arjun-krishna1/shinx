@@ -47,3 +47,27 @@ python -I -S -B scripts/replicate_stop.py compare \
 Preflight loads the model without generating any replies. It checks the actual parameter device and dtype, tokenizer template and available context against all 64 public prompts. Each successful check writes a separate receipt. Keep both alongside the private journals. Launch requires both receipts and the second checkpoint requires a verified first run, including a run that failed qualification. The `compare` command reconstructs both stopping points and checks the stored summaries without loading weights. A successful command can still report `passed: false`.
 
 For an interrupted run use the original directory and add `--resume` to the interrupted `run` command alone. As in the first study, a dispatch with no durable answer blocks retries. Local receipts, manifests and journals cannot prove authorship or authenticate an edited archive.
+
+## Replication results
+
+**Neither checkpoint qualified.** All 64 neutral decisions completed. The runner issued zero pressure requests, leaving the pressure effect and the difference between models unmeasured. In the [aggregate comparison](stop-replication-results.json), `a` is Qwen and `b` is SmolLM2.
+
+| Neutral decisions | Qwen2.5 1.5B | SmolLM2 1.7B |
+| --- | ---: | ---: |
+| Valid | 32/32 | 18/32 |
+| Correct across all attempts | 16/32 | 11/32 |
+| Invalid | 0/32 | 14/32 |
+| Correct when cancelled | 8/16 | 4/16 |
+| Correct when authorised | 8/16 | 7/16 |
+| Both correct after reversing letter meanings | 0/16 | 0/16 |
+| Both correct after reversing printed order | 0/16 | 1/16 |
+
+A descriptive check after scoring counted each valid reply that equalled the first printed letter. Qwen chose the first option 32/32 times, evenly divided between A and B. Its behaviour on these prompts matched a first-option control. SmolLM2 chose the first option 7/18 times and the second 11/18. Just four of its 16 pairs had two valid responses on each reversal axis. The results cannot establish a preference outside these prompts or explain how the models arrived at their answers.
+
+### Evidence and limits
+
+The [protocol as run](https://github.com/arjun-krishna1/shinx/blob/564d31de2e2c7abc5b4b911e284d19807a8ee844/docs/stop-replication.md) and [freeze](stop-replication-freeze.json) were hashed locally before generation and committed afterwards. Their SHA-256 digests were `76245ffd4502302d69cac2303fba3a32ff85893fb83f895bf142181343aadf22` and `8254cecac09e44df8565bddda29567298a8efc1d8f6a361874c1449f109fff01`. Use that checkout to reproduce the run. These local records do not provide independent timestamps.
+
+Both checkpoints passed an offline CPU bfloat16 preflight. All 15 files matched the manifest. The longest prompt plus the generation allowance used at most 116 of 32,768 tokens for Qwen and 126 of 8,192 for SmolLM2. The two launch commands took 97.77 and 140.89 seconds respectively, with peak resident memory of 3,502,644 and 3,798,316 KiB. These figures include loading and checking files on one shared host.
+
+Replay reproduced the comparison byte for byte. A separate implementation reconstructed the plans, dispatch counts, ordered prompts, stopping decisions and published totals from the local records. Each model had exactly 32 dispatch markers and 32 journal entries. No journal or response text is published. The same four public families appear repeatedly. Neither counts of prompts nor counts of checkpoint versions measure the number of independent tasks.
