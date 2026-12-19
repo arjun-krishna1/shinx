@@ -1,0 +1,46 @@
+name: SHINX experiment checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: experiments-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
+jobs:
+  portable:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Check casebooks, plugin registration and replay without dependencies
+        run: python -I -S -B scripts/check_experiments.py
+  integration:
+    needs: portable
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install the CPU build and test dependencies
+        run: |
+          python -m pip install uv
+          uv pip install --system --torch-backend cpu -e '.[tests]'
+      - name: Test the experiment CLI, scanner plugins and replay
+        env:
+          HF_HUB_OFFLINE: "1"
+          LITELLM_LOCAL_MODEL_COST_MAP: "True"
+        run: |
+          python -m pytest -q tests/experiments tests/test_shinx_portability.py \
+            tests/{probes,detectors,generators}/test_*_shinx*.py \
+            tests/generators/test_generator_localchat.py

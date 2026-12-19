@@ -14,6 +14,10 @@ on:
         type: boolean
 
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-test_macos
+  cancel-in-progress: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
+
 permissions:
   actions: none
   checks: none
@@ -39,7 +43,7 @@ jobs:
       matrix:
         python-version: ["3.11","3.12","3.13","3.14"]
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
         with:
           path: shinx
 
