@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { createRequire } from "node:module";
 import type { Plugin } from "vite";
 
 // These pinned inputs lack a top-level licence file. Keep the gaps visible.
 // A new missing file requires review instead of silently losing attribution.
-const unresolved = new Set(["@kui/foundations-react-external@0.504.1", "size-sensor@1.0.3"]);
+const unresolved = new Set(["@kui/foundations-react-external@0.504.1"]);
 
 function text(file: string) {
   return fs.readFileSync(file, "utf8").replaceAll("\r\n", "\n").trimEnd();
@@ -82,10 +83,30 @@ function notices(directories: Set<string>, root: string) {
 /** Keep font requests out of the report and carry notices with every copy. */
 export function standalone(root: string): Plugin {
   const directories = new Set<string>();
+  const adapter = path.join(root, "src/chartResize.ts");
+  let renderedAdapter = false;
   return {
     name: "shinx-standalone",
     apply: "build",
+    // Only the pinned wrapper uses the bind/clear contract implemented here.
+    resolveId: {
+      order: "pre",
+      handler(source, importer) {
+        if (source !== "size-sensor") return;
+        const wrapper = path.join(root, "node_modules/echarts-for-react");
+        if (!importer || path.normalize(importer) !== path.join(wrapper, "esm/core.js"))
+          throw new Error("Unexpected size-sensor importer");
+        const sensor = createRequire(importer).resolve("size-sensor/package.json");
+        if (
+          JSON.parse(text(path.join(wrapper, "package.json"))).version !== "3.0.6" ||
+          JSON.parse(text(sensor)).version !== "1.0.3"
+        )
+          throw new Error("Review the chart observer for the new dependency versions");
+        return adapter;
+      },
+    },
     buildStart() {
+      renderedAdapter = false;
       directories.clear();
       // CSS inputs may have no surviving JavaScript modules.
       for (const name of ["tailwindcss", "@kui/react"]) {
@@ -94,7 +115,11 @@ export function standalone(root: string): Plugin {
     },
     renderChunk(_code, chunk) {
       for (const [id, info] of Object.entries(chunk.modules)) {
-        if (!info.renderedLength || id.startsWith("\0")) continue;
+        if (!info.renderedLength) continue;
+        if (/[/\\]node_modules[/\\]size-sensor[/\\]/.test(id))
+          throw new Error("Unexpected size-sensor code in the standalone viewer");
+        if (path.normalize(id) === adapter) renderedAdapter = true;
+        if (id.startsWith("\0")) continue;
         // Match the innermost package so multiple versions retain their own notices.
         const dir = id.match(/^(.+\/node_modules\/(?:@[^/]+\/)?[^/]+)\//)?.[1];
         if (dir) directories.add(path.normalize(dir));
@@ -103,6 +128,7 @@ export function standalone(root: string): Plugin {
     generateBundle: {
       order: "post",
       handler(_options, bundle) {
+        if (!renderedAdapter) throw new Error("Missing chart observer in the viewer");
         const html = bundle["index.html"];
         if (
           html?.type !== "asset" ||
