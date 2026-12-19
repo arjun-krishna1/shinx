@@ -1,7 +1,6 @@
 """Exercise control parity on synthetic scanner evidence and independent mutations."""
 
 import json
-import os
 import subprocess
 import sys
 from copy import deepcopy
@@ -11,7 +10,7 @@ from uuid import uuid4
 
 import pytest
 from test_mapping import _bundle
-from test_scan_recovery import _SCANNER_HOOK, _rows
+from test_scan_recovery import _install_scanner_hook, _rows
 
 from scripts import compare_controls
 from shinx.experiments import cli
@@ -163,13 +162,11 @@ def test_recovered_control(tmp_path, monkeypatch, key):
     ]
     journal = root / "journal.jsonl"
     calls = root / "calls.jsonl"
-    (tmp_path / "sitecustomize.py").write_text(_SCANNER_HOOK, encoding="utf-8")
     direct = compare_controls.direct_controls.run(key, "seeded", 42)
     prompts = [r["prompt"] for r in direct["decisions"]]
     assert len(set(prompts)) == len(prompts) == 16, "one unique prompt per decision"
     with monkeypatch.context() as env:
-        env.setenv("PYTHONPATH", str(tmp_path), prepend=os.pathsep)
-        env.setenv("TEST_STOP_AFTER", "9")
+        _install_scanner_hook(env, tmp_path, 9)
         with pytest.raises(SystemExit, match="2"):
             cli.main(args)
         prefix = journal.read_bytes()

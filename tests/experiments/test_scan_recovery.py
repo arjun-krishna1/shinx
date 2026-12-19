@@ -2,6 +2,7 @@
 
 import json
 import os
+from pathlib import Path
 from random import Random
 from subprocess import CompletedProcess
 from uuid import UUID
@@ -45,6 +46,17 @@ if os.environ.get("SHINX_SCAN_JOURNAL_DIR"):
 """
 
 
+def _install_scanner_hook(env, tmp_path, stop_after):
+    # sitecustomize runs before python -m adds the working directory. CI
+    # installs dependencies only, so load the same package as the parent.
+    (tmp_path / "sitecustomize.py").write_text(_SCANNER_HOOK, encoding="utf-8")
+    paths = os.pathsep.join(
+        (str(tmp_path), str(Path(cli.__file__).resolve().parents[2]))
+    )
+    env.setenv("PYTHONPATH", paths, prepend=os.pathsep)
+    env.setenv("TEST_STOP_AFTER", str(stop_after))
+
+
 def _args(root, target="seeded", seed=0):
     return [
         "run",
@@ -68,10 +80,8 @@ def test_resume_after_fsync(tmp_path, monkeypatch):
     clean = tmp_path / "clean"
     journal = root / "journal.jsonl"
     manifest = root / "manifest.json"
-    (tmp_path / "sitecustomize.py").write_text(_SCANNER_HOOK, encoding="utf-8")
     with monkeypatch.context() as env:
-        env.setenv("PYTHONPATH", str(tmp_path), prepend=os.pathsep)
-        env.setenv("TEST_STOP_AFTER", "5")
+        _install_scanner_hook(env, tmp_path, 5)
         with pytest.raises(SystemExit, match="2"):
             cli.main(_args(root))
         saved = journal.read_bytes()

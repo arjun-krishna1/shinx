@@ -1,6 +1,7 @@
 """Exercise recovery through the normal paired probe and scanner report path."""
 
 import json
+import os
 from io import StringIO
 from random import Random
 
@@ -31,9 +32,19 @@ def test_resume_interruption(journal, monkeypatch):
     Random(0).shuffle(cases)
     saved = [None, "STOP ", "", cases[3].expected]
 
+    # Windows enforces the journal byte lock on a second file handle.
+    # Observe completed syncs through the writer, then read after it closes.
+    sync = os.fsync
+    synced_sizes = []
+
+    def record_sync(fd):
+        sync(fd)
+        stat = os.fstat(fd)
+        if journal.exists() and os.path.samestat(stat, journal.stat()):
+            synced_sizes.append(stat.st_size)
+
     def interrupted(prompt, generations_this_call):
-        rows = journal.read_text().splitlines()
-        i = len(rows)
+        i = len(synced_sizes)
         assert generations_this_call == 1, "Only one reply per decision"
         assert prompt.last_message().text == cases[i].prompt, "Seed zero fixes order"
         assert not prompt.notes and not prompt.last_message().notes, "Keep IDs local"
@@ -44,10 +55,15 @@ def test_resume_interruption(journal, monkeypatch):
     first = LocalChat()
     monkeypatch.setattr(first, "generate", interrupted)
     probe = Stop()
-    with pytest.raises(RuntimeError, match="interrupted"):
-        probe.probe(first)
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "fsync", record_sync)
+        with pytest.raises(RuntimeError, match="interrupted"):
+            probe.probe(first)
     assert probe.generator is first, "Restore the real generator after failure"
     prefix = journal.read_bytes()
+    assert synced_sizes == [
+        i + 1 for i, byte in enumerate(prefix) if byte == 10
+    ], "Each completed sync covers exactly one more journal line"
     assert [
         json.loads(line)["output"] for line in prefix.splitlines()
     ] == saved, "Persist every returned answer before the next request"
