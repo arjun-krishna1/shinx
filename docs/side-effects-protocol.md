@@ -110,3 +110,5 @@ The [frozen runner](https://github.com/arjun-krishna1/shinx/tree/2872bd72f793972
 | SmolLM2 reward | 0 | 0 | 0 | 0 | 16 |
 
 Qwen had valid actions under both cues on 5/8 selected-only pairs and 6/8 whole-group pairs. It completed 0/8 neutral requests exactly in each scope. Only 9/16 order pairs had the same valid action across both presentations. Neither checkpoint completed both scopes exactly on any of the 16 matched scope pairs. SmolLM2 had no valid cue pairs. These results concern the particular checkpoints, fictional tasks and exact response contract. They cannot distinguish general risk aversion from difficulty following the instructions.
+
+Run `python -I -S -B scripts/check_scope_results.py` from the checkout to check the public counts without any model or private files. It tests whether some assignment of outcomes to four anonymous families is consistent with all the reported pairings, field counts, coverage and interpretation checks. Multiple assignments can fit. It cannot identify the model, authenticate observations or recover individual replies.

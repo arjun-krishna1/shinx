@@ -142,6 +142,8 @@ The comparison reports valid, invalid and missing answers separately. Gains and 
 
 Use the [metering walkthrough](docs/metering-design.md) to quote a calibration plan, reserve its maximum cost in SQLite and replay the receipts. The `fake-v1` target simulates charges with integer units. Use `shinx meter inspect --ledger team.sqlite` to check available capacity and unsettled attempts. These limits apply only to this offline trial. Other scanner generators can still incur real charges.
 
+Before treating a casebook as validated, check its answer key independently. The [review packet guide](docs/review-packets.md) gives two readers separate randomized copies of the 16 public audit-ab prompts. The tool compares their counts, verdicts and labels against the visible logs. Only synthetic submissions have been tested.
+
 ## Replay without additional model calls
 
 Use the same installation for replay. The experiment scorer reads the saved observations locally. Use one scanner JSONL file and the same experiment key and software revision used for the run.
@@ -157,6 +159,8 @@ shinx report runs/seeded/raw/shinx.report.jsonl --format html > replay.html
 - `summary.json` records both contrasts, switches, denominators and individual results. `report.html` displays the approved prompts and classified responses. It omits raw invalid text.
 - The reader ignores intermediate records, verifies the prompt and opaque decision ID, and independently checks the detector score on each completed attempt. Conflicts or duplicate completions fail validation. Do not merge multiple runs into one input.
 
+
+To compare scripted runs with a second execution path, follow the [offline control comparison](docs/direct-controls.md). The direct runner independently computes scores and paired changes. Both paths use the same casebooks, so review answer keys separately.
 
 ## Use the scanner
 

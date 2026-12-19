@@ -22,3 +22,16 @@ def test_shinx_without_site_packages(tmp_path):
         "authorization",
         "audit",
     } <= listed, "List every pilot using only the standard library"
+
+
+def test_scripted_crash_recovery(tmp_path):
+    """Exercise actual file locking and process death without the scanner."""
+    script = Path(__file__).resolve().parents[1] / "scripts/check_recovery.py"
+    result = subprocess.run(
+        [sys.executable, "-I", "-S", "-B", str(script)],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert result.returncode == 0, result.stderr

@@ -14,7 +14,11 @@ concurrency:
 
 jobs:
   portable:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
@@ -22,9 +26,12 @@ jobs:
         with:
           python-version: "3.12"
       - name: Check casebooks, plugin registration and replay without dependencies
+        shell: bash
         run: |
           python -I -S -B scripts/check_experiments.py
           python -I -S -B scripts/check_pilot_exports.py
+          python -I -S -B scripts/check_scope_results.py
+          python -I -S -B scripts/check_recovery.py
   integration:
     needs: portable
     runs-on: ubuntu-latest

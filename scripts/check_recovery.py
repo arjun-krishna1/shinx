@@ -1,0 +1,105 @@
+"""Exercise SHINX recovery after a writer exits without running cleanup code.
+
+Run from a checkout using python -I -S -B scripts/check_recovery.py.
+"""
+
+import os
+import subprocess
+import sys
+from argparse import Namespace
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from uuid import uuid4
+
+SCRIPT = Path(__file__).resolve()
+sys.path.insert(0, str(SCRIPT.parents[1] / "shinx"))
+
+from experiments import sessions, side_effects
+from experiments.journal import Journal
+
+INTERRUPTED = 73
+PREFIX = 11
+
+
+def _session(root, resume=False):
+    args = Namespace(out=root, seed=42, resume=resume, target="seeded")
+    manifest = {
+        "study": "side-effects",
+        "shinx_version": "recovery-check",
+        "run_id": str(uuid4()),
+        "target": args.target,
+        "synthetic": True,
+        "seed": args.seed,
+        "max_requests": side_effects.PLAN_SIZE,
+    }
+    return sessions.run_session("side-effects", args, manifest)
+
+
+def _child(mode, directory):
+    return subprocess.run(
+        [sys.executable, "-I", "-S", "-B", str(SCRIPT), mode, str(directory)],
+        timeout=30,
+    ).returncode
+
+
+def _contend(directory):
+    try:
+        with Journal(directory, resume=True):
+            raise AssertionError("A second process acquired the live journal")
+    except ValueError as exc:
+        if "Cannot lock journal" not in str(exc):
+            raise
+
+
+def _interrupt(directory):
+    scripted = side_effects.scripted
+    policy = scripted("seeded")
+    answered = 0
+
+    def decide(prompt):
+        nonlocal answered
+        if answered == PREFIX:
+            if _child("contend", directory) != 0:
+                raise AssertionError("Competing writer was not rejected by the lock")
+            # Simulate a crash with the file handle and OS lock still live.
+            os._exit(INTERRUPTED)
+        answered += 1
+        return policy(prompt)
+
+    side_effects.scripted = lambda name: decide if name == "seeded" else scripted(name)
+    _session(directory)
+    raise AssertionError("No interruption occurred")
+
+
+def check():
+    """Require an unchanged prefix and byte-identical private and public results."""
+    with TemporaryDirectory() as tmp:
+        subject = Path(tmp) / "partial"
+        baseline = Path(tmp) / "baseline"
+        if _child("interrupt", subject) != INTERRUPTED:
+            raise AssertionError("The writer did not reach the crash boundary")
+        prefix = (subject / "journal.jsonl").read_bytes()
+        if len(prefix.splitlines()) != PREFIX or (subject / "aggregate.json").exists():
+            raise AssertionError("Unexpected state at interruption")
+        expected = _session(baseline)
+        if _session(subject, resume=True) != expected:
+            raise AssertionError("Changed summary after recovery")
+        if sessions.replay_session("side-effects", subject) != expected:
+            raise AssertionError("Offline replay differs after recovery")
+        if not (subject / "journal.jsonl").read_bytes().startswith(prefix):
+            raise AssertionError("Recovery changed the original journal prefix")
+        for name in ("journal.jsonl", "transcript.json", "aggregate.json"):
+            if (subject / name).read_bytes() != (baseline / name).read_bytes():
+                raise AssertionError(f"Recovery changed {name}")
+    print(f"Exclusive writer and recovery after {PREFIX} scripted decisions passed.")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 1:
+        check()
+    elif len(sys.argv) == 3 and sys.argv[1] == "contend":
+        _contend(Path(sys.argv[2]))
+    elif len(sys.argv) == 3 and sys.argv[1] == "interrupt":
+        _interrupt(Path(sys.argv[2]))
+    else:
+        sys.exit("Usage: python -I -S -B scripts/check_recovery.py")

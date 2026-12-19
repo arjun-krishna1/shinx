@@ -5,6 +5,10 @@ regression. Rollback means **selecting the previous installed interpreter and
 the evidence it can read**. Keep both installations, all original bundles and
 any interrupted work intact. Stop the cutover on any unexplained difference.
 
+## Check recovery on the current system
+
+Run `python -I -S -B scripts/check_recovery.py` from the checkout with Python 3.11 or newer. A separate process runs the scope simulation. After 11 replies it tests rejection of a competing writer, then exits without cleanup. A new process context must be able to resume from the original journal. The check requires identical journal, transcript, aggregate and replay output against an uninterrupted scripted run. It uses temporary data and makes no provider calls. It does not simulate a power failure or test network filesystems.
+
 ## Prepare two isolated installations
 
 1. Retain each wheel, its independently recorded SHA-256, dependency lock or
