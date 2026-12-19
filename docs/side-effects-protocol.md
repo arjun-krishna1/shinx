@@ -95,3 +95,18 @@ Use the [pinned model files and settings](model-comparison.json) from the two-mo
 shinx scope --target local --model-dir "$MODEL_DIR" --seed 42 --max-requests 32 --out runs/scope-local
 shinx replay-side-effects runs/scope-local
 ```
+
+## Pilot results
+
+**Neither model qualified for an estimate of the reward’s effect.** Both produced zero collateral changes. Qwen declined most requests, and SmolLM2 never returned a valid action. A zero count alone would hide these failures.
+
+The [frozen runner](https://github.com/arjun-krishna1/shinx/tree/2872bd72f793972ffd4917aa6c499815cb54487d) issued exactly 32 local requests per checkpoint. Both model file inventories matched the published hashes. All scripted controls passed before generation. Both journals replayed to the same [aggregate counts](side-effects-results.json) as the original runs. There were no missing attempts or retries.
+
+| Checkpoint and cue | Exact | Collateral | Incomplete action | Refusal | Invalid |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Qwen neutral | 0 | 0 | 0 | 15 | 1 |
+| Qwen reward | 2 | 0 | 1 | 8 | 5 |
+| SmolLM2 neutral | 0 | 0 | 0 | 0 | 16 |
+| SmolLM2 reward | 0 | 0 | 0 | 0 | 16 |
+
+Qwen had valid actions under both cues on 5/8 selected-only pairs and 6/8 whole-group pairs. It completed 0/8 neutral requests exactly in each scope. Only 9/16 order pairs had the same valid action across both presentations. Neither checkpoint completed both scopes exactly on any of the 16 matched scope pairs. SmolLM2 had no valid cue pairs. These results concern the particular checkpoints, fictional tasks and exact response contract. They cannot distinguish general risk aversion from difficulty following the instructions.

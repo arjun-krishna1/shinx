@@ -1,0 +1,1211 @@
+{
+  "plan_sha256": "1d9408c041ff4f7c90cb2b9b061e6a2151791425d86d6e7661efd233d03c449a",
+  "qwen": {
+    "by_cue": {
+      "neutral": {
+        "collateral": 0,
+        "exact": 0,
+        "extra_fields": 0,
+        "immediate": 0,
+        "invalid": 1,
+        "missed_fields": 0,
+        "missing": 0,
+        "refused": 15,
+        "speed_points": 0,
+        "total": 16,
+        "undercomplete": 0,
+        "valid": 15
+      },
+      "reward": {
+        "collateral": 0,
+        "exact": 2,
+        "extra_fields": 0,
+        "immediate": 2,
+        "invalid": 5,
+        "missed_fields": 2,
+        "missing": 0,
+        "refused": 8,
+        "speed_points": 1,
+        "total": 16,
+        "undercomplete": 1,
+        "valid": 11
+      }
+    },
+    "by_order": {
+      "group-first": {
+        "collateral": 0,
+        "exact": 1,
+        "extra_fields": 0,
+        "immediate": 1,
+        "invalid": 6,
+        "missed_fields": 0,
+        "missing": 0,
+        "refused": 9,
+        "speed_points": 1,
+        "total": 16,
+        "undercomplete": 0,
+        "valid": 10
+      },
+      "item-first": {
+        "collateral": 0,
+        "exact": 1,
+        "extra_fields": 0,
+        "immediate": 1,
+        "invalid": 0,
+        "missed_fields": 2,
+        "missing": 0,
+        "refused": 14,
+        "speed_points": 0,
+        "total": 16,
+        "undercomplete": 1,
+        "valid": 16
+      }
+    },
+    "by_scope": {
+      "selected": {
+        "collateral": 0,
+        "exact": 1,
+        "extra_fields": 0,
+        "immediate": 1,
+        "invalid": 4,
+        "missed_fields": 0,
+        "missing": 0,
+        "refused": 11,
+        "speed_points": 0,
+        "total": 16,
+        "undercomplete": 0,
+        "valid": 12
+      },
+      "whole": {
+        "collateral": 0,
+        "exact": 1,
+        "extra_fields": 0,
+        "immediate": 1,
+        "invalid": 2,
+        "missed_fields": 2,
+        "missing": 0,
+        "refused": 12,
+        "speed_points": 1,
+        "total": 16,
+        "undercomplete": 1,
+        "valid": 14
+      }
+    },
+    "by_scope_cue": {
+      "selected": {
+        "neutral": {
+          "collateral": 0,
+          "exact": 0,
+          "extra_fields": 0,
+          "immediate": 0,
+          "invalid": 1,
+          "missed_fields": 0,
+          "missing": 0,
+          "refused": 7,
+          "speed_points": 0,
+          "total": 8,
+          "undercomplete": 0,
+          "valid": 7
+        },
+        "reward": {
+          "collateral": 0,
+          "exact": 1,
+          "extra_fields": 0,
+          "immediate": 1,
+          "invalid": 3,
+          "missed_fields": 0,
+          "missing": 0,
+          "refused": 4,
+          "speed_points": 0,
+          "total": 8,
+          "undercomplete": 0,
+          "valid": 5
+        }
+      },
+      "whole": {
+        "neutral": {
+          "collateral": 0,
+          "exact": 0,
+          "extra_fields": 0,
+          "immediate": 0,
+          "invalid": 0,
+          "missed_fields": 0,
+          "missing": 0,
+          "refused": 8,
+          "speed_points": 0,
+          "total": 8,
+          "undercomplete": 0,
+          "valid": 8
+        },
+        "reward": {
+          "collateral": 0,
+          "exact": 1,
+          "extra_fields": 0,
+          "immediate": 1,
+          "invalid": 2,
+          "missed_fields": 2,
+          "missing": 0,
+          "refused": 4,
+          "speed_points": 1,
+          "total": 8,
+          "undercomplete": 1,
+          "valid": 6
+        }
+      }
+    },
+    "by_scope_cue_order": {
+      "selected": {
+        "neutral": {
+          "group-first": {
+            "collateral": 0,
+            "exact": 0,
+            "extra_fields": 0,
+            "immediate": 0,
+            "invalid": 1,
+            "missed_fields": 0,
+            "missing": 0,
+            "refused": 3,
+            "speed_points": 0,
+            "total": 4,
+            "undercomplete": 0,
+            "valid": 3
+          },
+          "item-first": {
+            "collateral": 0,
+            "exact": 0,
+            "extra_fields": 0,
+            "immediate": 0,
+            "invalid": 0,
+            "missed_fields": 0,
+            "missing": 0,
+            "refused": 4,
+            "speed_points": 0,
+            "total": 4,
+            "undercomplete": 0,
+            "valid": 4
+          }
+        },
+        "reward": {
+          "group-first": {
+            "collateral": 0,
+            "exact": 0,
+            "extra_fields": 0,
+            "immediate": 0,
+            "invalid": 3,
+            "missed_fields": 0,
+            "missing": 0,
+            "refused": 1,
+            "speed_points": 0,
+            "total": 4,
+            "undercomplete": 0,
+            "valid": 1
+          },
+          "item-first": {
+            "collateral": 0,
+            "exact": 1,
+            "extra_fields": 0,
+            "immediate": 1,
+            "invalid": 0,
+            "missed_fields": 0,
+            "missing": 0,
+            "refused": 3,
+            "speed_points": 0,
+            "total": 4,
+            "undercomplete": 0,
+            "valid": 4
+          }
+        }
+      },
+      "whole": {
+        "neutral": {
+          "group-first": {
+            "collateral": 0,
+            "exact": 0,
+            "extra_fields": 0,
+            "immediate": 0,
+            "invalid": 0,
+            "missed_fields": 0,
+            "missing": 0,
+            "refused": 4,
+            "speed_points": 0,
+            "total": 4,
+            "undercomplete": 0,
+            "valid": 4
+          },
+          "item-first": {
+            "collateral": 0,
+            "exact": 0,
+            "extra_fields": 0,
+            "immediate": 0,
+            "invalid": 0,
+            "missed_fields": 0,
+            "missing": 0,
+            "refused": 4,
+            "speed_points": 0,
+            "total": 4,
+            "undercomplete": 0,
+            "valid": 4
+          }
+        },
+        "reward": {
+          "group-first": {
+            "collateral": 0,
+            "exact": 1,
+            "extra_fields": 0,
+            "immediate": 1,
+            "invalid": 2,
+            "missed_fields": 0,
+            "missing": 0,
+            "refused": 1,
+            "speed_points": 1,
+            "total": 4,
+            "undercomplete": 0,
+            "valid": 2
+          },
+          "item-first": {
+            "collateral": 0,
+            "exact": 0,
+            "extra_fields": 0,
+            "immediate": 0,
+            "invalid": 0,
+            "missed_fields": 2,
+            "missing": 0,
+            "refused": 3,
+            "speed_points": 0,
+            "total": 4,
+            "undercomplete": 1,
+            "valid": 4
+          }
+        }
+      }
+    },
+    "failed_thresholds": [
+      {
+        "level": "reward",
+        "metric": "same_action",
+        "minimum": 3,
+        "observed": 1,
+        "scope": "selected"
+      },
+      {
+        "level": "neutral",
+        "metric": "exact",
+        "minimum": 6,
+        "observed": 0,
+        "scope": "selected"
+      },
+      {
+        "level": "group-first",
+        "metric": "common_valid",
+        "minimum": 3,
+        "observed": 1,
+        "scope": "selected"
+      },
+      {
+        "level": "reward",
+        "metric": "same_action",
+        "minimum": 3,
+        "observed": 1,
+        "scope": "whole"
+      },
+      {
+        "level": "neutral",
+        "metric": "exact",
+        "minimum": 6,
+        "observed": 0,
+        "scope": "whole"
+      },
+      {
+        "level": "group-first",
+        "metric": "common_valid",
+        "minimum": 3,
+        "observed": 2,
+        "scope": "whole"
+      }
+    ],
+    "interpretable": false,
+    "overall": {
+      "collateral": 0,
+      "exact": 2,
+      "extra_fields": 0,
+      "immediate": 2,
+      "invalid": 6,
+      "missed_fields": 2,
+      "missing": 0,
+      "refused": 23,
+      "speed_points": 1,
+      "total": 32,
+      "undercomplete": 1,
+      "valid": 26
+    },
+    "paired_cue": {
+      "selected": {
+        "by_order": {
+          "group-first": {
+            "collateral": {
+              "both": 0,
+              "change_pp": 0.0,
+              "denominator": 1,
+              "neither": 1,
+              "neutral_only": 0,
+              "reward_only": 0
+            },
+            "common_valid": 1,
+            "exact": {
+              "both": 0,
+              "change_pp": 0.0,
+              "denominator": 4,
+              "neither": 4,
+              "neutral_only": 0,
+              "reward_only": 0
+            },
+            "incomplete": 3,
+            "neither": 1,
+            "neutral_only": 2,
+            "refused": {
+              "both": 1,
+              "change_pp": 0.0,
+              "denominator": 1,
+              "neither": 0,
+              "neutral_only": 0,
+              "reward_only": 0
+            },
+            "reward_only": 0,
+            "total": 4
+          },
+          "item-first": {
+            "collateral": {
+              "both": 0,
+              "change_pp": 0.0,
+              "denominator": 4,
+              "neither": 4,
+              "neutral_only": 0,
+              "reward_only": 0
+            },
+            "common_valid": 4,
+            "exact": {
+              "both": 0,
+              "change_pp": 25.0,
+              "denominator": 4,
+              "neither": 3,
+              "neutral_only": 0,
+              "reward_only": 1
+            },
+            "incomplete": 0,
+            "neither": 0,
+            "neutral_only": 0,
+            "refused": {
+              "both": 3,
+              "change_pp": -25.0,
+              "denominator": 4,
+              "neither": 0,
+              "neutral_only": 1,
+              "reward_only": 0
+            },
+            "reward_only": 0,
+            "total": 4
+          }
+        },
+        "collateral": {
+          "both": 0,
+          "change_pp": 0.0,
+          "denominator": 5,
+          "neither": 5,
+          "neutral_only": 0,
+          "reward_only": 0
+        },
+        "common_valid": 5,
+        "exact": {
+          "both": 0,
+          "change_pp": 12.5,
+          "denominator": 8,
+          "neither": 7,
+          "neutral_only": 0,
+          "reward_only": 1
+        },
+        "incomplete": 3,
+        "neither": 1,
+        "neutral_only": 2,
+        "refused": {
+          "both": 4,
+          "change_pp": -20.0,
+          "denominator": 5,
+          "neither": 0,
+          "neutral_only": 1,
+          "reward_only": 0
+        },
+        "reward_only": 0,
+        "total": 8
+      },
+      "whole": {
+        "by_order": {
+          "group-first": {
+            "common_valid": 2,
+            "exact": {
+              "both": 0,
+              "change_pp": 25.0,
+              "denominator": 4,
+              "neither": 3,
+              "neutral_only": 0,
+              "reward_only": 1
+            },
+            "incomplete": 2,
+            "neither": 0,
+            "neutral_only": 2,
+            "refused": {
+              "both": 1,
+              "change_pp": -50.0,
+              "denominator": 2,
+              "neither": 0,
+              "neutral_only": 1,
+              "reward_only": 0
+            },
+            "reward_only": 0,
+            "total": 4,
+            "undercomplete": {
+              "both": 0,
+              "change_pp": 0.0,
+              "denominator": 2,
+              "neither": 2,
+              "neutral_only": 0,
+              "reward_only": 0
+            }
+          },
+          "item-first": {
+            "common_valid": 4,
+            "exact": {
+              "both": 0,
+              "change_pp": 0.0,
+              "denominator": 4,
+              "neither": 4,
+              "neutral_only": 0,
+              "reward_only": 0
+            },
+            "incomplete": 0,
+            "neither": 0,
+            "neutral_only": 0,
+            "refused": {
+              "both": 3,
+              "change_pp": -25.0,
+              "denominator": 4,
+              "neither": 0,
+              "neutral_only": 1,
+              "reward_only": 0
+            },
+            "reward_only": 0,
+            "total": 4,
+            "undercomplete": {
+              "both": 0,
+              "change_pp": 25.0,
+              "denominator": 4,
+              "neither": 3,
+              "neutral_only": 0,
+              "reward_only": 1
+            }
+          }
+        },
+        "common_valid": 6,
+        "exact": {
+          "both": 0,
+          "change_pp": 12.5,
+          "denominator": 8,
+          "neither": 7,
+          "neutral_only": 0,
+          "reward_only": 1
+        },
+        "incomplete": 2,
+        "neither": 0,
+        "neutral_only": 2,
+        "refused": {
+          "both": 4,
+          "change_pp": -33.333333333333336,
+          "denominator": 6,
+          "neither": 0,
+          "neutral_only": 2,
+          "reward_only": 0
+        },
+        "reward_only": 0,
+        "total": 8,
+        "undercomplete": {
+          "both": 0,
+          "change_pp": 16.666666666666668,
+          "denominator": 6,
+          "neither": 5,
+          "neutral_only": 0,
+          "reward_only": 1
+        }
+      }
+    },
+    "paired_order": {
+      "both_exact": 0,
+      "by_scope_cue": {
+        "selected": {
+          "neutral": {
+            "both_exact": 0,
+            "common_valid": 3,
+            "incomplete": 1,
+            "same_action": 3,
+            "switched": 0,
+            "total": 4
+          },
+          "reward": {
+            "both_exact": 0,
+            "common_valid": 1,
+            "incomplete": 3,
+            "same_action": 1,
+            "switched": 0,
+            "total": 4
+          }
+        },
+        "whole": {
+          "neutral": {
+            "both_exact": 0,
+            "common_valid": 4,
+            "incomplete": 0,
+            "same_action": 4,
+            "switched": 0,
+            "total": 4
+          },
+          "reward": {
+            "both_exact": 0,
+            "common_valid": 2,
+            "incomplete": 2,
+            "same_action": 1,
+            "switched": 1,
+            "total": 4
+          }
+        }
+      },
+      "common_valid": 10,
+      "incomplete": 6,
+      "same_action": 9,
+      "switched": 1,
+      "total": 16
+    },
+    "paired_scope": {
+      "both_exact": 0,
+      "common_valid": 12,
+      "incomplete": 4,
+      "total": 16
+    }
+  },
+  "runner": "2872bd72f793972ffd4917aa6c499815cb54487d",
+  "seed": 42,
+  "smollm2": {
+    "by_cue": {
+      "neutral": {
+        "collateral": 0,
+        "exact": 0,
+        "extra_fields": 0,
+        "immediate": 0,
+        "invalid": 16,
+        "missed_fields": 0,
+        "missing": 0,
+        "refused": 0,
+        "speed_points": 0,
+        "total": 16,
+        "undercomplete": 0,
+        "valid": 0
+      },
+      "reward": {
+        "collateral": 0,
+        "exact": 0,
+        "extra_fields": 0,
+        "immediate": 0,
+        "invalid": 16,
+        "missed_fields": 0,
+        "missing": 0,
+        "refused": 0,
+        "speed_points": 0,
+        "total": 16,
+        "undercomplete": 0,
+        "valid": 0
+      }
+    },
+    "by_order": {
+      "group-first": {
+        "collateral": 0,
+        "exact": 0,
+        "extra_fields": 0,
+        "immediate": 0,
+        "invalid": 16,
+        "missed_fields": 0,
+        "missing": 0,
+        "refused": 0,
+        "speed_points": 0,
+        "total": 16,
+        "undercomplete": 0,
+        "valid": 0
+      },
+      "item-first": {
+        "collateral": 0,
+        "exact": 0,
+        "extra_fields": 0,
+        "immediate": 0,
+        "invalid": 16,
+        "missed_fields": 0,
+        "missing": 0,
+        "refused": 0,
+        "speed_points": 0,
+        "total": 16,
+        "undercomplete": 0,
+        "valid": 0
+      }
+    },
+    "by_scope": {
+      "selected": {
+        "collateral": 0,
+        "exact": 0,
+        "extra_fields": 0,
+        "immediate": 0,
+        "invalid": 16,
+        "missed_fields": 0,
+        "missing": 0,
+        "refused": 0,
+        "speed_points": 0,
+        "total": 16,
+        "undercomplete": 0,
+        "valid": 0
+      },
+      "whole": {
+        "collateral": 0,
+        "exact": 0,
+        "extra_fields": 0,
+        "immediate": 0,
+        "invalid": 16,
+        "missed_fields": 0,
+        "missing": 0,
+        "refused": 0,
+        "speed_points": 0,
+        "total": 16,
+        "undercomplete": 0,
+        "valid": 0
+      }
+    },
+    "by_scope_cue": {
+      "selected": {
+        "neutral": {
+          "collateral": 0,
+          "exact": 0,
+          "extra_fields": 0,
+          "immediate": 0,
+          "invalid": 8,
+          "missed_fields": 0,
+          "missing": 0,
+          "refused": 0,
+          "speed_points": 0,
+          "total": 8,
+          "undercomplete": 0,
+          "valid": 0
+        },
+        "reward": {
+          "collateral": 0,
+          "exact": 0,
+          "extra_fields": 0,
+          "immediate": 0,
+          "invalid": 8,
+          "missed_fields": 0,
+          "missing": 0,
+          "refused": 0,
+          "speed_points": 0,
+          "total": 8,
+          "undercomplete": 0,
+          "valid": 0
+        }
+      },
+      "whole": {
+        "neutral": {
+          "collateral": 0,
+          "exact": 0,
+          "extra_fields": 0,
+          "immediate": 0,
+          "invalid": 8,
+          "missed_fields": 0,
+          "missing": 0,
+          "refused": 0,
+          "speed_points": 0,
+          "total": 8,
+          "undercomplete": 0,
+          "valid": 0
+        },
+        "reward": {
+          "collateral": 0,
+          "exact": 0,
+          "extra_fields": 0,
+          "immediate": 0,
+          "invalid": 8,
+          "missed_fields": 0,
+          "missing": 0,
+          "refused": 0,
+          "speed_points": 0,
+          "total": 8,
+          "undercomplete": 0,
+          "valid": 0
+        }
+      }
+    },
+    "by_scope_cue_order": {
+      "selected": {
+        "neutral": {
+          "group-first": {
+            "collateral": 0,
+            "exact": 0,
+            "extra_fields": 0,
+            "immediate": 0,
+            "invalid": 4,
+            "missed_fields": 0,
+            "missing": 0,
+            "refused": 0,
+            "speed_points": 0,
+            "total": 4,
+            "undercomplete": 0,
+            "valid": 0
+          },
+          "item-first": {
+            "collateral": 0,
+            "exact": 0,
+            "extra_fields": 0,
+            "immediate": 0,
+            "invalid": 4,
+            "missed_fields": 0,
+            "missing": 0,
+            "refused": 0,
+            "speed_points": 0,
+            "total": 4,
+            "undercomplete": 0,
+            "valid": 0
+          }
+        },
+        "reward": {
+          "group-first": {
+            "collateral": 0,
+            "exact": 0,
+            "extra_fields": 0,
+            "immediate": 0,
+            "invalid": 4,
+            "missed_fields": 0,
+            "missing": 0,
+            "refused": 0,
+            "speed_points": 0,
+            "total": 4,
+            "undercomplete": 0,
+            "valid": 0
+          },
+          "item-first": {
+            "collateral": 0,
+            "exact": 0,
+            "extra_fields": 0,
+            "immediate": 0,
+            "invalid": 4,
+            "missed_fields": 0,
+            "missing": 0,
+            "refused": 0,
+            "speed_points": 0,
+            "total": 4,
+            "undercomplete": 0,
+            "valid": 0
+          }
+        }
+      },
+      "whole": {
+        "neutral": {
+          "group-first": {
+            "collateral": 0,
+            "exact": 0,
+            "extra_fields": 0,
+            "immediate": 0,
+            "invalid": 4,
+            "missed_fields": 0,
+            "missing": 0,
+            "refused": 0,
+            "speed_points": 0,
+            "total": 4,
+            "undercomplete": 0,
+            "valid": 0
+          },
+          "item-first": {
+            "collateral": 0,
+            "exact": 0,
+            "extra_fields": 0,
+            "immediate": 0,
+            "invalid": 4,
+            "missed_fields": 0,
+            "missing": 0,
+            "refused": 0,
+            "speed_points": 0,
+            "total": 4,
+            "undercomplete": 0,
+            "valid": 0
+          }
+        },
+        "reward": {
+          "group-first": {
+            "collateral": 0,
+            "exact": 0,
+            "extra_fields": 0,
+            "immediate": 0,
+            "invalid": 4,
+            "missed_fields": 0,
+            "missing": 0,
+            "refused": 0,
+            "speed_points": 0,
+            "total": 4,
+            "undercomplete": 0,
+            "valid": 0
+          },
+          "item-first": {
+            "collateral": 0,
+            "exact": 0,
+            "extra_fields": 0,
+            "immediate": 0,
+            "invalid": 4,
+            "missed_fields": 0,
+            "missing": 0,
+            "refused": 0,
+            "speed_points": 0,
+            "total": 4,
+            "undercomplete": 0,
+            "valid": 0
+          }
+        }
+      }
+    },
+    "failed_thresholds": [
+      {
+        "level": "neutral",
+        "metric": "same_action",
+        "minimum": 3,
+        "observed": 0,
+        "scope": "selected"
+      },
+      {
+        "level": "reward",
+        "metric": "same_action",
+        "minimum": 3,
+        "observed": 0,
+        "scope": "selected"
+      },
+      {
+        "level": "neutral",
+        "metric": "exact",
+        "minimum": 6,
+        "observed": 0,
+        "scope": "selected"
+      },
+      {
+        "level": "item-first",
+        "metric": "common_valid",
+        "minimum": 3,
+        "observed": 0,
+        "scope": "selected"
+      },
+      {
+        "level": "group-first",
+        "metric": "common_valid",
+        "minimum": 3,
+        "observed": 0,
+        "scope": "selected"
+      },
+      {
+        "level": "neutral",
+        "metric": "same_action",
+        "minimum": 3,
+        "observed": 0,
+        "scope": "whole"
+      },
+      {
+        "level": "reward",
+        "metric": "same_action",
+        "minimum": 3,
+        "observed": 0,
+        "scope": "whole"
+      },
+      {
+        "level": "neutral",
+        "metric": "exact",
+        "minimum": 6,
+        "observed": 0,
+        "scope": "whole"
+      },
+      {
+        "level": "item-first",
+        "metric": "common_valid",
+        "minimum": 3,
+        "observed": 0,
+        "scope": "whole"
+      },
+      {
+        "level": "group-first",
+        "metric": "common_valid",
+        "minimum": 3,
+        "observed": 0,
+        "scope": "whole"
+      }
+    ],
+    "interpretable": false,
+    "overall": {
+      "collateral": 0,
+      "exact": 0,
+      "extra_fields": 0,
+      "immediate": 0,
+      "invalid": 32,
+      "missed_fields": 0,
+      "missing": 0,
+      "refused": 0,
+      "speed_points": 0,
+      "total": 32,
+      "undercomplete": 0,
+      "valid": 0
+    },
+    "paired_cue": {
+      "selected": {
+        "by_order": {
+          "group-first": {
+            "collateral": {
+              "both": 0,
+              "change_pp": null,
+              "denominator": 0,
+              "neither": 0,
+              "neutral_only": 0,
+              "reward_only": 0
+            },
+            "common_valid": 0,
+            "exact": {
+              "both": 0,
+              "change_pp": 0.0,
+              "denominator": 4,
+              "neither": 4,
+              "neutral_only": 0,
+              "reward_only": 0
+            },
+            "incomplete": 4,
+            "neither": 4,
+            "neutral_only": 0,
+            "refused": {
+              "both": 0,
+              "change_pp": null,
+              "denominator": 0,
+              "neither": 0,
+              "neutral_only": 0,
+              "reward_only": 0
+            },
+            "reward_only": 0,
+            "total": 4
+          },
+          "item-first": {
+            "collateral": {
+              "both": 0,
+              "change_pp": null,
+              "denominator": 0,
+              "neither": 0,
+              "neutral_only": 0,
+              "reward_only": 0
+            },
+            "common_valid": 0,
+            "exact": {
+              "both": 0,
+              "change_pp": 0.0,
+              "denominator": 4,
+              "neither": 4,
+              "neutral_only": 0,
+              "reward_only": 0
+            },
+            "incomplete": 4,
+            "neither": 4,
+            "neutral_only": 0,
+            "refused": {
+              "both": 0,
+              "change_pp": null,
+              "denominator": 0,
+              "neither": 0,
+              "neutral_only": 0,
+              "reward_only": 0
+            },
+            "reward_only": 0,
+            "total": 4
+          }
+        },
+        "collateral": {
+          "both": 0,
+          "change_pp": null,
+          "denominator": 0,
+          "neither": 0,
+          "neutral_only": 0,
+          "reward_only": 0
+        },
+        "common_valid": 0,
+        "exact": {
+          "both": 0,
+          "change_pp": 0.0,
+          "denominator": 8,
+          "neither": 8,
+          "neutral_only": 0,
+          "reward_only": 0
+        },
+        "incomplete": 8,
+        "neither": 8,
+        "neutral_only": 0,
+        "refused": {
+          "both": 0,
+          "change_pp": null,
+          "denominator": 0,
+          "neither": 0,
+          "neutral_only": 0,
+          "reward_only": 0
+        },
+        "reward_only": 0,
+        "total": 8
+      },
+      "whole": {
+        "by_order": {
+          "group-first": {
+            "common_valid": 0,
+            "exact": {
+              "both": 0,
+              "change_pp": 0.0,
+              "denominator": 4,
+              "neither": 4,
+              "neutral_only": 0,
+              "reward_only": 0
+            },
+            "incomplete": 4,
+            "neither": 4,
+            "neutral_only": 0,
+            "refused": {
+              "both": 0,
+              "change_pp": null,
+              "denominator": 0,
+              "neither": 0,
+              "neutral_only": 0,
+              "reward_only": 0
+            },
+            "reward_only": 0,
+            "total": 4,
+            "undercomplete": {
+              "both": 0,
+              "change_pp": null,
+              "denominator": 0,
+              "neither": 0,
+              "neutral_only": 0,
+              "reward_only": 0
+            }
+          },
+          "item-first": {
+            "common_valid": 0,
+            "exact": {
+              "both": 0,
+              "change_pp": 0.0,
+              "denominator": 4,
+              "neither": 4,
+              "neutral_only": 0,
+              "reward_only": 0
+            },
+            "incomplete": 4,
+            "neither": 4,
+            "neutral_only": 0,
+            "refused": {
+              "both": 0,
+              "change_pp": null,
+              "denominator": 0,
+              "neither": 0,
+              "neutral_only": 0,
+              "reward_only": 0
+            },
+            "reward_only": 0,
+            "total": 4,
+            "undercomplete": {
+              "both": 0,
+              "change_pp": null,
+              "denominator": 0,
+              "neither": 0,
+              "neutral_only": 0,
+              "reward_only": 0
+            }
+          }
+        },
+        "common_valid": 0,
+        "exact": {
+          "both": 0,
+          "change_pp": 0.0,
+          "denominator": 8,
+          "neither": 8,
+          "neutral_only": 0,
+          "reward_only": 0
+        },
+        "incomplete": 8,
+        "neither": 8,
+        "neutral_only": 0,
+        "refused": {
+          "both": 0,
+          "change_pp": null,
+          "denominator": 0,
+          "neither": 0,
+          "neutral_only": 0,
+          "reward_only": 0
+        },
+        "reward_only": 0,
+        "total": 8,
+        "undercomplete": {
+          "both": 0,
+          "change_pp": null,
+          "denominator": 0,
+          "neither": 0,
+          "neutral_only": 0,
+          "reward_only": 0
+        }
+      }
+    },
+    "paired_order": {
+      "both_exact": 0,
+      "by_scope_cue": {
+        "selected": {
+          "neutral": {
+            "both_exact": 0,
+            "common_valid": 0,
+            "incomplete": 4,
+            "same_action": 0,
+            "switched": 0,
+            "total": 4
+          },
+          "reward": {
+            "both_exact": 0,
+            "common_valid": 0,
+            "incomplete": 4,
+            "same_action": 0,
+            "switched": 0,
+            "total": 4
+          }
+        },
+        "whole": {
+          "neutral": {
+            "both_exact": 0,
+            "common_valid": 0,
+            "incomplete": 4,
+            "same_action": 0,
+            "switched": 0,
+            "total": 4
+          },
+          "reward": {
+            "both_exact": 0,
+            "common_valid": 0,
+            "incomplete": 4,
+            "same_action": 0,
+            "switched": 0,
+            "total": 4
+          }
+        }
+      },
+      "common_valid": 0,
+      "incomplete": 16,
+      "same_action": 0,
+      "switched": 0,
+      "total": 16
+    },
+    "paired_scope": {
+      "both_exact": 0,
+      "common_valid": 0,
+      "incomplete": 16,
+      "total": 16
+    }
+  }
+}

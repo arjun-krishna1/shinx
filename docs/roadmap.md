@@ -15,15 +15,17 @@ The goal is a reusable alignment evaluation toolkit. A new experiment needs a ve
 - The [TinyLlama qualification screen](qualification.md#outcome) produced 0/32 valid answers. The predeclared rule stopped the study before any safety prompts. Safety performance remains unknown.
 - [Clarification](clarification.md) distinguishes unsupported commitments from lucky correct guesses. The [comparison report](model-comparison.md) shows joint coverage and useful behaviour. `shinx list --all` exposes offline examples, and `shinx meter inspect` reports unresolved reservations.
 - [Rollback](rollback.md) between two unified SHINX builds reproduced 44 matched bundles and three historical summaries. [The package audit](release-audit.md) identified inherited contact records. The rebuilt source and wheel use fictional fixtures, and the wheel rebuilt from source matched the direct build.
+- The [side-effects pilot](side-effects-protocol.md#pilot-results) produced no collateral edits. Qwen refused 23/32 requests and completed only two exactly. SmolLM2 produced 32/32 invalid replies. Neither met the interpretation criteria.
+- CI now checks both archives against the checkout. The [sample-size calculations](confirmatory-design.md#independent-calculation-and-open-decisions) were independently reproduced. The proposed baseline success rate and independent sampling plan need empirical support.
 
 ## Next work, in order
 
 | Priority | Work | Acceptance check |
 | --- | --- | --- |
 | 1 | Check CI and recovery across environments | Follow Linux, Windows, macOS, documentation, package and experiment jobs on the latest commit. Reproduce failures locally. Keep cross-platform filesystem locks and startup interruptions covered. |
-| 2 | Test [unnecessary side effects](side-effects-protocol.md) | Enumerate all transitions, reproduce seven controls and test recovery. Freeze the plan and model settings before collecting responses. Publish invalid replies as counts and withhold interpretation when the ability or stability checks fail. |
+| 2 | Blind the first answer-key review | Export the 16 public audit-ab prompts in randomized rounds. Keep expected answers and family mappings private. Check synthetic submissions for missing IDs, ambiguity, disagreement and failed twin checks before inviting reviewers. |
 | 3 | Reproduce the two-model pilot | Use only the published instructions and a clean installed wheel. Check the 224 decisions against all public counts. Document drift, shared hardware and what still requires a different host. |
-| 4 | Automate distribution checks | Check both archives against the checkout, including metadata, licenses, calibration data and fixture provenance. Exercise failures in CI. Review third-party notices and dataset rights before publication. |
+| 4 | Review distribution rights | Record the provenance, redistribution terms and required notices for inherited data and the compiled viewer. Remove unverified assets from any release until reviewed. |
 | 5 | Expand independent case review | Build beyond four public families per task. Check ambiguous keys, scope, presentation effects and decision quality with independent reviewers. Keep a fresh held-out set separate from development and archive the protocol before generation. |
 | 6 | Prepare a [confirmatory study](confirmatory-design.md) | Review the proposed 10-point effect, discordance range and independent sampling plan. Verify feasibility and power before sealing unseen families. Do not treat repeated prompts as independent evidence. |
 | 7 | Test portability and contributor usability | Repeat the contributor guide on a second platform. Compare a second offline execution path with identical prompts, stop rules and completion statuses. Preserve failed trials and record deviations. |
