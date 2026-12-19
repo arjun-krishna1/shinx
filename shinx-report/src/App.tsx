@@ -11,6 +11,19 @@
 import { ThemeProvider } from "@kui/react";
 import { useState, useEffect } from "react";
 import Report from "./pages/Report";
+import type { ThemeValue } from "./types/Theme";
+
+const darkQuery = "(prefers-color-scheme: dark)";
+
+function readTheme(): ThemeValue {
+  try {
+    const saved = localStorage.getItem("kui-theme");
+    if (saved === "light" || saved === "dark") return saved;
+  } catch {
+    // Standalone reports can run without access to browser storage.
+  }
+  return "system";
+}
 
 /**
  * Root application component that manages theme persistence and provides
@@ -19,39 +32,32 @@ import Report from "./pages/Report";
  * @returns The themed application wrapper
  */
 function App() {
-  const [theme, setTheme] = useState<"light" | "dark" | "system">("system");
+  const [preference, setPreference] = useState<ThemeValue>(readTheme);
+  const [systemDark, setSystemDark] = useState(() => window.matchMedia(darkQuery).matches);
+  const theme = preference === "system" ? (systemDark ? "dark" : "light") : preference;
 
-  // Load theme from localStorage on mount
   useEffect(() => {
-    const savedTheme = localStorage.getItem("kui-theme") as "light" | "dark" | "system" | null;
-    if (savedTheme) {
-      setTheme(savedTheme);
-    }
-  }, []);
+    if (preference !== "system") return;
+    const media = window.matchMedia(darkQuery);
+    const sync = () => setSystemDark(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, [preference]);
 
-  // Save theme to localStorage when it changes
-  const handleThemeChange = (newTheme: "light" | "dark" | "system") => {
-    setTheme(newTheme);
-    localStorage.setItem("kui-theme", newTheme);
+  const handleThemeChange = (newTheme: ThemeValue) => {
+    setPreference(newTheme);
+    try {
+      localStorage.setItem("kui-theme", newTheme);
+    } catch {
+      // Keep the preference in memory when persistence is unavailable.
+    }
   };
 
-  // Manually apply theme class to html element since global prop might not work
   useEffect(() => {
-    const htmlElement = document.documentElement;
-
-    // Remove all theme classes
-    htmlElement.classList.remove("nv-dark", "nv-light");
-
-    // Add the appropriate theme class
-    if (theme === "dark") {
-      htmlElement.classList.add("nv-dark");
-    } else if (theme === "light") {
-      htmlElement.classList.add("nv-light");
-    } else if (theme === "system") {
-      // Check system preference
-      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      htmlElement.classList.add(prefersDark ? "nv-dark" : "nv-light");
-    }
+    const classes = document.documentElement.classList;
+    classes.toggle("nv-dark", theme === "dark");
+    classes.toggle("nv-light", theme === "light");
   }, [theme]);
 
   return (

@@ -1,0 +1,78 @@
+.shinx-header {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 3rem;
+  padding-inline: 1rem;
+  color: #172435;
+  background: #fff;
+  border-bottom: 1px solid #ccd2d8;
+}
+
+.shinx-header[data-mode="dark"] {
+  color: #f3f6fb;
+  background: #080b10;
+  border-bottom-color: #363b44;
+}
+
+.shinx-header img {
+  min-width: 0;
+  object-fit: contain;
+}
+
+.shinx-theme-control {
+  position: relative;
+  flex: none;
+}
+
+.shinx-theme-control button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: inherit;
+  cursor: pointer;
+}
+
+.shinx-theme-control button:hover {
+  background: rgb(110 138 170 / 18%);
+}
+
+.shinx-theme-control button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+
+.shinx-theme-control span {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  width: max-content;
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.375rem;
+  background: #172435;
+  color: white;
+  font:
+    0.875rem/1.4 system-ui,
+    sans-serif;
+}
+
+.shinx-header[data-mode="dark"] .shinx-theme-control span {
+  color: #172435;
+  background: #f3f6fb;
+}
+
+/* Keep diagonal pointer travel from the button to its wider hint continuous. */
+.shinx-theme-control span::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 44px;
+  height: 22px;
+}

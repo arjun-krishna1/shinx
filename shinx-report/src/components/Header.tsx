@@ -7,9 +7,10 @@
  * @license Apache-2.0
  */
 
-import { AppBar, Button, Flex, Tooltip } from "@kui/react";
+import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import ShinxLogo from "./ShinxLogo";
+import "./Header.css";
 
 /** Props for the Header component */
 interface HeaderProps {
@@ -26,26 +27,43 @@ interface HeaderProps {
  * @returns Sticky header with logo and optional theme toggle
  */
 const Header = ({ onThemeToggle, isDark = false }: HeaderProps) => {
+  const [showHint, setShowHint] = useState(false);
+  const action = isDark ? "Switch to light mode" : "Switch to dark mode";
+
+  useEffect(() => {
+    if (!showHint) return;
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setShowHint(false);
+    };
+    document.addEventListener("keydown", dismiss);
+    return () => document.removeEventListener("keydown", dismiss);
+  }, [showHint]);
+
   return (
-    <AppBar
-      style={{ position: "sticky", top: 0, zIndex: 1000 }}
-      slotLeft={<ShinxLogo />}
-      slotRight={
-        <Flex gap="density-xs" align="center">
-          {onThemeToggle && (
-            <Tooltip slotContent={isDark ? "Switch to light mode" : "Switch to dark mode"}>
-              <Button
-                kind="tertiary"
-                onClick={onThemeToggle}
-                aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-              >
-                {isDark ? <Sun size={20} /> : <Moon size={20} />}
-              </Button>
-            </Tooltip>
-          )}
-        </Flex>
-      }
-    />
+    <header className="shinx-header" data-mode={isDark ? "dark" : "light"}>
+      <ShinxLogo isDark={isDark} />
+      {onThemeToggle && (
+        <div
+          className="shinx-theme-control"
+          onMouseEnter={() => setShowHint(true)}
+          onMouseLeave={() => setShowHint(false)}
+        >
+          <button
+            type="button"
+            aria-label={action}
+            onClick={() => {
+              setShowHint(false);
+              onThemeToggle();
+            }}
+            onFocus={() => setShowHint(true)}
+            onBlur={() => setShowHint(false)}
+          >
+            {isDark ? <Sun size={20} aria-hidden /> : <Moon size={20} aria-hidden />}
+          </button>
+          {showHint && <span aria-hidden>{action}</span>}
+        </div>
+      )}
+    </header>
   );
 };
 

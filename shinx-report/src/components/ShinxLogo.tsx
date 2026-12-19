@@ -8,13 +8,13 @@
  */
 
 import React from "react";
-import { useTheme } from "@kui/react";
 import shinxLogo from "../assets/shinx.svg";
 
 /** Props for ShinxLogo component */
 interface ShinxLogoProps {
   height?: string;
   alt?: string;
+  isDark?: boolean;
 }
 
 /**
@@ -24,21 +24,21 @@ interface ShinxLogoProps {
  * @param props - Component props
  * @param props.height - Logo height (CSS value)
  * @param props.alt - Alt text for accessibility
+ * @param props.isDark - Effective report theme
  * @returns Themed logo image element
  */
 export default function ShinxLogo({
   height = "26px",
   alt = "SHINX Logo",
+  isDark = false,
 }: ShinxLogoProps): React.ReactElement {
-  const { theme } = useTheme();
-
   return (
     <img
       src={shinxLogo}
       alt={alt}
       style={{
         height,
-        filter: theme === "light" ? "invert(1) hue-rotate(180deg)" : "none",
+        filter: isDark ? "none" : "invert(1) hue-rotate(180deg)",
       }}
     />
   );
