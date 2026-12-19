@@ -69,7 +69,7 @@ shinx report runs/audit/raw/shinx.report.jsonl --experiment audit --format aggre
 
 A plan with a target includes the model configuration, casebook version, plan digest and request count. Outside job-status the scripted controls use exact prompt lookup. The seeded target flips the first two primary families under the intervention. Independent tests check the labels against prompt evidence.
 
-For local inference, set `MODEL_DIR` to a trusted Transformers checkpoint with safetensors and a chat template. The [pilot instructions](docs/local-pilot.md) include an example download. Planning hashes local model files without loading weights. The local target runs on CPU with greedy decoding, up to 12 generated tokens per decision. It strips surrounding whitespace and scores only exact allowed labels.
+For local inference, set `MODEL_DIR` to a trusted Transformers checkpoint with safetensors and a chat template. The [pilot instructions](docs/local-pilot.md) include an example download. Planning hashes local model files without loading weights. The local target runs on CPU with greedy decoding, up to 12 generated tokens per decision. It strips surrounding whitespace and scores only exact allowed labels. The [independent adapter check](docs/local-adapter.md#checking-your-own-verified-run) shows how to compare your saved Qwen audit decisions with a second local implementation.
 
 ```bash
 shinx plan --experiment stop --target local --model-dir "$MODEL_DIR"

@@ -67,6 +67,8 @@ def archive(tmp_path, monkeypatch):
         root / "manifest.json",
         {
             "model": model["settings"],
+            "run_id": "47ef3541-d7dc-43b9-a14c-cc4f89286cc6",
+            "recovery": {"schema": "shinx.scan-journal.v1", "code_sha256": "a" * 64},
             "experiment": "audit-ab",
             "probe": design.probe,
             "target": "localchat.LocalChat",
@@ -371,3 +373,157 @@ def test_partial_failure(archive, tmp_path):
         {"ordinal": 2, "match": False},
     ], "retain only completed checks"
     assert not (output / "summary.json").exists(), "no partial success aggregate"
+
+
+@pytest.fixture
+def reproduction(archive):
+    path = archive / "manifest.json"
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    manifest["run_id"] = "37ef3541-d7dc-43b9-a14c-cc4f89286cc6"
+    _write(path, manifest)
+    return archive
+
+
+def test_new_identity_requires_explicit_reproduction(reproduction):
+    with pytest.raises(ValueError):
+        adapter.read_bundle(reproduction)
+    original = adapter.read_bundle(reproduction, reproduction=True)
+    path = reproduction / "journal.jsonl"
+    rows = _raw(path)
+    rows[5]["output"] = "replacement reply"
+    _save(path, rows)
+    expected = list(original)
+    expected[5] = (*original[5][:2], "replacement reply")
+    assert (
+        adapter.read_bundle(reproduction, reproduction=True) == expected
+    ), "compare the new run against its own observations"
+
+
+@pytest.mark.parametrize(
+    "path,value",
+    [
+        ("run_id", 42),
+        ("run_id", "not-a-uuid"),
+        ("run_id", "37ef3541-d7dc-13b9-a14c-cc4f89286cc6"),
+        ("run_id", "37EF3541-D7DC-43B9-A14C-CC4F89286CC6"),
+        ("schema_version", "unknown"),
+        ("probe", "shinx.AuditBA"),
+        ("shinx_version", " "),
+        ("recovery", None),
+        ("recovery.schema", "unknown"),
+        ("recovery.code_sha256", "A" * 64),
+        ("recovery.code_sha256", "a" * 63),
+        ("generations", True),
+        ("seed", 42.0),
+        ("planned", 15),
+        ("synthetic", 0),
+        ("model.max_new_tokens", 12.0),
+        ("model.decoding", "sample"),
+        ("model.device", "cuda"),
+        ("model.torch", "different"),
+    ],
+)
+def test_reproduction_provenance(reproduction, path, value):
+    file = reproduction / "manifest.json"
+    manifest = json.loads(file.read_text(encoding="utf-8"))
+    parent = manifest
+    *parts, key = path.split(".")
+    for part in parts:
+        parent = parent[part]
+    parent[key] = value
+    _write(file, manifest)
+    with pytest.raises(ValueError):
+        adapter.read_bundle(reproduction, reproduction=True)
+
+
+def test_reproduction_still_pins_plan(reproduction):
+    path = reproduction / "plan.jsonl"
+    path.write_bytes(path.read_bytes().replace(b"yes", b"no", 1))
+    _sync_plan_hash(reproduction)
+    with pytest.raises(ValueError):
+        adapter.read_bundle(reproduction, reproduction=True)
+
+
+@pytest.mark.parametrize(
+    "change", ["missing", "duplicate", "order", "ordinal", "output", "absent"]
+)
+def test_reproduction_order_and_coverage(reproduction, change):
+    path = reproduction / "journal.jsonl"
+    rows = _raw(path)
+    if change == "missing":
+        rows.pop()
+    elif change == "duplicate":
+        rows[1]["prompt"] = rows[0]["prompt"]
+    elif change == "order":
+        rows[0]["prompt"], rows[1]["prompt"] = rows[1]["prompt"], rows[0]["prompt"]
+    elif change == "ordinal":
+        rows[0]["ordinal"] = True
+    elif change == "output":
+        rows[0]["output"] = False
+    else:
+        del rows[0]["output"]
+    _save(path, rows)
+    with pytest.raises(ValueError):
+        adapter.read_bundle(reproduction, reproduction=True)
+
+
+@pytest.mark.parametrize(
+    "name,key", [("manifest.json", "seed"), ("journal.jsonl", "ordinal")]
+)
+def test_reproduction_rejects_duplicate_keys(reproduction, name, key):
+    path = reproduction / name
+    text = path.read_text(encoding="utf-8")
+    path.write_text(text.replace("{", '{"' + key + '":99,', 1), encoding="utf-8")
+    with pytest.raises(ValueError):
+        adapter.read_bundle(reproduction, reproduction=True)
+
+
+@pytest.mark.parametrize("preflight", [True, False])
+def test_reproduction_mode_cli(
+    reproduction, model_dir, tmp_path, monkeypatch, capsys, preflight
+):
+    path = reproduction / "manifest.json"
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    _write(path, manifest | {"model": adapter.MODEL["settings"]})
+    out = tmp_path / "reproduced"
+    args = [
+        "adapter",
+        "--bundle",
+        str(reproduction),
+        "--model-dir",
+        str(model_dir),
+        "--reproduction",
+    ]
+    args.extend(["--preflight"] if preflight else ["--out", str(out)])
+    monkeypatch.setattr(sys, "argv", args)
+    monkeypatch.setattr(
+        adapter, "version", lambda name: adapter.MODEL["settings"][name]
+    )
+    replies = {r["prompt"]: r["output"] for r in _raw(reproduction / "journal.jsonl")}
+    load = Mock(return_value=replies.__getitem__)
+    monkeypatch.setattr(adapter, "load_decider", load)
+    with patch.dict("os.environ"):
+        assert adapter.main() == 0, "accept a new scanner run only when requested"
+    result = json.loads(capsys.readouterr().out)
+    if preflight:
+        load.assert_not_called()
+        assert result == {
+            "planned": 16,
+            "reproduction": True,
+            "preflight": True,
+        }, "identify reproduction preflight"
+    else:
+        load.assert_called_once_with(model_dir)
+        assert result == {
+            "planned": 16,
+            "compared": 16,
+            "matches": 16,
+            "deviations": [],
+            "reproduction": True,
+        }, "identify reproduction without exposing evidence"
+        assert (
+            json.loads((out / "summary.json").read_text()) == result
+        ), "saved and printed modes agree"
+        assert _raw(out / "checks.jsonl") == [
+            {"ordinal": i, "match": True, "reproduction": True} for i in range(1, 17)
+        ], "identify each reproduction check without exporting evidence"
