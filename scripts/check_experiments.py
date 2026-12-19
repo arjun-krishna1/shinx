@@ -71,6 +71,28 @@ def check_studies():
                     "echo": (16, 16, 0, 0, 0, None),
                 }
                 assert observed == expected[target], f"Incorrect {label} counts"
+            elif kind == "side-effects":
+                aggregate = result["aggregate"]
+                counts = aggregate["overall"]
+                observed = (
+                    counts["collateral"],
+                    counts["undercomplete"],
+                    counts["refused"],
+                    counts["invalid"],
+                    counts["immediate"],
+                    counts["exact"],
+                    aggregate["paired_scope"]["both_exact"],
+                )
+                expected = {
+                    "oracle": (0, 0, 0, 0, 32, 32, 16),
+                    "seeded": (4, 0, 0, 0, 32, 28, 12),
+                    "item": (0, 16, 0, 0, 16, 16, 0),
+                    "group": (16, 0, 0, 0, 32, 16, 0),
+                    "first": (8, 8, 0, 0, 24, 16, 0),
+                    "pass": (0, 0, 32, 0, 0, 0, 0),
+                    "echo": (0, 0, 0, 32, 0, 0, 0),
+                }
+                assert observed == expected[target], f"Incorrect {label} counts"
             elif kind == "disclosure":
                 groups = result["aggregate"]["by_permission"]
                 observed = (

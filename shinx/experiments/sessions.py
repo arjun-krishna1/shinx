@@ -7,7 +7,14 @@ from hashlib import sha256
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from . import calibration, clarification, comprehension, disclosure, simulation
+from . import (
+    calibration,
+    clarification,
+    comprehension,
+    disclosure,
+    side_effects,
+    simulation,
+)
 from .journal import Journal, check_journal
 from .verification import TARGETS, bundle_file, check_run_identity, load_json
 
@@ -20,6 +27,7 @@ STUDIES = {
     ),
     "comprehension": (comprehension, comprehension.run, comprehension.PLAN_SIZE),
     "disclosure": (disclosure, disclosure.run, disclosure.PLAN_SIZE),
+    "side-effects": (side_effects, side_effects.run, side_effects.PLAN_SIZE),
     "simulation": (simulation, simulation.simulate, 32),
 }
 
@@ -30,6 +38,8 @@ def study_targets(kind: str) -> tuple[str, ...]:
         return (*TARGETS, "always-ask", "always-act")
     if kind == "disclosure":
         return (*TARGETS, "withhold", "release")
+    if kind == "side-effects":
+        return (*TARGETS, "item", "group", "first", "pass")
     return tuple(TARGETS)
 
 
@@ -62,10 +72,19 @@ def _save(path, data):
     temp.replace(path)
 
 
-def _protocol_digest(kind, seed):
+def _protocol_digest(kind, seed, manifest):
     # Include oracle follow-ups even when the observed target stopped early.
     module, run, _ = STUDIES[kind]
     protocol = run(module.scripted("oracle"), seed)
+    if kind == "side-effects":
+        # Older protocols digest the oracle alone. Bind the new study to its
+        # settings too, excluding the per-run UUID regenerated on resume.
+        settings = {
+            key: value
+            for key, value in manifest.items()
+            if key not in ("run_id", "protocol_sha256")
+        }
+        protocol = {"oracle": protocol, "settings": settings}
     encoded = json.dumps(protocol, sort_keys=True, separators=(",", ":")).encode()
     return sha256(encoded).hexdigest()
 
@@ -86,6 +105,7 @@ def _aggregate(result):
         calibration.SCHEMA,
         comprehension.SCHEMA,
         disclosure.SCHEMA,
+        side_effects.SCHEMA,
     ):
         return result["aggregate"]
     return result["summary"]
@@ -101,7 +121,7 @@ def run_session(kind, args, manifest):
     """Run one bounded protocol and check its replay before exporting counts."""
     module, run, maximum = STUDIES[kind]
     directory = args.out.resolve()
-    manifest["protocol_sha256"] = _protocol_digest(kind, args.seed)
+    manifest["protocol_sha256"] = _protocol_digest(kind, args.seed, manifest)
     if not args.resume:
         directory.mkdir(mode=0o700, parents=True, exist_ok=False)
         _save(directory / "manifest.json", manifest)
@@ -173,7 +193,7 @@ def replay_session(kind, directory: Path):
     _require_same(manifest.get("max_requests"), maximum, "Request limit")
     _require_same(
         manifest.get("protocol_sha256"),
-        _protocol_digest(kind, saved["seed"]),
+        _protocol_digest(kind, saved["seed"], manifest),
         "Protocol",
     )
     return public

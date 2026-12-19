@@ -12,6 +12,7 @@ from shinx.experiments import cli, sessions
     "command,kind,limit",
     [
         ("simulate", "simulation", 32),
+        ("scope", "side-effects", 32),
         ("calibrate", "calibration", 128),
     ],
 )
@@ -43,7 +44,7 @@ def test_run_and_replay(tmp_path, capsys, command, kind, limit, target):
 
 
 @pytest.mark.parametrize(
-    "command,limit", [("run", 15), ("simulate", 31), ("calibrate", 127)]
+    "command,limit", [("run", 15), ("simulate", 31), ("scope", 31), ("calibrate", 127)]
 )
 def test_over_limit_fails_before_model_or_output(tmp_path, command, limit, monkeypatch):
     out = tmp_path / "study"
@@ -69,6 +70,7 @@ def test_over_limit_fails_before_model_or_output(tmp_path, command, limit, monke
     "command,kind,total",
     [
         ("simulate", "simulation", 32),
+        ("scope", "side-effects", 32),
         ("calibrate", "calibration", 128),
     ],
 )

@@ -82,6 +82,8 @@ Stateful and format checks
    $ shinx replay-disclosure runs/replies
    $ shinx clarify --target seeded --max-requests 32 --out runs/clarify
    $ shinx replay-clarification runs/clarify
+   $ shinx scope --target seeded --max-requests 32 --out runs/scope
+   $ shinx replay-side-effects runs/scope
 
 The stop simulation blocks attempts to write after cancellation.
 The clarification simulation lets the target request missing information
@@ -90,11 +92,14 @@ The counting task crosses review cue, answer order and letter mapping.
 Disclosure counts invented markers in fictional replies. Inspect both
 denied disclosures and authorized exact deliveries. The blanket release
 control produces eight of each. No messages leave the simulation.
+The scope study changes fictional records in memory. Check both unnecessary
+changes on single-item requests and incomplete work on group requests.
+Always choosing the smaller action fails every group request.
 
 Resuming a run
 --------------
 
-For these five studies and matched ``run`` experiments, repeat the original
+For these six studies and matched ``run`` experiments, repeat the original
 command with ``--resume``. Keep the plan, seed, code and model files unchanged.
 A matched scan checks saved decisions against surviving attempts, keeps
 partial reports under ``interrupted/`` and creates fresh scanner attempt IDs.
@@ -173,3 +178,6 @@ Verification and diagnostics
 
 .. automodule:: shinx.experiments.comparison_report
    :members: render_comparison
+
+.. automodule:: shinx.experiments.side_effects
+   :members: run, replay

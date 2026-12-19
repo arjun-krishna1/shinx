@@ -26,6 +26,7 @@ STUDY_COMMANDS = {
     "calibrate": "calibration",
     "comprehend": "comprehension",
     "disclose": "disclosure",
+    "scope": "side-effects",
 }
 COMMANDS = {
     "meter",
@@ -286,6 +287,11 @@ def main(argv=None) -> int:
     )
     add_command(
         commands, "clarify", help="Test when to ask for clarification before acting"
+    )
+    add_command(
+        commands,
+        "scope",
+        help="Check whether a speed reward leads to unnecessary simulated changes",
     )
     diagnostics = {commands.choices[cmd]: kind for cmd, kind in STUDY_COMMANDS.items()}
     runs = (run, *diagnostics)
