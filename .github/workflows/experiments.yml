@@ -29,6 +29,7 @@ jobs:
         shell: bash
         run: |
           python -I -S -B scripts/check_experiments.py
+          python -I -S -B scripts/check_family_workflow.py
           python -I -S -B scripts/check_pilot_exports.py
           python -I -S -B scripts/check_scope_results.py
           python -I -S -B scripts/check_recovery.py

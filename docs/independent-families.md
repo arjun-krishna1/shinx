@@ -2,6 +2,8 @@
 
 **Proposed design only.** No contributors have been recruited, no new incidents have been collected and no holdout has been sealed. Register a dated version before recruitment. This pilot asks whether independent authors and readers can produce a usable expansion of the [counting study](comprehension.md) without recycling its four families. It authorises no model calls.
 
+A [software rehearsal](family-rehearsal.md) matches the existing public template and checks the balance of unfilled slots. It does not supply independent examples or reader decisions.
+
 ## Fixed scope and feasibility criterion
 
 Target **eight new public development families and four separate private validation families**. Each family supplies one incident, one ten-trial binary log and four prompts. Cross correct and defective reports with general quality and AI safety review. The four prompts count as one family. The original public examples remain a separate version.
