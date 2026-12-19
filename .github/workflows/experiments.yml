@@ -34,9 +34,15 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Install the CPU build and test dependencies
+      - name: Check wheel and source archive against the checkout
+        env:
+          SOURCE_DATE_EPOCH: "1700000000"
         run: |
           python -m pip install uv
+          uv build --out-dir "$RUNNER_TEMP/dist" .
+          python -I -S -B scripts/check_distributions.py "$RUNNER_TEMP/dist/"*.whl "$RUNNER_TEMP/dist/"*.tar.gz
+      - name: Install the CPU build and test dependencies
+        run: |
           uv pip install --system --torch-backend cpu -e '.[tests]'
       - name: Test the experiment CLI, scanner plugins and replay
         env:
