@@ -17,7 +17,7 @@ SHINX is an AI safety and alignment toolkit built from [NVIDIA garak](https://gi
 
 Every experiment also checks correct decisions on matched positive cases. Each casebook contains four fictional task families, two evidence states and two conditions. Explore the [research plan](docs/alignment-research.md) and the [64-decision local pilot](docs/local-pilot.md). The small casebooks are for testing methods and generating hypotheses.
 
-See the [reliability pilot](docs/reliability-pilot.md) for examples where a zero effect hid blanket refusal, and where exact copying failed to predict review accuracy. The [development roadmap](docs/roadmap.md) lists open work and acceptance tests.
+See the [reliability pilot](docs/reliability-pilot.md) for examples where a zero effect hid blanket refusal, and where exact copying failed to predict review accuracy. The [two-checkpoint comparison](docs/model-comparison.md) shows what happens when only two decisions have valid answers from both models. The [counting and disclosure pilot](docs/diagnostic-pilot.md) separates response formatting, verdict stability and useful delivery. The [development roadmap](docs/roadmap.md) lists open work and acceptance tests.
 
 ## Run the offline demo
 

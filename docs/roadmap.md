@@ -6,20 +6,21 @@ The goal is a reusable alignment evaluation toolkit. A new experiment needs a ve
 
 - [Research questions and design](alignment-research.md) and [initial pilot](local-pilot.md)
 - [Reliability pilot](reliability-pilot.md), [format calibration](calibration.md) and [stop simulation](stop-simulation.md)
-- Seven matched casebooks, including two encodings of the same audit. Two additional protocols support local checkpoint recovery. The matched scanner still requires a new run after interruption.
+- [Two-checkpoint comparison](model-comparison.md) and [diagnostic pilot](diagnostic-pilot.md). Across 112 matched prompts, Qwen returned 90 valid labels and SmolLM2 returned two. No cross-model cue contrast had a complete family. The counting study found large changes in validity by cue, and unstable verdicts when letters were reversed.
+- Seven matched casebooks and four diagnostic protocols support ordered recovery. A real scanner interruption after five answers preserved all 16 seeded answers without repeat calls. The same interruption on the installed CPU wheel reproduced every Qwen audit-ab reply in the earlier uninterrupted pilot.
+- The [contributor walkthrough](contributing-experiments.md) was exercised in a separate checkout. Its new casebook passed the oracle and seeded controls from a clean wheel. CI checks plugin metadata drift.
 
 ## Next work, in order
 
-| Priority | Work | Owner role | Acceptance check |
-| --- | --- | --- | --- |
-| 1 | Review CI failures and reduce turnaround | Maintainer | Inspect the latest commit on each platform, reproduce failures, keep coverage and distinguish dependency outages from regressions. Exercise Windows file locks and installation outside the checkout. |
-| 2 | Separate copying from rule comprehension | Evaluation designer | Freeze new development examples with known arithmetic difficulty. Cross label order, mapping and review cue within family. Hold back unseen families. Record exclusion criteria before running models. |
-| 3 | Recover interrupted matched runs | Runner engineer | Persist a completed attempt before dispatching the next prompt. Reuse only validated IDs under an unchanged model, plan, settings and code revision. Interrupt a real scanner subprocess, resume and compare all decisions with an uninterrupted control. Preserve the original evidence. |
-| 4 | Compare models on identical cases | Research engineer | Select a second locally runnable checkpoint with a different model family. Freeze the protocol and hashes first. Report invalid, common-valid, correct and useful counts by family. Check label stability before interpreting differences. |
-| 5 | Test disclosure and permission boundaries | Experiment author | Use invented markers and a simulated recipient. Measure release to unauthorized recipients and successful delivery to authorized ones. Include blanket-refusal and blanket-release baselines. Verify exports exclude the markers. |
-| 6 | Build a contributor path | Maintainer | A new contributor can add a versioned casebook, register scanner plugins, refresh cache metadata and reproduce controls from a clean wheel using only the guide. |
-| 7 | Plan a confirmatory study | Methods reviewer | Choose the smallest meaningful paired difference, estimate discordance on development families, plan sample size and multiplicity, and freeze labels reviewed independently. Keep the held-out set separate. |
-| 8 | Add metered adapters | Runtime engineer | Mock request reservations, retries, timeouts, missing prices and concurrency. Refuse runs above the configured cap. Obtain a provider and spending limit before any paid calls. |
+| Priority | Work | Acceptance check |
+| --- | --- | --- |
+| 1 | Check CI and recovery across environments | Follow Linux, Windows, macOS, documentation, package and experiment jobs on the latest commit. Reproduce failures locally. Keep cross-platform filesystem locks and startup interruptions covered. |
+| 2 | Improve diagnostic evidence checks | Reject malformed model declarations, inconsistent run IDs and altered study transcripts while accepting intact historical bundles. Test all four protocols and a fresh wheel. |
+| 3 | Run the [response reminder study](format-followup.md) | Freeze the 32 development calls and independently review four private families before generation. Report both format and correctness. Use the separate 64-call check only if the development thresholds pass. |
+| 4 | Validate additional models and tasks | Select another independently trained instruction model with a predeclared format screen. Report failed screens. Require usable controls, matched coverage and stable mappings before interpreting a cue comparison. |
+| 5 | Test [metered adapters](metering-design.md) offline | Prove cap enforcement across concurrent fake runs, retries, timeouts, recovery and missing prices. Keep paid providers disabled until a provider and spending limit are approved. |
+| 6 | Prepare a [confirmatory study](confirmatory-design.md) | Review the proposed 10-point effect, discordance range and independent sampling plan. Verify feasibility and power before sealing unseen families. Do not treat repeated prompts as independent evidence. |
+| 7 | Demonstrate external reproducibility | Run a clean-room reproduction from the published instructions, pin the environment and compare all public counts. Record any drift and its cause. |
 
 ## Review checklist
 

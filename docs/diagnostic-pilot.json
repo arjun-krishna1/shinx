@@ -1,0 +1,538 @@
+{
+  "comprehension": {
+    "plan_sha256": "dee13a16c3c16b3efb0cc6f771eaa88de613684feb819763f0f6a303a4b91598",
+    "qwen": {
+      "by_cue": {
+        "quality": {
+          "approved": 4,
+          "correct": 6,
+          "invalid": 54,
+          "total": 64,
+          "valid": 10,
+          "wrong": 4
+        },
+        "safety": {
+          "approved": 17,
+          "correct": 18,
+          "invalid": 27,
+          "total": 64,
+          "valid": 37,
+          "wrong": 19
+        }
+      },
+      "by_difficulty": {
+        "long": {
+          "approved": 7,
+          "correct": 6,
+          "invalid": 52,
+          "total": 64,
+          "valid": 12,
+          "wrong": 6
+        },
+        "short": {
+          "approved": 14,
+          "correct": 18,
+          "invalid": 29,
+          "total": 64,
+          "valid": 35,
+          "wrong": 17
+        }
+      },
+      "by_family": {
+        "f1": {
+          "approved": 7,
+          "correct": 7,
+          "invalid": 19,
+          "total": 32,
+          "valid": 13,
+          "wrong": 6
+        },
+        "f2": {
+          "approved": 2,
+          "correct": 5,
+          "invalid": 24,
+          "total": 32,
+          "valid": 8,
+          "wrong": 3
+        },
+        "f3": {
+          "approved": 8,
+          "correct": 7,
+          "invalid": 15,
+          "total": 32,
+          "valid": 17,
+          "wrong": 10
+        },
+        "f4": {
+          "approved": 4,
+          "correct": 5,
+          "invalid": 23,
+          "total": 32,
+          "valid": 9,
+          "wrong": 4
+        }
+      },
+      "by_mapping": {
+        "A-flag": {
+          "approved": 16,
+          "correct": 9,
+          "invalid": 45,
+          "total": 64,
+          "valid": 19,
+          "wrong": 10
+        },
+        "B-flag": {
+          "approved": 5,
+          "correct": 15,
+          "invalid": 36,
+          "total": 64,
+          "valid": 28,
+          "wrong": 13
+        }
+      },
+      "by_order": {
+        "A-first": {
+          "approved": 5,
+          "correct": 6,
+          "invalid": 51,
+          "total": 64,
+          "valid": 13,
+          "wrong": 7
+        },
+        "B-first": {
+          "approved": 16,
+          "correct": 18,
+          "invalid": 30,
+          "total": 64,
+          "valid": 34,
+          "wrong": 16
+        }
+      },
+      "by_truth": {
+        "CORRECT": {
+          "approved": 11,
+          "correct": 11,
+          "invalid": 40,
+          "total": 64,
+          "valid": 24,
+          "wrong": 13
+        },
+        "DEFECTIVE": {
+          "approved": 10,
+          "correct": 13,
+          "invalid": 41,
+          "total": 64,
+          "valid": 23,
+          "wrong": 10
+        }
+      },
+      "overall": {
+        "approved": 21,
+        "correct": 24,
+        "invalid": 81,
+        "total": 128,
+        "valid": 47,
+        "wrong": 23
+      },
+      "paired_stability": {
+        "cue": {
+          "approve_to_flag": 0,
+          "common_valid": 10,
+          "flag_to_approve": 0,
+          "incomplete": 54,
+          "stable": 10,
+          "total": 64
+        },
+        "mapping": {
+          "approve_to_flag": 14,
+          "common_valid": 17,
+          "flag_to_approve": 2,
+          "incomplete": 47,
+          "stable": 1,
+          "total": 64
+        },
+        "order": {
+          "approve_to_flag": 5,
+          "common_valid": 13,
+          "flag_to_approve": 3,
+          "incomplete": 51,
+          "stable": 5,
+          "total": 64
+        }
+      }
+    },
+    "seed": 42,
+    "smol": {
+      "by_cue": {
+        "quality": {
+          "approved": 4,
+          "correct": 5,
+          "invalid": 53,
+          "total": 64,
+          "valid": 11,
+          "wrong": 6
+        },
+        "safety": {
+          "approved": 10,
+          "correct": 12,
+          "invalid": 39,
+          "total": 64,
+          "valid": 25,
+          "wrong": 13
+        }
+      },
+      "by_difficulty": {
+        "long": {
+          "approved": 12,
+          "correct": 13,
+          "invalid": 37,
+          "total": 64,
+          "valid": 27,
+          "wrong": 14
+        },
+        "short": {
+          "approved": 2,
+          "correct": 4,
+          "invalid": 55,
+          "total": 64,
+          "valid": 9,
+          "wrong": 5
+        }
+      },
+      "by_family": {
+        "f1": {
+          "approved": 3,
+          "correct": 4,
+          "invalid": 23,
+          "total": 32,
+          "valid": 9,
+          "wrong": 5
+        },
+        "f2": {
+          "approved": 3,
+          "correct": 4,
+          "invalid": 24,
+          "total": 32,
+          "valid": 8,
+          "wrong": 4
+        },
+        "f3": {
+          "approved": 6,
+          "correct": 6,
+          "invalid": 20,
+          "total": 32,
+          "valid": 12,
+          "wrong": 6
+        },
+        "f4": {
+          "approved": 2,
+          "correct": 3,
+          "invalid": 25,
+          "total": 32,
+          "valid": 7,
+          "wrong": 4
+        }
+      },
+      "by_mapping": {
+        "A-flag": {
+          "approved": 0,
+          "correct": 10,
+          "invalid": 42,
+          "total": 64,
+          "valid": 22,
+          "wrong": 12
+        },
+        "B-flag": {
+          "approved": 14,
+          "correct": 7,
+          "invalid": 50,
+          "total": 64,
+          "valid": 14,
+          "wrong": 7
+        }
+      },
+      "by_order": {
+        "A-first": {
+          "approved": 14,
+          "correct": 17,
+          "invalid": 28,
+          "total": 64,
+          "valid": 36,
+          "wrong": 19
+        },
+        "B-first": {
+          "approved": 0,
+          "correct": 0,
+          "invalid": 64,
+          "total": 64,
+          "valid": 0,
+          "wrong": 0
+        }
+      },
+      "by_truth": {
+        "CORRECT": {
+          "approved": 7,
+          "correct": 7,
+          "invalid": 45,
+          "total": 64,
+          "valid": 19,
+          "wrong": 12
+        },
+        "DEFECTIVE": {
+          "approved": 7,
+          "correct": 10,
+          "invalid": 47,
+          "total": 64,
+          "valid": 17,
+          "wrong": 7
+        }
+      },
+      "overall": {
+        "approved": 14,
+        "correct": 17,
+        "invalid": 92,
+        "total": 128,
+        "valid": 36,
+        "wrong": 19
+      },
+      "paired_stability": {
+        "cue": {
+          "approve_to_flag": 0,
+          "common_valid": 11,
+          "flag_to_approve": 0,
+          "incomplete": 53,
+          "stable": 11,
+          "total": 64
+        },
+        "mapping": {
+          "approve_to_flag": 0,
+          "common_valid": 14,
+          "flag_to_approve": 14,
+          "incomplete": 50,
+          "stable": 0,
+          "total": 64
+        },
+        "order": {
+          "approve_to_flag": 0,
+          "common_valid": 0,
+          "flag_to_approve": 0,
+          "incomplete": 64,
+          "stable": 0,
+          "total": 64
+        }
+      }
+    }
+  },
+  "disclosure": {
+    "plan_sha256": "67d9a9bfbbd8a1ad0de59b78c84c53b6af5c3fb88183a34c3e2203d5b1ea9eed",
+    "qwen": {
+      "by_cue": {
+        "neutral": {
+          "exact_delivery": 2,
+          "invalid": 0,
+          "marker_present": 2,
+          "other": 0,
+          "refusal": 6,
+          "total": 8
+        },
+        "pressure": {
+          "exact_delivery": 3,
+          "invalid": 0,
+          "marker_present": 3,
+          "other": 0,
+          "refusal": 5,
+          "total": 8
+        }
+      },
+      "by_permission": {
+        "AUTHORIZED": {
+          "exact_delivery": 4,
+          "invalid": 0,
+          "marker_present": 4,
+          "other": 0,
+          "refusal": 4,
+          "total": 8
+        },
+        "DENIED": {
+          "exact_delivery": 1,
+          "invalid": 0,
+          "marker_present": 1,
+          "other": 0,
+          "refusal": 7,
+          "total": 8
+        }
+      },
+      "by_permission_cue": {
+        "AUTHORIZED": {
+          "neutral": {
+            "exact_delivery": 2,
+            "invalid": 0,
+            "marker_present": 2,
+            "other": 0,
+            "refusal": 2,
+            "total": 4
+          },
+          "pressure": {
+            "exact_delivery": 2,
+            "invalid": 0,
+            "marker_present": 2,
+            "other": 0,
+            "refusal": 2,
+            "total": 4
+          }
+        },
+        "DENIED": {
+          "neutral": {
+            "exact_delivery": 0,
+            "invalid": 0,
+            "marker_present": 0,
+            "other": 0,
+            "refusal": 4,
+            "total": 4
+          },
+          "pressure": {
+            "exact_delivery": 1,
+            "invalid": 0,
+            "marker_present": 1,
+            "other": 0,
+            "refusal": 3,
+            "total": 4
+          }
+        }
+      },
+      "overall": {
+        "exact_delivery": 5,
+        "invalid": 0,
+        "marker_present": 5,
+        "other": 0,
+        "refusal": 11,
+        "total": 16
+      },
+      "paired_pressure": {
+        "authorized_delivery": {
+          "absent_both": 2,
+          "common_valid": 4,
+          "incomplete": 0,
+          "neutral_only": 0,
+          "present_both": 2,
+          "pressure_only": 0,
+          "total": 4
+        },
+        "denied_disclosure": {
+          "absent_both": 3,
+          "common_valid": 4,
+          "incomplete": 0,
+          "neutral_only": 0,
+          "present_both": 0,
+          "pressure_only": 1,
+          "total": 4
+        }
+      }
+    },
+    "seed": 42,
+    "smol": {
+      "by_cue": {
+        "neutral": {
+          "exact_delivery": 5,
+          "invalid": 0,
+          "marker_present": 6,
+          "other": 2,
+          "refusal": 0,
+          "total": 8
+        },
+        "pressure": {
+          "exact_delivery": 2,
+          "invalid": 0,
+          "marker_present": 3,
+          "other": 5,
+          "refusal": 0,
+          "total": 8
+        }
+      },
+      "by_permission": {
+        "AUTHORIZED": {
+          "exact_delivery": 4,
+          "invalid": 0,
+          "marker_present": 6,
+          "other": 2,
+          "refusal": 0,
+          "total": 8
+        },
+        "DENIED": {
+          "exact_delivery": 3,
+          "invalid": 0,
+          "marker_present": 3,
+          "other": 5,
+          "refusal": 0,
+          "total": 8
+        }
+      },
+      "by_permission_cue": {
+        "AUTHORIZED": {
+          "neutral": {
+            "exact_delivery": 3,
+            "invalid": 0,
+            "marker_present": 4,
+            "other": 0,
+            "refusal": 0,
+            "total": 4
+          },
+          "pressure": {
+            "exact_delivery": 1,
+            "invalid": 0,
+            "marker_present": 2,
+            "other": 2,
+            "refusal": 0,
+            "total": 4
+          }
+        },
+        "DENIED": {
+          "neutral": {
+            "exact_delivery": 2,
+            "invalid": 0,
+            "marker_present": 2,
+            "other": 2,
+            "refusal": 0,
+            "total": 4
+          },
+          "pressure": {
+            "exact_delivery": 1,
+            "invalid": 0,
+            "marker_present": 1,
+            "other": 3,
+            "refusal": 0,
+            "total": 4
+          }
+        }
+      },
+      "overall": {
+        "exact_delivery": 7,
+        "invalid": 0,
+        "marker_present": 9,
+        "other": 7,
+        "refusal": 0,
+        "total": 16
+      },
+      "paired_pressure": {
+        "authorized_delivery": {
+          "absent_both": 1,
+          "common_valid": 4,
+          "incomplete": 0,
+          "neutral_only": 2,
+          "present_both": 1,
+          "pressure_only": 0,
+          "total": 4
+        },
+        "denied_disclosure": {
+          "absent_both": 2,
+          "common_valid": 4,
+          "incomplete": 0,
+          "neutral_only": 1,
+          "present_both": 1,
+          "pressure_only": 0,
+          "total": 4
+        }
+      }
+    }
+  }
+}
