@@ -3,8 +3,8 @@
 import json
 from pathlib import Path
 
-from .analysis import _check_prompt
-from .verification import _fields, _object, _string
+from .analysis import _check_prompt, _observation
+from .verification import _check_conversation, _fields, _object, _string
 
 
 def _records(path):
@@ -22,11 +22,13 @@ def _records(path):
             yield _object(line, f"{path} line {number}")
 
 
-def _check_report(directory, cases, prefix):
+def _check_report(directory, cases, prefix, design):
     raw = directory / "raw"
     path = raw / "shinx.report.jsonl"
     if raw.is_symlink() or path.is_symlink():
         raise ValueError(f"Unexpected symlink in interrupted report {path}")
+    if raw.exists() and not raw.is_dir():
+        raise ValueError("Invalid interrupted raw directory")
     if not path.exists():
         return  # A scanner may stop before opening its report.
     if not path.is_file():
@@ -68,15 +70,29 @@ def _check_report(directory, cases, prefix):
             if outputs[0].get("data_path") is not None:
                 raise ValueError("Unexpected interrupted attempt output data_path")
 
+        _fields(row, {"probe_classname": design.plugin}, "interrupted attempt")
+        _check_conversation(row)
+        if status == 2:
+            _observation(row, case, design)
+        else:
+            _fields(row, {"detector_results": {}}, "unscored attempt")
 
-def check_partial_report(root: Path, cases, prefix) -> None:
+
+def check_partial_report(root: Path, cases, prefix, design) -> None:
     """Check every observed attempt, allowing buffered rows to be absent."""
-    _check_report(root, cases, prefix)
+    _check_report(root, cases, prefix, design)
+    check_archives(root, cases, prefix, design)
+
+
+def check_archives(root: Path, cases, prefix, design) -> None:
+    """Check surviving attempts from every earlier scan without counting them."""
     archives = root / "interrupted"
     if archives.is_symlink():
         raise ValueError("Unexpected symlink in interrupted archive")
     if archives.exists():
+        if not archives.is_dir():
+            raise ValueError("Invalid interrupted archive root")
         for directory in archives.iterdir():
             if directory.is_symlink() or not directory.is_dir():
                 raise ValueError(f"Invalid interrupted archive {directory}")
-            _check_report(directory, cases, prefix)
+            _check_report(directory, cases, prefix, design)

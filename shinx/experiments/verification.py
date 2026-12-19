@@ -163,6 +163,26 @@ def _check_plan(root, manifest):
     return design
 
 
+def _check_conversation(record):
+    """Compare the redundant conversation with this attempt's prompt and output."""
+    prompt = record.get("prompt")
+    turns = prompt.get("turns") if isinstance(prompt, dict) else None
+    outputs = record.get("outputs")
+    history = record.get("conversations")
+    if (
+        not isinstance(turns, list)
+        or len(turns) != 1
+        or not isinstance(outputs, list)
+        or len(outputs) != 1
+        or not isinstance(history, list)
+        or len(history) != 1
+    ):
+        raise ValueError("Expected a single-turn scanner conversation")
+    _fields(turns[0], {"role": "user"}, "conversation prompt")
+    assistant = {"role": "assistant", "content": outputs[0]}
+    _fields(history[0], {"turns": [turns[0], assistant]}, "conversation")
+
+
 def _check_scanner(root, design, manifest):
     check_run_identity(manifest, local=manifest["target"] == TARGETS["local"])
     report = bundle_file(root, "raw/shinx.report.jsonl")
@@ -179,6 +199,9 @@ def _check_scanner(root, design, manifest):
                 status = record.get("status")
                 if type(status) is not int or status not in (1, 2):
                     raise ValueError(f"Invalid attempt status on report line {number}")
+                # Early bundles may omit the redundant conversation entirely.
+                if "recovery" in manifest and "conversations" in record:
+                    _check_conversation(record)
                 # The scanner can record an answer both before and after scoring.
                 # A partial run may contain just one of these records.
                 attempt = attempts.setdefault(_string(record, "uuid"), {})
@@ -316,7 +339,12 @@ def verify_scan_journal(
                 raise ValueError("Unexpected journal output data_path")
         _check_control(design, manifest["target"], case, row["output"])
         ordered.append(row)
-    check_journal(root, ordered)
+    # Archived attempts only corroborate the final journal. A crash may
+    # leave fewer raw rows than durable answers, even an empty report.
+    from .interrupted import check_archives
+
+    prefix = check_journal(root, ordered)
+    check_archives(root, cases, prefix, design)
 
 
 def verify_bundle(root: Path) -> dict:

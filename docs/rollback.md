@@ -34,13 +34,15 @@ Keep historical wire keys such as `garak_version` intact. See the
 
 | Preserved input | Read-only import |
 | --- | --- |
-| Matched bundle with a journal | Run `shinx verify DIR`. The verifier checks the seeded presentation order, prompt and answer against the scored attempts, plan, summary and aggregate. |
+| Matched bundle with a journal | Run `shinx verify DIR`. The verifier checks the seeded presentation order, prompt and answer against the scored attempts, plan, summary and aggregate. It reconciles surviving attempts under `interrupted/` against the journal. |
 | Pre-journal SHINX bundle | Use the same verifier. The original synthetic job-status format can omit the experiment key and aggregate. Preserve missing and invalid decisions separately. Never strip a journal or recovery declaration to force this path. |
 | Historical fork JSONL with SHINX case IDs | Check the saved plan bytes and digest, probe, target, seed and generation count against the scanner setup. Rescore with the exact experiment using `shinx report FILE --experiment KEY --format json` and compare the full result with the saved summary. This checks less than bundle verification. |
 | Plain scanner or external log | Mark **unmatched** when the case IDs, versioned plan or target mapping cannot be established. Preserve only descriptive counts for comparison. Never manufacture pairs from row position or treat zero matched attempts as a zero effect. |
 
 Keep any derived material in a separate directory with the original checksums,
 build identifiers, import method and warnings. Preserve JSON types and nulls.
+A crash may leave an empty archive or a torn final line. [Recovery checks](direct-controls.md) tolerate a missing buffered record and check complete attempts, including a complete final record without a newline. Changed roles, prompts, replies and scores can invalidate an archive. Verification cannot detect deletion of a whole unsigned archive or prove that all requests were logged. Keep the original build for unfinished runs. The code fingerprint must match to resume.
+
 `verify` exits 0 on a consistent bundle even if coverage is incomplete.
 `report` exits 1 for incomplete results. Treat 2 as a hard error. Check the
 JSON coverage and control totals as well as the exit code.

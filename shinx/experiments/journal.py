@@ -56,13 +56,14 @@ def _read(stream):
     return saved
 
 
-def check_journal(directory: Path, decisions) -> None:
-    """Verify the checkpoint log against the transcript without opening for writes."""
+def check_journal(directory: Path, decisions) -> list[dict]:
+    """Return the rows after verifying the checkpoint log against the transcript."""
     with (directory / "journal.jsonl").open("rb") as stream:
         records = _read(stream)
     observed = [(row["prompt"], row["output"]) for row in records]
     if observed != [(row["prompt"], row["output"]) for row in decisions]:
         raise ValueError("Journal differs from saved decisions")
+    return records
 
 
 class Journal:

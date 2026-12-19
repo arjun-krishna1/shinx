@@ -1,14 +1,20 @@
 """Exercise control parity on synthetic scanner evidence and independent mutations."""
 
 import json
+import os
 import subprocess
 import sys
+from copy import deepcopy
+from hashlib import sha256
 from random import Random
+from uuid import uuid4
 
 import pytest
 from test_mapping import _bundle
+from test_scan_recovery import _SCANNER_HOOK, _rows
 
 from scripts import compare_controls
+from shinx.experiments import cli
 from shinx.experiments.designs import KEYS, get_design
 from shinx.experiments.verification import load_json
 
@@ -130,3 +136,88 @@ def test_bad_direct(tmp_path, monkeypatch, field):
     )
     with pytest.raises(ValueError):
         compare_controls.compare(tmp_path)
+
+
+def _hashes(root):
+    return {
+        f.relative_to(root): sha256(f.read_bytes()).digest()
+        for f in root.rglob("*")
+        if f.is_file()
+    }
+
+
+@pytest.mark.parametrize("key", ["job-status", "audit-ab"])
+def test_recovered_control(tmp_path, monkeypatch, key):
+    """Kill only the scripted worker after decision nine becomes durable."""
+    root = tmp_path / "seeded"
+    args = [
+        "run",
+        "--experiment",
+        key,
+        "--target",
+        "seeded",
+        "--seed",
+        "42",
+        "--out",
+        str(root),
+    ]
+    journal = root / "journal.jsonl"
+    calls = root / "calls.jsonl"
+    (tmp_path / "sitecustomize.py").write_text(_SCANNER_HOOK, encoding="utf-8")
+    direct = compare_controls.direct_controls.run(key, "seeded", 42)
+    prompts = [r["prompt"] for r in direct["decisions"]]
+    assert len(set(prompts)) == len(prompts) == 16, "one unique prompt per decision"
+    with monkeypatch.context() as env:
+        env.setenv("PYTHONPATH", str(tmp_path), prepend=os.pathsep)
+        env.setenv("TEST_STOP_AFTER", "9")
+        with pytest.raises(SystemExit, match="2"):
+            cli.main(args)
+        prefix = journal.read_bytes()
+        assert len(prefix.splitlines()) == 9, "stop after the ninth journal fsync"
+        assert (
+            _rows(calls) == prompts[:9]
+        ), "capture dispatch separately from the journal"
+        original = _hashes(root / "raw")
+        env.delenv("TEST_STOP_AFTER")
+        assert cli.main([*args, "--resume"]) == 0, "resume in a fresh scanner"
+
+    assert journal.read_bytes().startswith(prefix), "keep durable decisions verbatim"
+    assert _rows(calls) == prompts, "dispatch each prompt once in presentation order"
+    (archive,) = (root / "interrupted").iterdir()
+    assert _hashes(archive / "raw") == original, "preserve interrupted evidence"
+    evidence = _hashes(root)
+    assert compare_controls.compare(root)["matched"] == 16, "only count final decisions"
+    assert _hashes(root) == evidence, "comparison must be read only"
+
+
+@pytest.mark.parametrize("mutation", ["role", "text", "duplicate", "score"])
+def test_compare_archived_attempts(tmp_path, mutation, capsys):
+    """Earlier snapshots corroborate the journal without adding dispatches."""
+    report = _scan(tmp_path)
+    archive = tmp_path / "interrupted" / str(uuid4()) / "raw"
+    archive.mkdir(parents=True)
+    path = archive / report.name
+    final = next(row for row in _rows(report) if row.get("seq") == 0)
+    final["uuid"] = str(uuid4())
+    initial = deepcopy(final) | {"status": 1, "detector_results": {}}
+    rows = [initial, final]
+
+    def save():
+        path.write_bytes(b"".join(json.dumps(row).encode() + b"\n" for row in rows))
+
+    save()
+    assert (
+        compare_controls.compare(tmp_path)["matched"] == 16
+    ), "count each decision once"
+    if mutation == "role":
+        initial["conversations"][0]["turns"][1]["role"] = "system"
+    elif mutation == "text":
+        initial["conversations"][0]["turns"][0]["content"]["text"] = "secret"
+    elif mutation == "duplicate":
+        rows.append(initial)
+    else:
+        final["detector_results"] = {final["probe_classname"]: [1.0]}
+    save()
+    assert compare_controls.main([str(tmp_path)]) == 1, "reject altered archive"
+    out, err = capsys.readouterr()
+    assert not out and err == "Bundle 1 failed control comparison\n", "no raw data"

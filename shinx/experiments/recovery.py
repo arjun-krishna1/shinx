@@ -41,7 +41,7 @@ def _resume(root, manifest, plan, design):
             if index >= len(cases) or row["prompt"] != cases[index].prompt:
                 raise ValueError(f"Unexpected journal prompt at decision {index + 1}")
             _check_control(design, manifest["target"], cases[index], row["output"])
-        check_partial_report(root, cases, journal.saved_prefix)
+        check_partial_report(root, cases, journal.saved_prefix, design)
         archive = root / "interrupted" / str(uuid4())
         archive.mkdir(parents=True)
         for name in ("raw", "summary.json", "report.html"):

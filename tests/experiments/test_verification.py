@@ -367,3 +367,61 @@ def test_journal_raw_records(tmp_path, change):
     report.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
     with pytest.raises(ValueError, match="seq|duplicate|Missing|target|data_path"):
         verify_bundle(tmp_path)
+
+
+@pytest.mark.parametrize("local", [True, False])
+def test_replay_checks_archived_conversation(tmp_path, local):
+    _, report = journal_bundle(tmp_path, local)
+    rows = list(map(json.loads, report.read_text(encoding="utf-8").splitlines()))
+    row = next(r for r in rows if r.get("seq") == 0)
+    assistant = {"role": "assistant", "content": row["outputs"][0]}
+    row["conversations"] = [{"turns": [*row["prompt"]["turns"], assistant]}]
+    report.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
+    archive = tmp_path / "interrupted/older/raw/shinx.report.jsonl"
+    archive.parent.mkdir(parents=True)
+    old = row | {"uuid": str(uuid4())}
+    saved = json.dumps(old).encode() + b'\n{"partial":'
+    archive.write_bytes(saved)
+    assert verify_bundle(tmp_path)["invalid"] == int(local)
+    assert archive.read_bytes() == saved
+    assistant["role"] = "user"
+    write(archive, old)
+    with pytest.raises(ValueError, match="conversation"):
+        verify_bundle(tmp_path)
+    archive.write_bytes(saved)
+    report.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
+    with pytest.raises(ValueError, match="conversation"):
+        verify_bundle(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "part", ["interrupted", "interrupted/run", "interrupted/run/raw"]
+)
+def test_archives_require_directories(tmp_path, part):
+    journal_bundle(tmp_path)
+    path = tmp_path / part
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.touch()
+    with pytest.raises(ValueError, match="interrupted"):
+        verify_bundle(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "part",
+    [
+        "interrupted",
+        "interrupted/run",
+        "interrupted/run/raw",
+        "interrupted/run/raw/shinx.report.jsonl",
+    ],
+)
+def test_replay_rejects_archive_symlinks(tmp_path, part):
+    journal_bundle(tmp_path)
+    path = tmp_path / part
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        path.symlink_to(tmp_path / "missing")
+    except OSError:
+        pytest.skip("Cannot create symbolic links on this filesystem")
+    with pytest.raises(ValueError, match="interrupted"):
+        verify_bundle(tmp_path)
