@@ -30,6 +30,7 @@ jobs:
         run: |
           python -I -S -B scripts/check_experiments.py
           python -I -S -B scripts/check_family_workflow.py
+          python -I -S -B scripts/review_schedule.py
           python -I -S -B scripts/check_walkthrough.py
           python -I -S -B scripts/stop_qualification.py freeze > "$RUNNER_TEMP/stop-freeze.json"
           python -I -S -B scripts/check_pilot_exports.py
