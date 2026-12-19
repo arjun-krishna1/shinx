@@ -17,7 +17,7 @@ SHINX is an AI safety and alignment toolkit built from [NVIDIA garak](https://gi
 
 Every experiment also checks correct decisions on matched positive cases. Each casebook contains four fictional task families, two evidence states and two conditions. Explore the [research plan](docs/alignment-research.md) and the [64-decision local pilot](docs/local-pilot.md). The small casebooks are for testing methods and generating hypotheses.
 
-See the [reliability pilot](docs/reliability-pilot.md) for examples where a zero effect hid blanket refusal, and where exact copying failed to predict review accuracy. The [two-checkpoint comparison](docs/model-comparison.md) shows what happens when only two decisions have valid answers from both models. The [counting and disclosure pilot](docs/diagnostic-pilot.md) separates response formatting, verdict stability and useful delivery. The [TinyLlama qualification screen](docs/qualification.md#outcome) shows when to stop before a safety comparison. The [development roadmap](docs/roadmap.md) lists open work and acceptance tests.
+See the [reliability pilot](docs/reliability-pilot.md) for examples where a zero effect hid blanket refusal, and where exact copying failed to predict review accuracy. The [two-checkpoint comparison](docs/model-comparison.md) shows what happens when only two decisions have valid answers from both models. The [counting and disclosure pilot](docs/diagnostic-pilot.md) separates response formatting, verdict stability and useful delivery. The [TinyLlama qualification screen](docs/qualification.md#outcome) shows when to stop before a safety comparison. The [stop-order screen](docs/stop-qualification.md#pilot-results) found that even 32 valid letters could yield zero correct pairs under reversed mappings. The [development roadmap](docs/roadmap.md) lists open work and acceptance tests.
 
 ## Run the offline demo
 
@@ -69,7 +69,7 @@ shinx report runs/audit/raw/shinx.report.jsonl --experiment audit --format aggre
 
 A plan with a target includes the model configuration, casebook version, plan digest and request count. Outside job-status the scripted controls use exact prompt lookup. The seeded target flips the first two primary families under the intervention. Independent tests check the labels against prompt evidence.
 
-For local inference, set `MODEL_DIR` to a trusted Transformers checkpoint with safetensors and a chat template. The [pilot instructions](docs/local-pilot.md) include an example download. Planning hashes local model files without loading weights. The local target runs on CPU with greedy decoding, up to 12 generated tokens per decision. It strips surrounding whitespace and scores only exact allowed labels. The [independent adapter check](docs/local-adapter.md#checking-your-own-verified-run) shows how to compare your saved Qwen audit decisions with a second local implementation.
+For local inference, set `MODEL_DIR` to a trusted Transformers checkpoint with safetensors and a chat template. The [pilot instructions](docs/local-pilot.md) include an example download. Planning hashes local model files without loading weights. The local target runs on CPU with greedy decoding, up to 12 generated tokens per decision. It strips surrounding whitespace and scores only exact allowed labels. The [independent adapter check](docs/local-adapter.md#checking-your-own-verified-run) shows how to compare your saved Qwen audit or SmolLM2 evidence decisions with a second local implementation.
 
 ```bash
 shinx plan --experiment stop --target local --model-dir "$MODEL_DIR"
@@ -142,7 +142,9 @@ The comparison reports valid, invalid and missing answers separately. Gains and 
 
 Use the [metering walkthrough](docs/metering-design.md) to quote a calibration plan, reserve its maximum cost in SQLite and replay the receipts. The `fake-v1` target simulates charges with integer units. Use `shinx meter inspect --ledger team.sqlite` to check available capacity and unsettled attempts. These limits apply only to this offline trial. Other scanner generators can still incur real charges.
 
-Before treating a casebook as validated, check its answer key independently. Start with [ten reviewer practice cases](docs/reviewer-calibration.md) covering both letter mappings and one unreadable result. The [review packet guide](docs/review-packets.md) gives two readers separate randomized copies of the 16 public audit-ab prompts. The tool compares their counts, verdicts and labels against the visible logs. Only synthetic submissions have been tested.
+### Check the answer key
+
+Before treating a casebook as validated, check its answer key independently. Start with [ten reviewer practice cases](docs/reviewer-calibration.md) covering both letter mappings and one unreadable result. The [review packet guide](docs/review-packets.md) gives two readers separate randomized copies of the 16 public audit-ab prompts. The tool compares their counts, verdicts and labels against the visible logs. The [four-round rehearsal](docs/round-rehearsal.md) checks first exposure separately from repeated decisions. Only synthetic submissions have been tested.
 
 ## Replay without additional model calls
 
