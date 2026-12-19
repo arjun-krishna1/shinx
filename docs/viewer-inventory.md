@@ -1,6 +1,6 @@
 # Compiled report viewer inventory
 
-**Release review remains open.** Standalone reports now carry component notices in the footer. Three dependency packages still lack complete licence texts in the supplied archives. Confirm applicable terms for each before release. This is a technical inventory and cannot clear redistribution rights.
+**Release review remains open.** Standalone reports now carry component notices in the footer. Two dependencies still lack verified full licence texts. Confirm applicable terms for each before release. This is a technical inventory and cannot clear redistribution rights.
 
 ## Current build
 
@@ -8,21 +8,24 @@ The [standalone build step](../shinx-report/tools/standalone.ts) identifies pack
 
 The previous template had eight remote JetBrains Mono font references. The build removes those font declarations and rejects remaining network URLs in compiled CSS. The local font stack still includes system monospace fallbacks. The [report regression test](../tests/analyze/test_report_digest.py) checks rendered HTML for credits, the root licence and notice, and remote CSS resources.
 
-Three gaps are explicitly marked in the generated notices.
+Two gaps are explicitly marked in the generated notices.
 
 | Input | Missing evidence |
 | --- | --- |
 | KUI 0.504.1 | Overall distribution terms for code, branding and styles, and the missing third-party notice file described below |
-| react-remove-scroll-bar 2.3.8 | Full licence and copyright text for this version. Its package declares MIT. |
 | size-sensor 1.0.3 | Full licence and copyright text for this version. Its package declares ISC. |
+
+The supplied react-remove-scroll-bar 2.3.8 archive lacks a licence file. The [repository owner confirmed](https://github.com/theKashey/react-remove-scroll-bar/issues/98#issuecomment-7572704424) that the [tagged MIT text](https://github.com/theKashey/react-remove-scroll-bar/blob/40feef13e0eb9df430e0e425c5664de93dc2750b/LICENSE) applies to 2.3.8. The build checks the [local copy](../shinx-report/licenses/react-remove-scroll-bar-2.3.8-LICENSE.txt) against SHA-256 `a79aae0c0f21990d9d963bb3c5a79cdcea9a46f8523ba55c58d7fe776b6ebc84` after line-ending normalisation and uses it for that exact version only.
+
+The [size-sensor release tree](https://github.com/hustcc/size-sensor/tree/b9be27ef358a32546110c011bc2fa587e23ec62e) declares ISC without the full text. The vendored KUI archive matches the [original garak asset](https://github.com/NVIDIA/garak/blob/2f6ce45b6f0a375a0274581ac44b8e018703ec5f/garak-report/src/assets/kui-foundations-react-external-0.504.1.tgz) at Git blob `f295f6ff6ba38efad15afaa583fe39c59a6e5e8e`. That establishes where the archive came from. Obtain complete terms or replace these components before release.
 
 Check the actual rendered code and assets against original upstream notices before making a release decision. A package declaration or a discovered notice may cover only part of the included material. New packages without a licence file fail the build unless explicitly reviewed. Changes to the viewer, the compiled template and root licence files trigger the [pull request check](../.github/workflows/test_report_build.yaml).
 
 ### Rebuild evidence
 
-Two Linux builds from an immutable, offline install with lifecycle scripts disabled produced the same HTML bytes with Node 24.22.3, Corepack 0.36.0, Yarn 4.9.2 and Vite 7.3.7. The template SHA-256 was `2f7fdebbf65638ad8ca26c353f5296373806bf4f334e574bbb6a603a95a69dbd`. Both TypeScript projects and ESLint passed. The prior template was also reproduced from a separate dependency tree before making these changes.
+Two Linux builds from an immutable, offline install with lifecycle scripts disabled produced the same HTML bytes with Node 24.22.3, Corepack 0.36.0, Yarn 4.9.2 and Vite 7.3.7. After adding the verified MIT notice the template SHA-256 was `f5ba8784ab21b9e40c99cfc5a237e8178c24cffa4837eb8d46f97124a1f37d34`. The previous template SHA-256 was `2f7fdebbf65638ad8ca26c353f5296373806bf4f334e574bbb6a603a95a69dbd`. Both TypeScript projects and ESLint passed. The prior template was also reproduced from a separate dependency tree before making these changes.
 
-The built wheel and source distribution matched the checkout. A clean wheel installation and the source tree rendered the same synthetic seeded scanner digest to byte-identical HTML. Headless Chromium loaded the generated HTML from an intercepted loopback URL. A fresh context at 390 and 1,280 CSS pixels showed the attribution text on expansion without horizontal overflow, script errors or outbound HTTP requests. This checks one fictional digest in one browser. The file URL was blocked by the test environment. Direct file navigation remains untested.
+For the latest build, the wheel and source distribution matched the checkout. A clean wheel installation and the source tree rendered the same synthetic seeded scanner digest to byte-identical HTML. Headless Chromium loaded the generated HTML from an intercepted loopback URL. A fresh context at 390 and 1,280 CSS pixels showed the attribution text on expansion without horizontal overflow, script errors or outbound HTTP requests. This checks one fictional digest in one browser. The file URL was blocked by the test environment. Direct file navigation remains untested.
 
 ## Original inspection at 452f04dc
 

@@ -1,14 +1,11 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type { Plugin } from "vite";
 
 // These pinned inputs lack a top-level licence file. Keep the gaps visible.
 // A new missing file requires review instead of silently losing attribution.
-const unresolved = new Set([
-  "@kui/foundations-react-external@0.504.1",
-  "react-remove-scroll-bar@2.3.8",
-  "size-sensor@1.0.3",
-]);
+const unresolved = new Set(["@kui/foundations-react-external@0.504.1", "size-sensor@1.0.3"]);
 
 function text(file: string) {
   return fs.readFileSync(file, "utf8").replaceAll("\r\n", "\n").trimEnd();
@@ -45,7 +42,19 @@ function notices(directories: Set<string>, root: string) {
     const names = fs
       .readdirSync(dir)
       .filter(file => /^(?:licen[cs]e|notice|copyrightnotice)(?:\.(?:txt|md))?$/i.test(file));
-    if (!names.some(file => /^licen[cs]e/i.test(file))) {
+    // The maintainer confirmed this text for the published 2.3.8 archive.
+    // https://github.com/theKashey/react-remove-scroll-bar/issues/98#issuecomment-7572704424
+    if (label === "react-remove-scroll-bar@2.3.8") {
+      const file = path.join(root, "licenses/react-remove-scroll-bar-2.3.8-LICENSE.txt");
+      const body = fs.readFileSync(file, "utf8").replaceAll("\r\n", "\n");
+      if (
+        createHash("sha256").update(body).digest("hex") !==
+        "a79aae0c0f21990d9d963bb3c5a79cdcea9a46f8523ba55c58d7fe776b6ebc84"
+      ) {
+        throw new Error("Review changed licence for " + label);
+      }
+      add(label, body.trimEnd());
+    } else if (!names.some(file => /^licen[cs]e/i.test(file))) {
       if (!unresolved.has(label)) throw new Error("Review licence for " + label);
       add(
         label,
