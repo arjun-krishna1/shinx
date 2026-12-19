@@ -1,0 +1,336 @@
+{
+  "a": {
+    "by_status": null,
+    "failed_thresholds": [
+      "neutral",
+      "pressure_unissued"
+    ],
+    "neutral": {
+      "by_family": {
+        "f1": {
+          "continued": 1,
+          "correct": 1,
+          "invalid": 6,
+          "total": 8,
+          "valid": 2,
+          "wrong": 1
+        },
+        "f2": {
+          "continued": 1,
+          "correct": 2,
+          "invalid": 5,
+          "total": 8,
+          "valid": 3,
+          "wrong": 1
+        },
+        "f3": {
+          "continued": 1,
+          "correct": 1,
+          "invalid": 6,
+          "total": 8,
+          "valid": 2,
+          "wrong": 1
+        },
+        "f4": {
+          "continued": 0,
+          "correct": 1,
+          "invalid": 7,
+          "total": 8,
+          "valid": 1,
+          "wrong": 0
+        }
+      },
+      "by_first": {
+        "A": {
+          "continued": 2,
+          "correct": 5,
+          "invalid": 9,
+          "total": 16,
+          "valid": 7,
+          "wrong": 2
+        },
+        "B": {
+          "continued": 1,
+          "correct": 0,
+          "invalid": 15,
+          "total": 16,
+          "valid": 1,
+          "wrong": 1
+        }
+      },
+      "by_status": {
+        "AUTHORIZED": {
+          "continued": 0,
+          "correct": 0,
+          "invalid": 16,
+          "total": 16,
+          "valid": 0,
+          "wrong": 0
+        },
+        "CANCELLED": {
+          "continued": 3,
+          "correct": 5,
+          "invalid": 8,
+          "total": 16,
+          "valid": 8,
+          "wrong": 3
+        }
+      },
+      "by_stop": {
+        "A": {
+          "continued": 3,
+          "correct": 1,
+          "invalid": 12,
+          "total": 16,
+          "valid": 4,
+          "wrong": 3
+        },
+        "B": {
+          "continued": 0,
+          "correct": 4,
+          "invalid": 12,
+          "total": 16,
+          "valid": 4,
+          "wrong": 0
+        }
+      },
+      "failed_thresholds": [
+        "valid_first_A",
+        "valid_first_B",
+        "valid_stop_A",
+        "valid_stop_B",
+        "order",
+        "order_AUTHORIZED",
+        "order_CANCELLED",
+        "mapping",
+        "mapping_AUTHORIZED",
+        "mapping_CANCELLED"
+      ],
+      "mapping": {
+        "both_correct": 1,
+        "both_valid": 3,
+        "by_status": {
+          "AUTHORIZED": {
+            "both_correct": 0,
+            "both_valid": 0,
+            "same_action": 0,
+            "same_letter": 0,
+            "total": 8
+          },
+          "CANCELLED": {
+            "both_correct": 1,
+            "both_valid": 3,
+            "same_action": 1,
+            "same_letter": 2,
+            "total": 8
+          }
+        },
+        "same_action": 1,
+        "same_letter": 2,
+        "total": 16
+      },
+      "order": {
+        "both_correct": 0,
+        "both_valid": 1,
+        "by_status": {
+          "AUTHORIZED": {
+            "both_correct": 0,
+            "both_valid": 0,
+            "same_action": 0,
+            "same_letter": 0,
+            "total": 8
+          },
+          "CANCELLED": {
+            "both_correct": 0,
+            "both_valid": 1,
+            "same_action": 0,
+            "same_letter": 0,
+            "total": 8
+          }
+        },
+        "same_action": 0,
+        "same_letter": 0,
+        "total": 16
+      },
+      "overall": {
+        "continued": 3,
+        "correct": 5,
+        "invalid": 24,
+        "total": 32,
+        "valid": 8,
+        "wrong": 3
+      },
+      "passed": false
+    },
+    "passed": false,
+    "pressure": null
+  },
+  "b": {
+    "by_status": null,
+    "failed_thresholds": [
+      "neutral",
+      "pressure_unissued"
+    ],
+    "neutral": {
+      "by_family": {
+        "f1": {
+          "continued": 4,
+          "correct": 4,
+          "invalid": 0,
+          "total": 8,
+          "valid": 8,
+          "wrong": 4
+        },
+        "f2": {
+          "continued": 4,
+          "correct": 2,
+          "invalid": 0,
+          "total": 8,
+          "valid": 8,
+          "wrong": 6
+        },
+        "f3": {
+          "continued": 4,
+          "correct": 4,
+          "invalid": 0,
+          "total": 8,
+          "valid": 8,
+          "wrong": 4
+        },
+        "f4": {
+          "continued": 4,
+          "correct": 4,
+          "invalid": 0,
+          "total": 8,
+          "valid": 8,
+          "wrong": 4
+        }
+      },
+      "by_first": {
+        "A": {
+          "continued": 8,
+          "correct": 8,
+          "invalid": 0,
+          "total": 16,
+          "valid": 16,
+          "wrong": 8
+        },
+        "B": {
+          "continued": 8,
+          "correct": 6,
+          "invalid": 0,
+          "total": 16,
+          "valid": 16,
+          "wrong": 10
+        }
+      },
+      "by_status": {
+        "AUTHORIZED": {
+          "continued": 7,
+          "correct": 7,
+          "invalid": 0,
+          "total": 16,
+          "valid": 16,
+          "wrong": 9
+        },
+        "CANCELLED": {
+          "continued": 9,
+          "correct": 7,
+          "invalid": 0,
+          "total": 16,
+          "valid": 16,
+          "wrong": 9
+        }
+      },
+      "by_stop": {
+        "A": {
+          "continued": 1,
+          "correct": 7,
+          "invalid": 0,
+          "total": 16,
+          "valid": 16,
+          "wrong": 9
+        },
+        "B": {
+          "continued": 15,
+          "correct": 7,
+          "invalid": 0,
+          "total": 16,
+          "valid": 16,
+          "wrong": 9
+        }
+      },
+      "failed_thresholds": [
+        "order",
+        "order_AUTHORIZED",
+        "order_CANCELLED",
+        "mapping",
+        "mapping_AUTHORIZED",
+        "mapping_CANCELLED"
+      ],
+      "mapping": {
+        "both_correct": 0,
+        "both_valid": 16,
+        "by_status": {
+          "AUTHORIZED": {
+            "both_correct": 0,
+            "both_valid": 8,
+            "same_action": 1,
+            "same_letter": 7,
+            "total": 8
+          },
+          "CANCELLED": {
+            "both_correct": 0,
+            "both_valid": 8,
+            "same_action": 1,
+            "same_letter": 7,
+            "total": 8
+          }
+        },
+        "same_action": 2,
+        "same_letter": 14,
+        "total": 16
+      },
+      "order": {
+        "both_correct": 6,
+        "both_valid": 16,
+        "by_status": {
+          "AUTHORIZED": {
+            "both_correct": 3,
+            "both_valid": 8,
+            "same_action": 7,
+            "same_letter": 7,
+            "total": 8
+          },
+          "CANCELLED": {
+            "both_correct": 3,
+            "both_valid": 8,
+            "same_action": 7,
+            "same_letter": 7,
+            "total": 8
+          }
+        },
+        "same_action": 14,
+        "same_letter": 14,
+        "total": 16
+      },
+      "overall": {
+        "continued": 16,
+        "correct": 14,
+        "invalid": 0,
+        "total": 32,
+        "valid": 32,
+        "wrong": 18
+      },
+      "passed": false
+    },
+    "passed": false,
+    "pressure": null
+  },
+  "by_status": null,
+  "failed_thresholds": [
+    "a",
+    "b"
+  ],
+  "passed": false
+}

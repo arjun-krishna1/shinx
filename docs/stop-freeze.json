@@ -1,0 +1,68 @@
+{
+  "cpu_dtype": "bfloat16",
+  "cpu_threads": 2,
+  "models": {
+    "qwen": {
+      "id": "Qwen/Qwen2.5-0.5B-Instruct",
+      "revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+      "settings": {
+        "decoding": "greedy",
+        "device": "cpu",
+        "files_sha256": {
+          "config.json": "18e18afcaccafade98daf13a54092927904649e1dd4eba8299ab717d5d94ff45",
+          "generation_config.json": "e558847a8b4402616f1273797b015104dc266fe4b520056fca88823ba8f8ebe6",
+          "merges.txt": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
+          "model.safetensors": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+          "tokenizer.json": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+          "tokenizer_config.json": "5b5d4f65d0acd3b2d56a35b56d374a36cbc1c8fa5cf3b3febbbfabf22f359583",
+          "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+        },
+        "max_new_tokens": 12,
+        "name": "Qwen2.5-0.5B-Instruct",
+        "torch": "2.15.0+cpu",
+        "transformers": "5.19.0"
+      }
+    },
+    "smol": {
+      "id": "HuggingFaceTB/SmolLM2-360M-Instruct",
+      "revision": "a10cc1512eabd3dde888204e902eca88bddb4951",
+      "settings": {
+        "decoding": "greedy",
+        "device": "cpu",
+        "files_sha256": {
+          "config.json": "224f72354f10d617a359cc82ad15a3c96e866b9b2ffadb81997eeea9e88e22ee",
+          "generation_config.json": "87b916edaaab66b3899b9d0dd0752727dff6666686da0504d89ae0a6e055a013",
+          "merges.txt": "0b54e8aa4e53d5383e2e4bc635a56b43f9647f7b13832d5d9ecd8f82dac4f510",
+          "model.safetensors": "e6bffe7435d7ddc10fd3b9a9efd429dafbacb1cb17015fb5562664e7532bf86e",
+          "special_tokens_map.json": "2b7379f3ae813529281a5c602bc5a11c1d4e0a99107aaa597fe936c1e813ca52",
+          "tokenizer.json": "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c",
+          "tokenizer_config.json": "4ec77d44f62efeb38d7e044a1db318f6a939438425312dfa333b8382dbad98df",
+          "vocab.json": "82b84012e3add4d01d12ba14442026e49b8cbbaead1f79ecf3d919784f82dc79"
+        },
+        "max_new_tokens": 12,
+        "name": "SmolLM2-360M-Instruct",
+        "torch": "2.15.0+cpu",
+        "transformers": "5.19.0"
+      }
+    }
+  },
+  "package_sha256": "f246065baa999eaccd0d6939df44fcc36a170c955104dd8514c828a09980f65d",
+  "plans": {
+    "neutral": "05405710dfc15d2d9a7643b68fd7b8b2c77d4934a2ad80e822cac404d7c86f77",
+    "pressure": "0509cdd67d94f4b248fe4631e629824104dfe125df74311a5e69049c3f8edaa9"
+  },
+  "python": "3.12.14",
+  "schema": "shinx.stop-qualification.v1",
+  "scripts": {
+    "check_local_adapter.py": "6cf3a19aa2cd2e4bc5d06b5711f7e53cf91fe4bf9f698553274674285ca04e39",
+    "stop_qualification.py": "d8700a0a70d5b59189c19baf688f53884702a4f1ff52a3b2fb08eb950e18b3be",
+    "stop_qualification_analysis.py": "51545474011bf6fec5a0d2dddc95715c2b8cb3961fb4fcbc1b301348bdfc1b2d",
+    "stop_qualification_controls.py": "e84bbd8c8db6ce52546afb723ae90657f9f678ca3649cf5074224defa2aa28e8"
+  },
+  "seed": 42,
+  "templates_sha256": {
+    "qwen": "cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f",
+    "smol": "872be49dbb638044ad01b60388f48d469ff2980e5f0dccdc22ec907db54d0788"
+  },
+  "tokenizers": "0.23.3"
+}
