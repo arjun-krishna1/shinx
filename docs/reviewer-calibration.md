@@ -4,6 +4,8 @@ Use this disposable exercise before opening the [public review packets](review-p
 
 **Only synthetic submissions have been tested.** No human reader has been assessed. A passing score cannot certify independence, identity or suitability to review held-out material.
 
+For a synthetic exercise in locking submissions and detecting disagreement, see the [four-round rehearsal](round-rehearsal.md). It uses a different set of public examples.
+
 ## Before practice
 
 Ask about prior exposure to the examples, answers, source code and study material. Record any familiarity privately. Someone who has seen the practice material or tried it before cannot use this version to qualify as a fresh independent reader. Regeneration changes order and IDs while retaining the same tasks. After a failed attempt, explain the rubric and use newly authored examples for a later assessment. Retire exposed examples.
