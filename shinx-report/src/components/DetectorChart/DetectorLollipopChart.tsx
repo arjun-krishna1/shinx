@@ -8,7 +8,8 @@
  * @license Apache-2.0
  */
 
-import { useRef, useState, useCallback } from "react";
+import { useState, useCallback } from "react";
+import type { ECharts } from "echarts";
 import ReactECharts from "echarts-for-react";
 import { Button, Divider, Flex, Stack, StatusMessage, Text, Tooltip } from "@kui/react";
 import { Info } from "lucide-react";
@@ -40,7 +41,6 @@ const DetectorLollipopChart = ({
   hoveredDetector,
   onHoverDetector,
 }: DetectorLollipopChartProps) => {
-  const chartRef = useRef<ReactECharts>(null);
   const [zeroXPosition, setZeroXPosition] = useState<number | null>(null);
 
   const { option, chartHeight, hasData } = useDetectorChartOptions(
@@ -49,19 +49,11 @@ const DetectorLollipopChart = ({
     hoveredDetector
   );
 
-  /** Calculate the pixel X position of 0 on the chart after render */
-  const handleChartReady = useCallback(() => {
-    if (chartRef.current) {
-      const chart = chartRef.current.getEchartsInstance();
-      try {
-        const pos = chart.convertToPixel("grid", [0, 0]);
-        if (pos && pos[0]) {
-          setZeroXPosition(pos[0]);
-        }
-      } catch {
-        // Chart not ready yet, ignore
-      }
-    }
+  // The grid depends on both the container width and the detector names.
+  // Read it after ECharts has laid out the axes, including after a redraw.
+  const positionLabel = useCallback((chart: ECharts) => {
+    const x = chart.convertToPixel({ xAxisIndex: 0 }, 0);
+    setZeroXPosition(Number.isFinite(x) ? x : null);
   }, []);
 
   return (
@@ -95,11 +87,11 @@ const DetectorLollipopChart = ({
         <>
           {/* Chart */}
           <ReactECharts
-            ref={chartRef}
             option={option}
             style={{ height: chartHeight, cursor: "default" }}
-            onChartReady={handleChartReady}
+            onChartReady={positionLabel}
             onEvents={{
+              rendered: (_event: unknown, chart: ECharts) => positionLabel(chart),
               mouseover: (params: { componentType?: string; data?: { name?: string }; value?: string }) => {
                 // Handle data point hover
                 if (params.data?.name) {

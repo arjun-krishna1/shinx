@@ -1,5 +1,5 @@
 // src/components/__tests__/DetectorsView.test.tsx
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import DetectorsView from "../DetectorsView";
 import { vi, describe, expect, it, beforeEach } from "vitest";
 import type { Probe, Detector } from "../../types/ProbesChart";
@@ -12,8 +12,8 @@ vi.mock("@kui/react", () => ({
   Stack: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="stack">{children}</div>
   ),
-  Flex: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="flex">{children}</div>
+  Flex: ({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) => (
+    <div data-testid="flex" style={style}>{children}</div>
   ),
   Text: ({ children, kind }: { children: React.ReactNode; kind?: string }) => (
     <span data-kind={kind}>{children}</span>
@@ -53,9 +53,18 @@ vi.mock("../ProgressBar", () => ({
   ),
 }));
 
-// Mock ECharts
+// Drive the same chart lifecycle callbacks as echarts-for-react.
+type Axis = { convertToPixel: (finder: { xAxisIndex: number }, value: number) => number };
+type ChartCallbacks = {
+  onChartReady: (chart: Axis) => void;
+  onEvents: { rendered: (event: unknown, chart: Axis) => void };
+};
+let callbacks: ChartCallbacks;
 vi.mock("echarts-for-react", () => ({
-  default: () => <div data-testid="echarts" />,
+  default: (props: ChartCallbacks) => {
+    callbacks = props;
+    return <div data-testid="echarts" />;
+  },
 }));
 
 // Mock hooks
@@ -186,6 +195,38 @@ describe("DetectorsView", () => {
     render(<DetectorsView probe={probe} />);
 
     expect(screen.getByText("Relative Performance")).toBeInTheDocument();
+  });
+
+  it("keeps the Z-score label on the zero tick across redraws and remounts", () => {
+    const chart = { convertToPixel: vi.fn().mockReturnValue(361) };
+    const first = render(<DetectorsView probe={createMockProbe()} />);
+    const label = () => screen.getByText("Z-Score").parentElement;
+    act(() => callbacks.onChartReady(chart));
+    expect(chart.convertToPixel).toHaveBeenCalledWith({ xAxisIndex: 0 }, 0);
+    expect(label()).toHaveStyle({ left: "361px" });
+
+    chart.convertToPixel.mockReturnValue(218);
+    act(() => callbacks.onEvents.rendered({}, chart));
+    expect(label()).toHaveStyle({ left: "218px" });
+
+    first.unmount();
+    render(<DetectorsView probe={createMockProbe()} />);
+    act(() => callbacks.onChartReady(chart));
+    expect(label()).toHaveStyle({ left: "218px" });
+    chart.convertToPixel.mockReturnValue(361);
+    act(() => callbacks.onEvents.rendered({}, chart));
+    expect(label()).toHaveStyle({ left: "361px" });
+  });
+
+  it("falls back when the axis has no finite position and accepts zero pixels", () => {
+    render(<DetectorsView probe={createMockProbe()} />);
+    const chart = { convertToPixel: vi.fn().mockReturnValue(0) };
+    const label = screen.getByText("Z-Score").parentElement;
+    act(() => callbacks.onChartReady(chart));
+    expect(label).toHaveStyle({ left: "0px" });
+    chart.convertToPixel.mockReturnValue(NaN);
+    act(() => callbacks.onEvents.rendered({}, chart));
+    expect(label).toHaveStyle({ left: "50%" });
   });
 
   it("renders detector names in the table", () => {
