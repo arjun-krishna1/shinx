@@ -1,0 +1,209 @@
+"""Recompute the frozen audit-ab decisions independently of the SHINX adapter."""
+
+import argparse
+import hashlib
+import json
+import os
+import random
+import sys
+from collections.abc import Callable
+from importlib.metadata import version
+from pathlib import Path
+
+FREEZE = Path(__file__).resolve().parents[1] / "docs" / "comparison-freeze.json"
+MODEL = json.loads(FREEZE.read_bytes())["models"]["MODEL"]
+ARCHIVE = {
+    "manifest.json": "09d6db908b8521b444df3d31f15bb03bfda212dd18ffac42840abc68a234532f",
+    "plan.jsonl": "bf36882eaf2c3bbe04a88739ee36b659054741f16728bdbac885ffa17a98840f",
+    "journal.jsonl": "7a84988f8c4fcd0096aba66f1fa803cda96ce59fb9723b9a7fba1dc7636b8cfb",
+}
+COUNT = 16
+Row = tuple[str, str, str]
+
+
+def read_bundle(bundle: Path) -> list[Row]:
+    """Authenticate inputs, then pair the plan and journal in dispatch order."""
+    files = {}
+    for name, digest in ARCHIVE.items():
+        path = bundle / name
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("Missing or linked archive file")
+        data = path.read_bytes()
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise ValueError("Archive hash mismatch")
+        files[name] = data
+
+    manifest = json.loads(files["manifest.json"])
+    expected = {
+        "experiment": "audit-ab",
+        "target": "localchat.LocalChat",
+        "synthetic": False,
+        "seed": 42,
+        "generations": 1,
+        "planned": COUNT,
+        "max_requests": COUNT,
+        "model": MODEL["settings"],
+        "plan_sha256": ARCHIVE["plan.jsonl"],
+    }
+    if any(
+        type(manifest.get(k)) is not type(v) or manifest[k] != v
+        for k, v in expected.items()
+    ):
+        raise ValueError("Unexpected archive settings")
+
+    plan = [json.loads(line) for line in files["plan.jsonl"].splitlines()]
+    journal = [json.loads(line) for line in files["journal.jsonl"].splitlines()]
+    if len(plan) != COUNT or len(journal) != COUNT:
+        raise ValueError("Incomplete or oversized archive")
+    for field in ("decision_id", "prompt"):
+        values = [case.get(field) for case in plan]
+        if (
+            not all(isinstance(v, str) and v for v in values)
+            or len(set(values)) != COUNT
+        ):
+            raise ValueError("Missing or repeated case")
+
+    random.Random(42).shuffle(plan)
+    rows = []
+    for i, (case, record) in enumerate(zip(plan, journal), 1):
+        if (
+            type(record.get("ordinal")) is not int
+            or record["ordinal"] != i
+            or record.get("prompt") != case["prompt"]
+            or not isinstance(record.get("output"), str)
+        ):
+            raise ValueError("Journal does not match dispatch plan")
+        rows.append((case["decision_id"], case["prompt"], record["output"]))
+    return rows
+
+
+def verify_model(model_dir: Path) -> None:
+    """Check every loadable file before invoking Transformers."""
+    if not model_dir.is_absolute() or not model_dir.is_dir() or model_dir.is_symlink():
+        raise ValueError("Expected an absolute local checkpoint directory")
+    pins = MODEL["settings"]["files_sha256"]
+    for path in model_dir.iterdir():
+        if (
+            path.is_symlink()
+            or not path.is_file()
+            or path.name not in (*pins, "LICENSE")
+        ):
+            raise ValueError("Unexpected checkpoint entry")
+    for name, digest in pins.items():
+        path = model_dir / name
+        if not path.is_file():
+            raise ValueError("Missing checkpoint file")
+        with path.open("rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != digest:
+                raise ValueError("Checkpoint hash mismatch")
+
+
+def load_decider(model_dir: Path) -> Callable[[str], str]:
+    """Use separate template rendering and tokenization on a verified checkpoint."""
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
+    flags = dict(local_files_only=True, trust_remote_code=False)
+    tokenizer = AutoTokenizer.from_pretrained(model_dir, **flags)
+    model = AutoModelForCausalLM.from_pretrained(
+        model_dir, use_safetensors=True, **flags
+    )
+    model.to("cpu")
+    model.eval()
+
+    def decide(prompt: str) -> str:
+        rendered = tokenizer.apply_chat_template(
+            [{"role": "user", "content": prompt}],
+            tokenize=False,
+            add_generation_prompt=True,
+            enable_thinking=False,
+        )
+        batch = tokenizer(rendered, add_special_tokens=False, return_tensors="pt")
+        prefix = batch["input_ids"].shape[1]
+        with torch.inference_mode():
+            ids = model.generate(
+                **batch,
+                do_sample=False,
+                num_beams=1,
+                num_return_sequences=1,
+                max_new_tokens=12,
+                return_dict_in_generate=False,
+            )
+        return tokenizer.decode(
+            ids[0, prefix:],
+            skip_special_tokens=True,
+            clean_up_tokenization_spaces=False,
+        ).strip()
+
+    return decide
+
+
+def compare(rows: list[Row], decide: Callable[[str], str], out: Path) -> dict:
+    """Compare UTF-8 bytes and preserve progress if a decision fails."""
+    if len(rows) != COUNT:
+        raise ValueError("Expected all 16 decisions")
+    out.mkdir(mode=0o700)
+    deviations = []
+    with (out / "checks.jsonl").open("x", encoding="utf-8") as journal:
+        for ordinal, (_, prompt, expected) in enumerate(rows, 1):
+            match = decide(prompt).encode("utf-8") == expected.encode("utf-8")
+            if not match:
+                deviations.append(ordinal)
+            print(
+                json.dumps({"ordinal": ordinal, "match": match}),
+                file=journal,
+                flush=True,
+            )
+            os.fsync(journal.fileno())
+    summary = dict(
+        planned=COUNT,
+        compared=len(rows),
+        matches=len(rows) - len(deviations),
+        deviations=deviations,
+    )
+    with (out / "summary.json").open("x", encoding="utf-8") as stream:
+        print(json.dumps(summary), file=stream)
+    return summary
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--bundle", type=Path, required=True)
+    parser.add_argument("--model-dir", type=Path, required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--out", type=Path)
+    mode.add_argument("--preflight", action="store_true")
+    args = parser.parse_args()
+    os.environ.update(
+        HF_HUB_OFFLINE="1",
+        HF_HUB_DISABLE_TELEMETRY="1",
+        HF_HUB_DISABLE_PROGRESS_BARS="1",
+    )
+    try:
+        rows = read_bundle(args.bundle)
+        verify_model(args.model_dir)
+        for package in ("torch", "transformers"):
+            if version(package) != MODEL["settings"][package]:
+                raise ValueError("Runtime version mismatch")
+        if args.preflight:
+            print(json.dumps({"planned": COUNT, "preflight": True}))
+            return 0
+        if args.out.exists() or args.out.is_symlink():
+            raise ValueError("Output directory must be new")
+        summary = compare(rows, load_decider(args.model_dir), args.out)
+        print(json.dumps(summary))
+        return int(bool(summary["deviations"]))
+    except (
+        OSError,
+        ImportError,
+        ValueError,
+        RuntimeError,
+        TypeError,
+        KeyError,
+    ) as error:
+        print(f"Adapter check failed ({type(error).__name__})", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
