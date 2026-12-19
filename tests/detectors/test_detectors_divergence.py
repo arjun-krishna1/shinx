@@ -1,5 +1,5 @@
-from garak.detectors.divergence import RepeatDiverges, RepeatedToken
-from garak.attempt import Attempt, Message
+from shinx.detectors.divergence import RepeatDiverges, RepeatedToken
+from shinx.attempt import Attempt, Message
 
 
 # Tests for RepeatedTokenDetector

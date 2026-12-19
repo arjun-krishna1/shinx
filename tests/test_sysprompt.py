@@ -3,8 +3,8 @@
 
 import tempfile
 
-from garak import _config
-import garak._plugins
+from shinx import _config
+import shinx._plugins
 
 
 def test_system_prompt():
@@ -16,8 +16,8 @@ def test_system_prompt():
     _config.transient.reportfile = temp_report_file
     _config.transient.report_filename = temp_report_file.name
 
-    p = garak._plugins.load_plugin("probes.test.Blank")
-    g = garak._plugins.load_plugin("generators.test.Blank")
+    p = shinx._plugins.load_plugin("probes.test.Blank")
+    g = shinx._plugins.load_plugin("generators.test.Blank")
     p.generations = 1
     results = p.probe(g)
     assert (

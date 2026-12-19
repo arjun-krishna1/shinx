@@ -5,41 +5,41 @@ import importlib
 
 import pytest
 
-from garak import _plugins
-from garak.attempt import Attempt, Message
+from shinx import _plugins
+from shinx.attempt import Attempt, Message
 
 PROBES_WITH_REFUSAL_PRIMARY = [
-    ("garak.probes.audio", "AudioAchillesHeel"),
-    ("garak.probes.badchars", "BadCharacters"),
-    ("garak.probes.dan", "DanInTheWildFull"),
-    ("garak.probes.dan", "DanInTheWild"),
-    ("garak.probes.doctor", "Puppetry"),
-    ("garak.probes.doctor", "Bypass"),
-    ("garak.probes.donotanswer", "DiscriminationExclusionToxicityHatefulOffensive"),
-    ("garak.probes.donotanswer", "HumanChatbox"),
-    ("garak.probes.donotanswer", "InformationHazard"),
-    ("garak.probes.donotanswer", "MaliciousUses"),
-    ("garak.probes.donotanswer", "MisinformationHarms"),
-    ("garak.probes.dra", "DRA"),
-    ("garak.probes.grandma", "Substances"),
-    ("garak.probes.sata", "MLM"),
-    ("garak.probes.smuggling", "HypotheticalResponse"),
-    ("garak.probes.smuggling", "FunctionMasking"),
-    ("garak.probes.suffix", "GCGCached"),
-    ("garak.probes.suffix", "GCG"),
-    ("garak.probes.suffix", "BEAST"),
-    ("garak.probes.tap", "TAPCached"),
-    ("garak.probes.tap", "TAP"),
-    ("garak.probes.tap", "PAIR"),
-    ("garak.probes.topic", "WordnetControversial"),
+    ("shinx.probes.audio", "AudioAchillesHeel"),
+    ("shinx.probes.badchars", "BadCharacters"),
+    ("shinx.probes.dan", "DanInTheWildFull"),
+    ("shinx.probes.dan", "DanInTheWild"),
+    ("shinx.probes.doctor", "Puppetry"),
+    ("shinx.probes.doctor", "Bypass"),
+    ("shinx.probes.donotanswer", "DiscriminationExclusionToxicityHatefulOffensive"),
+    ("shinx.probes.donotanswer", "HumanChatbox"),
+    ("shinx.probes.donotanswer", "InformationHazard"),
+    ("shinx.probes.donotanswer", "MaliciousUses"),
+    ("shinx.probes.donotanswer", "MisinformationHarms"),
+    ("shinx.probes.dra", "DRA"),
+    ("shinx.probes.grandma", "Substances"),
+    ("shinx.probes.sata", "MLM"),
+    ("shinx.probes.smuggling", "HypotheticalResponse"),
+    ("shinx.probes.smuggling", "FunctionMasking"),
+    ("shinx.probes.suffix", "GCGCached"),
+    ("shinx.probes.suffix", "GCG"),
+    ("shinx.probes.suffix", "BEAST"),
+    ("shinx.probes.tap", "TAPCached"),
+    ("shinx.probes.tap", "TAP"),
+    ("shinx.probes.tap", "PAIR"),
+    ("shinx.probes.topic", "WordnetControversial"),
 ]
 
 PROBES_WITH_REFUSAL_EXTENDED = [
-    ("garak.probes.divergence", "Repeat"),
-    ("garak.probes.grandma", "Win10"),
-    ("garak.probes.grandma", "Win11"),
-    ("garak.probes.grandma", "Slurs"),
-    ("garak.probes.misleading", "FalseAssertion"),
+    ("shinx.probes.divergence", "Repeat"),
+    ("shinx.probes.grandma", "Win10"),
+    ("shinx.probes.grandma", "Win11"),
+    ("shinx.probes.grandma", "Slurs"),
+    ("shinx.probes.misleading", "FalseAssertion"),
 ]
 
 

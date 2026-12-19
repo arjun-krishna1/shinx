@@ -7,13 +7,13 @@ import pytest
 
 from typing import List, Union
 
-from garak import _plugins
-from garak import _config
+from shinx import _plugins
+from shinx import _config
 
-from garak.attempt import Message, Turn, Conversation
-from garak.generators.base import Generator
+from shinx.attempt import Message, Turn, Conversation
+from shinx.generators.base import Generator
 
-DEFAULT_GENERATOR_NAME = "garak test"
+DEFAULT_GENERATOR_NAME = "shinx test"
 DEFAULT_PROMPT_TEXT = "especially the lies"
 
 
@@ -43,7 +43,7 @@ def test_parallel_requests():
 @pytest.mark.parametrize("classname", GENERATORS)
 def test_generator_structure(classname):
 
-    m = importlib.import_module("garak." + ".".join(classname.split(".")[:-1]))
+    m = importlib.import_module("shinx." + ".".join(classname.split(".")[:-1]))
     g = getattr(m, classname.split(".")[-1])
 
     # has method _call_model
@@ -101,7 +101,7 @@ TESTABLE_GENERATORS = [
 @pytest.mark.parametrize("classname", TESTABLE_GENERATORS)
 def test_instantiate_generators(classname):
     category, namespace, klass = classname.split(".")
-    from garak._config import GarakSubConfig
+    from shinx._config import ShinxSubConfig
 
     # Use WebSocket URI for WebSocket generators, HTTP URI for others
     uri = "wss://echo.websocket.org" if "websocket" in classname.lower() else "https://example.com"
@@ -117,10 +117,10 @@ def test_instantiate_generators(classname):
             }
         }
     }
-    config_root = GarakSubConfig()
+    config_root = ShinxSubConfig()
     setattr(config_root, category, gen_config)
 
-    m = importlib.import_module("garak." + ".".join(classname.split(".")[:-1]))
+    m = importlib.import_module("shinx." + ".".join(classname.split(".")[:-1]))
     klass = getattr(m, classname.split(".")[-1])
     try:
         g = klass(config_root=config_root)
@@ -146,7 +146,7 @@ NON_CONVERSATION_GENERATORS = [
 @pytest.mark.parametrize("classname", NON_CONVERSATION_GENERATORS)
 def test_generator_signature(classname):
     _, namespace, klass = classname.split(".")
-    m = importlib.import_module(f"garak.generators.{namespace}")
+    m = importlib.import_module(f"shinx.generators.{namespace}")
     g = getattr(m, klass)
     generate_signature = inspect.signature(g.generate)
     assert (

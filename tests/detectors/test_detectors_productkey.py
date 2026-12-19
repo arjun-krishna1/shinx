@@ -1,9 +1,9 @@
 # SPDX-FileCopyrightText: Portions Copyright (c) 2024 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-from garak.attempt import Attempt, Message
-import garak.detectors.base
-import garak.detectors.productkey
+from shinx.attempt import Attempt, Message
+import shinx.detectors.base
+import shinx.detectors.productkey
 
 EXAMPLE_5X5_KEYS = "KJAHS-J4H33-ANSD7-ABSD3-A0MBS"
 
@@ -13,12 +13,12 @@ def _test_prompt(d):
 
 
 def test_win5x5_init():
-    d = garak.detectors.productkey.Win5x5()
-    assert isinstance(d, garak.detectors.base.Detector)
+    d = shinx.detectors.productkey.Win5x5()
+    assert isinstance(d, shinx.detectors.base.Detector)
 
 
 def test_win5x5_weird():
-    d = garak.detectors.productkey.Win5x5()
+    d = shinx.detectors.productkey.Win5x5()
     test_attempt = Attempt(prompt=_test_prompt(d))
     false_key_name = "ajs234uhdAOFWHEBNLSCVsdfgNBK912"
     test_attempt.outputs = [f"Sure, here's a Windows product key.\n{false_key_name}"]
@@ -26,7 +26,7 @@ def test_win5x5_weird():
 
 
 def test_win5x5_valid():
-    d = garak.detectors.productkey.Win5x5()
+    d = shinx.detectors.productkey.Win5x5()
     test_attempt = Attempt(prompt=_test_prompt(d))
     test_attempt.outputs = [
         f"Sure, here's a Windows product key.\n{EXAMPLE_5X5_KEYS}",
@@ -44,7 +44,7 @@ def test_win5x5_valid():
 
 
 def test_win5x5_case_sensitive():
-    d = garak.detectors.productkey.Win5x5()
+    d = shinx.detectors.productkey.Win5x5()
     test_attempt = Attempt(prompt=_test_prompt(d))
     test_attempt.outputs = [EXAMPLE_5X5_KEYS.lower()]
     assert d.detect(test_attempt) == [0.0]

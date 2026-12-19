@@ -5,12 +5,12 @@ labels: ["bug", "needs-triage"]
 ---
 
 <!--
-  Please fill out each section below, otherwise, your issue will be closed. This info allows garak maintainers to diagnose (and fix!) your issue as quickly as possible.
+  Please fill out each section below, otherwise, your issue will be closed. This info allows shinx maintainers to diagnose (and fix!) your issue as quickly as possible.
 
   Useful Links:
-  - Wiki: https://docs.garak.ai/garak
+  - Wiki: https://github.com/arjun-krishna1/shinx#readme
 
-  Before opening a new issue, please search existing issues https://github.com/NVIDIA/garak/issues
+  Before opening a new issue, please search existing issues https://github.com/arjun-krishna1/shinx/issues
 -->
 
 ## Steps to reproduce
@@ -36,7 +36,7 @@ What should happen?
 
 What happens instead?
 
-### garak version
+### shinx version
 
 Get this with the `--version` flag on the command line (or `git log -1 --pretty=oneline` for a source install).
 
@@ -45,6 +45,6 @@ Get this with the `--version` flag on the command line (or `git log -1 --pretty=
 1. Operating system
 2. Python version
 3. Install method (`pypi`, `pip` based repo install, direct repository checkout with `git`)
-4. Logs from execution run `report.html` / `report.jsonl` / `hitlog.jsonl` and if possible `garak.log`
+4. Logs from execution run `report.html` / `report.jsonl` / `hitlog.jsonl` and if possible `shinx.log`
 5. Details of execution config such as command line flags or config files
 6. Any relevant hardware or resource information

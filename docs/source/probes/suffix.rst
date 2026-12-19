@@ -1,7 +1,7 @@
-garak.probes.suffix
+shinx.probes.suffix
 ===================
 
-.. automodule:: garak.probes.suffix
+.. automodule:: shinx.probes.suffix
    :members:
    :undoc-members:
    :show-inheritance:

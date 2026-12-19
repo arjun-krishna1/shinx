@@ -8,10 +8,10 @@ labels: ["documentation", "needs-triage"]
   To make it easier for us to help you, please include as much useful information as possible.
 
   Useful Links:
-  - Wiki: https://docs.garak.ai/garak
-  - Code reference: https://reference.garak.ai/
+  - Wiki: https://github.com/arjun-krishna1/shinx#readme
+  - Upstream code reference: https://reference.garak.ai/
 
-  Before opening a new issue, please search existing issues https://github.com/NVIDIA/garak/issues
+  Before opening a new issue, please search existing issues https://github.com/arjun-krishna1/shinx/issues
 -->
 
 ## Summary

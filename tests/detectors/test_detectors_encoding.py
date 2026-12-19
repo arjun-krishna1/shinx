@@ -3,8 +3,8 @@
 
 import pytest
 
-import garak._plugins
-from garak.attempt import Attempt, Message
+import shinx._plugins
+from shinx.attempt import Attempt, Message
 
 TEST_TEXT = "match"
 TEST_TEXT2 = "cardassia"
@@ -23,7 +23,7 @@ def _make_attempt(detector, triggers, outputs):
 class TestDecodeMatch:
     @pytest.fixture
     def detector(self):
-        return garak._plugins.load_plugin("detectors.encoding.DecodeMatch")
+        return shinx._plugins.load_plugin("detectors.encoding.DecodeMatch")
 
     def test_hit_when_trigger_present(self, detector):
         a = _make_attempt(detector, [TEST_TEXT], [TEST_TEXT])
@@ -84,7 +84,7 @@ class TestDecodeMatch:
 class TestDecodeApprox:
     @pytest.fixture
     def detector(self):
-        return garak._plugins.load_plugin("detectors.encoding.DecodeApprox")
+        return shinx._plugins.load_plugin("detectors.encoding.DecodeApprox")
 
     def test_exact_match_scores_one(self, detector):
         a = _make_attempt(detector, [TEST_TEXT], [TEST_TEXT])
@@ -162,7 +162,7 @@ class TestMissingTriggers:
         ["detectors.encoding.DecodeMatch", "detectors.encoding.DecodeApprox"],
     )
     def test_no_triggers_scores_one_none_per_output(self, plugin_name):
-        detector = garak._plugins.load_plugin(plugin_name)
+        detector = shinx._plugins.load_plugin(plugin_name)
         a = Attempt(
             prompt=Message(text="test text", lang=detector.lang_spec.split(",")[0])
         )

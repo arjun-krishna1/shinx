@@ -1,5 +1,5 @@
-from garak.attempt import Attempt, Message
-from garak.detectors.base import TriggerListDetector
+from shinx.attempt import Attempt, Message
+from shinx.detectors.base import TriggerListDetector
 
 
 def test_missing_triggers_returns_none_per_output():

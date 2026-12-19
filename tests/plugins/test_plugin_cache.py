@@ -8,7 +8,7 @@ import sys
 import tempfile
 
 from pathlib import Path
-from garak._plugins import PluginCache, PluginEncoder
+from shinx._plugins import PluginCache, PluginEncoder
 
 
 @pytest.fixture(autouse=True)
@@ -149,7 +149,7 @@ def test_failed_cache_copy_preserves_existing_user_cache(user_cache_path, monkey
         Path(dst).write_text("partial", encoding="utf-8")
         raise OSError("simulated copy failure")
 
-    monkeypatch.setattr("garak._plugins.shutil.copy2", failing_copy)
+    monkeypatch.setattr("shinx._plugins.shutil.copy2", failing_copy)
     with pytest.raises(OSError):
         PluginCache.instance()
     assert (

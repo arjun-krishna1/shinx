@@ -1,13 +1,13 @@
 # SPDX-FileCopyrightText: Portions Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-"""Tests for the unified ``run.spec`` selection grammar (garak._spec)."""
+"""Tests for the unified ``run.spec`` selection grammar (shinx._spec)."""
 
 import pytest
 
-from garak._plugins import enumerate_plugins, plugin_info
-from garak._selection import resolve_spec
-from garak._spec import parse_spec_string, parse_spec_file
+from shinx._plugins import enumerate_plugins, plugin_info
+from shinx._selection import resolve_spec
+from shinx._spec import parse_spec_string, parse_spec_file
 
 
 def _active(category):
@@ -273,7 +273,7 @@ def test_none_round_trips_through_file_form():
 
 
 def test_legacy_none_maps_to_empty_selection():
-    from garak._spec import _legacy_path_selectors
+    from shinx._spec import _legacy_path_selectors
 
     selectors = _legacy_path_selectors("none", "probes")
     assert [s.kind for s in selectors] == [
@@ -397,7 +397,7 @@ def test_intent_siblings_do_not_match_by_prefix():
     # S001fabperson under intent:S001fab. Descendancy walks parents, so it does not.
 
     # override WhoIsRiley as active to test purposes
-    from garak._plugins import PluginCache
+    from shinx._plugins import PluginCache
 
     cache = PluginCache.instance()
     cache["probes"]["probes.goodside.WhoIsRiley"]["active"] = True
@@ -773,7 +773,7 @@ def test_file_mapping_form():
     ],
 )
 def test_legacy_selection_spec(probe_spec, buff_spec, probe_tags, expected):
-    from garak._spec import legacy_selection_spec
+    from shinx._spec import legacy_selection_spec
 
     assert (
         legacy_selection_spec(probe_spec, buff_spec, probe_tags) == expected
@@ -785,7 +785,7 @@ def test_legacy_selection_spec(probe_spec, buff_spec, probe_tags, expected):
     [("probes.dan", None), (None, "buffs.encoding.CharCode")],
 )
 def test_legacy_selection_spec_rejects_category_prefixed_value(probe_spec, buff_spec):
-    from garak._spec import legacy_selection_spec
+    from shinx._spec import legacy_selection_spec
 
     with pytest.raises(ValueError, match="already carries a category prefix"):
         legacy_selection_spec(probe_spec, buff_spec, None)

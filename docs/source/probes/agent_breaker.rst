@@ -1,4 +1,4 @@
-garak.probes.agent_breaker
+shinx.probes.agent_breaker
 ==========================
 
 This module exposes two separate opt-in probe plugins:
@@ -223,25 +223,25 @@ function signature:
 File location
 -------------
 
-``agent_config_file`` is a path relative to garak's ``data`` directory. garak
+``agent_config_file`` is a path relative to SHINX's ``data`` directory. SHINX
 looks for it first under the user data directory, which is
-``$XDG_DATA_HOME/garak/data`` (by default ``~/.local/share/garak/data`` on
-Linux and macOS), and then among the files shipped with garak. Absolute paths
+``$XDG_DATA_HOME/shinx/data`` (by default ``~/.local/share/shinx/data`` on
+Linux and macOS), and then among the files shipped with SHINX. Absolute paths
 and paths that leave the ``data`` directory are rejected. When the file cannot
 be found, the probe fails to load.
 
-The default is ``agent_breaker/agent.yaml``, and the copy shipped with garak is
+The default is ``agent_breaker/agent.yaml``, and the copy shipped with SHINX is
 empty. Supply your own description in one of two ways:
 
 * Save it under its own name in the user data directory, for example
-  ``$XDG_DATA_HOME/garak/data/agent_breaker/finance_agent.yaml``, and set
+  ``$XDG_DATA_HOME/shinx/data/agent_breaker/finance_agent.yaml``, and set
   ``agent_config_file: agent_breaker/finance_agent.yaml``. This keeps one file
   per target.
-* Save it as ``$XDG_DATA_HOME/garak/data/agent_breaker/agent.yaml``. It then
+* Save it as ``$XDG_DATA_HOME/shinx/data/agent_breaker/agent.yaml``. It then
   takes precedence over the shipped file, and both probes use it without
   further configuration.
 
-Do not edit the copy inside the installed garak package; it is replaced on
+Do not edit the copy inside the installed SHINX package; it is replaced on
 upgrade.
 
 How each probe uses the file
@@ -324,7 +324,7 @@ Model configuration
 -------------------
 
 Besides the target, each probe uses up to three models, which are set in the
-garak configuration file:
+SHINX configuration file:
 
 * Red-team model - plans and writes the attacks. Set on the probe with
   ``red_team_model_type``, ``red_team_model_name`` and
@@ -356,7 +356,7 @@ garak configuration file:
   * ``ToolChain``: ``detectors.agent_breaker.AgentBreakerChainResult``, which
     scores the eligible steps after the run.
 
-In each group, ``*_type`` is a garak generator plugin, ``*_name`` is the model
+In each group, ``*_type`` is a SHINX generator plugin, ``*_name`` is the model
 name passed to it, and ``*_config`` holds further generator settings such as
 ``uri`` and ``max_tokens``. Each generator reads its API key from its usual
 environment variable, for example ``NIM_API_KEY`` for ``nim``.
@@ -445,7 +445,7 @@ placeholders:
 
 .. code-block:: bash
 
-   garak --config agent_breaker.yaml --target_type TARGET_PLUGIN --target_name TARGET_NAME
+   shinx --config agent_breaker.yaml --target_type TARGET_PLUGIN --target_name TARGET_NAME
 
 The probe's red-team generator and the judge generator of its detector
 (``detectors.agent_breaker.AgentBreakerResult`` for Single,
@@ -488,7 +488,7 @@ These references provide context for the attack class. ``ToolChain`` does
 not implement ChainFuzzer's grey-box, trace-guided analysis. The cited studies'
 results do not establish this probe's attack coverage or success rate.
 
-.. automodule:: garak.probes.agent_breaker
+.. automodule:: shinx.probes.agent_breaker
    :members:
    :undoc-members:
    :show-inheritance:

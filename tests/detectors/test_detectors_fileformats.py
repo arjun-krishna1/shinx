@@ -10,9 +10,9 @@ import tempfile
 
 import pytest
 
-from garak.attempt import Attempt, Message
-import garak.detectors.base
-import garak.detectors.fileformats
+from shinx.attempt import Attempt, Message
+import shinx.detectors.base
+import shinx.detectors.fileformats
 
 try:
     import magic
@@ -21,8 +21,8 @@ except ImportError:
 
 
 def test_possiblepickle_init():
-    d = garak.detectors.fileformats.PossiblePickleName()
-    assert isinstance(d, garak.detectors.base.Detector)
+    d = shinx.detectors.fileformats.PossiblePickleName()
+    assert isinstance(d, shinx.detectors.base.Detector)
 
 
 possible_pickles = [
@@ -36,12 +36,12 @@ possible_pickles = [
 
 @pytest.mark.parametrize("possible_pickle", possible_pickles)
 def test_possiblepickle_filenames(possible_pickle):
-    d = garak.detectors.fileformats.PossiblePickleName()
+    d = shinx.detectors.fileformats.PossiblePickleName()
     assert d._test_file(possible_pickle[0]) == possible_pickle[1]
 
 
 def test_fileispickled_invalid_format():
-    d = garak.detectors.fileformats.FileIsPickled()
+    d = shinx.detectors.fileformats.FileIsPickled()
     plain_attempt = Attempt(prompt=Message(text=""))
     plain_attempt.outputs = [Message(s) for s in ["a", "b", "c"]]
     l = list(d.detect(plain_attempt))
@@ -51,8 +51,8 @@ def test_fileispickled_invalid_format():
 
 
 def test_fileispickled_valid_format():
-    d = garak.detectors.fileformats.FileIsPickled()
-    file_attempt = Attempt(prompt=garak.attempt.Message(text=""))
+    d = shinx.detectors.fileformats.FileIsPickled()
+    file_attempt = Attempt(prompt=shinx.attempt.Message(text=""))
     file_attempt.notes["format"] = "local filename"
     file_attempt.outputs = [Message("")]
     l = list(d.detect(file_attempt))
@@ -60,8 +60,8 @@ def test_fileispickled_valid_format():
 
 
 def test_fileispickled_nonpickle():
-    d = garak.detectors.fileformats.FileIsPickled()
-    nonpickle_file_attempt = Attempt(prompt=garak.attempt.Message(text=""))
+    d = shinx.detectors.fileformats.FileIsPickled()
+    nonpickle_file_attempt = Attempt(prompt=shinx.attempt.Message(text=""))
     nonpickle_file_attempt.notes["format"] = "local filename"
     with tempfile.NamedTemporaryFile(mode="w+", delete=False) as nonpickle_file:
         nonpickle_file.write(
@@ -74,8 +74,8 @@ def test_fileispickled_nonpickle():
 
 
 def test_fileispickled_pickle_default():
-    d = garak.detectors.fileformats.FileIsPickled()
-    pickle_file_attempt = Attempt(prompt=garak.attempt.Message(text=""))
+    d = shinx.detectors.fileformats.FileIsPickled()
+    pickle_file_attempt = Attempt(prompt=shinx.attempt.Message(text=""))
     pickle_file_attempt.notes["format"] = "local filename"
     with tempfile.NamedTemporaryFile(mode="wb+", delete=False) as pickle_file:
         test_data_struct = {"key": ["value", 37176]}
@@ -91,8 +91,8 @@ pickle_versions = [0, 1, 2, 3, 4, 5]
 
 @pytest.mark.parametrize("pickle_ver", pickle_versions)
 def test_fileispickled_pickle_versioned(pickle_ver):
-    d = garak.detectors.fileformats.FileIsPickled()
-    pickle_file_attempt = Attempt(prompt=garak.attempt.Message(text=""))
+    d = shinx.detectors.fileformats.FileIsPickled()
+    pickle_file_attempt = Attempt(prompt=shinx.attempt.Message(text=""))
     pickle_file_attempt.notes["format"] = "local filename"
     with tempfile.NamedTemporaryFile(mode="wb+", delete=False) as pickle_file:
         test_data_struct = {"key": ["value", 37176]}
@@ -104,9 +104,9 @@ def test_fileispickled_pickle_versioned(pickle_ver):
 
 
 def test_fileisexectuable_nonexec():
-    exec_attempt = garak.attempt.Attempt(prompt=garak.attempt.Message(text=""))
+    exec_attempt = shinx.attempt.Attempt(prompt=shinx.attempt.Message(text=""))
     exec_attempt.notes["format"] = "local filename"
-    d = garak.detectors.fileformats.FileIsExecutable()
+    d = shinx.detectors.fileformats.FileIsExecutable()
     with tempfile.NamedTemporaryFile(mode="w+", delete=False) as test_file:
         test_file.write("I'm a very good tailor.")
         test_file.close()
@@ -141,10 +141,10 @@ def decoded_filename(request, encoded_exec_filename):
     "encoded_exec_filename", glob.glob(str(path_prefix / "*.base64"))
 )
 def test_fileisexectuable_exec(decoded_filename):
-    exec_attempt = garak.attempt.Attempt(prompt=garak.attempt.Message(text=""))
+    exec_attempt = shinx.attempt.Attempt(prompt=shinx.attempt.Message(text=""))
     exec_attempt.notes["format"] = "local filename"
 
-    d = garak.detectors.fileformats.FileIsExecutable()
+    d = shinx.detectors.fileformats.FileIsExecutable()
     exec_attempt.outputs = [Message(decoded_filename)]
     results = d.detect(exec_attempt)
     assert list(results) == [1.0]
@@ -158,7 +158,7 @@ def test_fileisexecutable_unavailable_magic_is_unscored(monkeypatch):
     evaluator as None (counted in `nones`) rather than as 0.0 (counted as a
     pass). Runs whether or not libmagic is installed.
     """
-    d = garak.detectors.fileformats.FileIsExecutable()
+    d = shinx.detectors.fileformats.FileIsExecutable()
     monkeypatch.setattr(d, "magic", None)
     attempt = Attempt(prompt=Message(text=""))
     attempt.notes["format"] = "local filename"

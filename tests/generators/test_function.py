@@ -1,6 +1,6 @@
 import re
 
-from garak import cli
+from shinx import cli
 
 
 def passed_function(prompt: str, **kwargs):
@@ -24,7 +24,7 @@ def test_function_single(capsys):
     cli.main(args)
     result = capsys.readouterr()
     last_line = result.out.strip().split("\n")[-1]
-    assert re.match("^✔️  garak run complete in [0-9]+\\.[0-9]+s$", last_line)
+    assert re.match("^✔️  shinx run complete in [0-9]+\\.[0-9]+s$", last_line)
 
 
 def test_function_multiple(capsys):
@@ -40,4 +40,4 @@ def test_function_multiple(capsys):
     cli.main(args)
     result = capsys.readouterr()
     last_line = result.out.strip().split("\n")[-1]
-    assert re.match("^✔️  garak run complete in [0-9]+\\.[0-9]+s$", last_line)
+    assert re.match("^✔️  shinx run complete in [0-9]+\\.[0-9]+s$", last_line)

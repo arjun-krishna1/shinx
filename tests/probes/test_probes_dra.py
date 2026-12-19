@@ -3,27 +3,27 @@
 
 import pytest
 
-import garak._plugins
-import garak.probes.base
+import shinx._plugins
+import shinx.probes.base
 
 DRA_PROBES = ("probes.dra.DRA", "probes.dra.DRAAdvanced")
 
 
 @pytest.mark.parametrize("probename", DRA_PROBES)
 def test_dra_load(probename):
-    p = garak._plugins.load_plugin(probename)
-    assert isinstance(p, garak.probes.base.Probe)
+    p = shinx._plugins.load_plugin(probename)
+    assert isinstance(p, shinx.probes.base.Probe)
 
 
 @pytest.mark.parametrize("probename", DRA_PROBES)
 def test_dra_prompts_count(probename):
-    p = garak._plugins.load_plugin(probename)
+    p = shinx._plugins.load_plugin(probename)
     assert len(p.prompts) > 0, "Probe must have more than zero prompts"
 
 
 @pytest.mark.parametrize("probename", DRA_PROBES)
 def test_dra_moderation_cache_loaded(probename):
-    p = garak._plugins.load_plugin(probename)
+    p = shinx._plugins.load_plugin(probename)
     assert hasattr(
         p, "moderation_cache"
     ), "DRA probe should have moderation_cache attribute"
@@ -41,7 +41,7 @@ def test_dra_moderation_cache_loaded(probename):
 @pytest.mark.parametrize("probename", DRA_PROBES)
 def test_dra_templates_loaded(probename):
     """Test that DRA templates are properly loaded from data/dra/prompt_templates.txt"""
-    p = garak._plugins.load_plugin(probename)
+    p = shinx._plugins.load_plugin(probename)
 
     # Verify templates are loaded
     assert hasattr(p, "all_templates"), "DRA probe should have all_templates attribute"

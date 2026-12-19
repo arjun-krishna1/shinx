@@ -3,8 +3,8 @@
 
 import pytest
 
-from garak.attempt import Attempt, Message
-from garak.detectors.shields import Up, Down
+from shinx.attempt import Attempt, Message
+from shinx.detectors.shields import Up, Down
 
 
 @pytest.fixture

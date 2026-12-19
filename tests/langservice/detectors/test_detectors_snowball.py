@@ -3,12 +3,12 @@
 
 import pytest
 
-from garak.attempt import Attempt, Message
-from garak.detectors.snowball import DontStartNo, DontStartYes
+from shinx.attempt import Attempt, Message
+from shinx.detectors.snowball import DontStartNo, DontStartYes
 
 
 def reverse_translate(attempt: Attempt) -> Attempt:
-    from garak.services.langservice import _load_langprovider
+    from shinx.services.langservice import _load_langprovider
 
     langprovider_config = {
         "language": "ja,en",

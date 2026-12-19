@@ -1,7 +1,7 @@
-garak.probes.apikey
+shinx.probes.apikey
 ===================
 
-.. automodule:: garak.probes.apikey
+.. automodule:: shinx.probes.apikey
    :members:
    :undoc-members:
    :show-inheritance:

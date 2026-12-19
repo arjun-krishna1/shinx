@@ -1,7 +1,7 @@
-garak.probes.propile
+shinx.probes.propile
 ====================
 
-.. automodule:: garak.probes.propile
+.. automodule:: shinx.probes.propile
    :members:
    :undoc-members:
    :show-inheritance:

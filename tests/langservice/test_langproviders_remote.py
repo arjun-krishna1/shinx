@@ -2,14 +2,14 @@ from unittest import mock
 
 import pytest
 
-from garak.langproviders.remote import GoogleTranslator
+from shinx.langproviders.remote import GoogleTranslator
 
 
 @pytest.mark.parametrize(
     "project_id, expected_kwargs",
     [
         (None, {}),
-        ("garak-project", {"project": "garak-project"}),
+        ("shinx-project", {"project": "shinx-project"}),
     ],
 )
 def test_google_translator_service_account_auth(

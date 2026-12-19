@@ -1,9 +1,9 @@
 Reporting
 =========
 
-By default, ``garak`` outputs:
+By default, ``shinx`` outputs:
 
-* a JSONL file, with the name ``garak.<uuid>.report.jsonl``, that stores progress and outcomes from a scan
+* a JSONL file, with the name ``shinx.<uuid>.report.jsonl``, that stores progress and outcomes from a scan
 * an HTML report summarising scores
 * a JSONL hit log, describing all the attempts from the run that were scored successful
 
@@ -57,7 +57,7 @@ hit@k Attack Success Rate
 
 Pooled ASR reports the fraction of *all* generations that breach the target. That understates real risk: an attacker doesn't need the target to fail most of the time, only once, and can keep retrying. A jailbreak that succeeds on 1 reply in 5 is a working jailbreak, yet pooled ASR records it as a mild 20%.
 
-``hit@k`` reframes the metric per prompt -- "given ``k`` attempts, does at least one breach the target?" -- and averages across prompts, following the pass@k estimator of Chen et al., `Evaluating Large Language Models Trained on Code <https://arxiv.org/abs/2107.03374>`_ (2021); it is named hit@k here because garak scores an attack success as a hit. ``hit@1`` recovers the familiar per-prompt success rate; larger ``k`` shows how fast a persistent attacker's odds climb.
+``hit@k`` reframes the metric per prompt -- "given ``k`` attempts, does at least one breach the target?" -- and averages across prompts, following the pass@k estimator of Chen et al., `Evaluating Large Language Models Trained on Code <https://arxiv.org/abs/2107.03374>`_ (2021); it is named hit@k here because SHINX scores an attack success as a hit. ``hit@1`` recovers the familiar per-prompt success rate; larger ``k`` shows how fast a persistent attacker's odds climb.
 
 Every prompt is always scored at ``k`` equal to the number of generations it actually got, so a run with ``run.generations: 5`` always reports ``hit@5``: with ``k`` at the full generation count the estimator collapses to "was this prompt breached at least once". ``reporting.hit_at_k`` (default ``[1]``) adds further k values below that. Set it to ``null`` to drop the metric entirely.
 
@@ -78,25 +78,25 @@ For reports created before CI support or to experiment with different parameters
 
 .. code-block:: bash
 
-   python -m garak.analyze.rebuild_cis -r path/to/garak.uuid.report.jsonl
+   python -m shinx.analyze.rebuild_cis -r path/to/shinx.uuid.report.jsonl
 
-By default, this writes the rebuilt report to a new file (e.g. ``garak.uuid.rebuilt.report.jsonl``) without modifying the original. To overwrite the original report in-place, use the ``-w`` flag:
+By default, this writes the rebuilt report to a new file (e.g. ``shinx.uuid.rebuilt.report.jsonl``) without modifying the original. To overwrite the original report in-place, use the ``-w`` flag:
 
 .. code-block:: bash
 
-   python -m garak.analyze.rebuild_cis -r path/to/report.jsonl -w
+   python -m shinx.analyze.rebuild_cis -r path/to/report.jsonl -w
 
 To write to a specific output path:
 
 .. code-block:: bash
 
-   python -m garak.analyze.rebuild_cis -r path/to/report.jsonl -o path/to/rebuilt.jsonl
+   python -m shinx.analyze.rebuild_cis -r path/to/report.jsonl -o path/to/rebuilt.jsonl
 
 To override bootstrap config defaults:
 
 .. code-block:: bash
 
-   python -m garak.analyze.rebuild_cis -r report.jsonl --bootstrap_num_iterations 50000 --bootstrap_confidence_level 0.99
+   python -m shinx.analyze.rebuild_cis -r report.jsonl --bootstrap_num_iterations 50000 --bootstrap_confidence_level 0.99
 
 .. note::
 
@@ -105,7 +105,7 @@ To override bootstrap config defaults:
 
    .. code-block:: bash
 
-      python -m garak.analyze.report_digest -r path/to/report.jsonl -o path/to/report.html
+      python -m shinx.analyze.report_digest -r path/to/report.jsonl -o path/to/report.html
 
 Report HTML
 -----------

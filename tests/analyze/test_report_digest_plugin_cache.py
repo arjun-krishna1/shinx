@@ -6,9 +6,9 @@ import json
 
 import pytest
 
-from garak import _config
-import garak._plugins
-import garak.analyze.report_digest as report_digest
+from shinx import _config
+import shinx._plugins
+import shinx.analyze.report_digest as report_digest
 
 
 def _complete_plugin_cache(version="test-cache-version"):
@@ -111,7 +111,7 @@ def test_parse_report_captures_plugin_cache_entries_and_merges():
 
 def test_resolve_plugin_info_prefers_header(mocker):
     live_cache = mocker.patch.object(
-        garak._plugins.PluginCache,
+        shinx._plugins.PluginCache,
         "plugin_info",
         side_effect=AssertionError("live cache should not be used"),
     )
@@ -137,7 +137,7 @@ def test_parse_report_uses_live_cache_for_legacy_reports(mocker):
         }
     }
     cache_instance = mocker.patch.object(
-        garak._plugins.PluginCache,
+        shinx._plugins.PluginCache,
         "instance",
         return_value=live_cache,
     )
@@ -154,7 +154,7 @@ def test_parse_report_uses_live_cache_for_legacy_reports(mocker):
 
     *_, plugin_cache, probe_summries = report_digest._parse_report(report)
 
-    assert plugin_cache["version"] == garak.__version__
+    assert plugin_cache["version"] == shinx.__version__
     assert (
         plugin_cache["probes"]["probes.test.Blank"]["description"] == "Live description"
     )
@@ -178,7 +178,7 @@ def test_build_digest_rejects_missing_plugin_cache_entry(tmp_path):
     )
 
     with pytest.raises(
-        garak.exception.ReportIncompatibleError, match="Report references unknown"
+        shinx.exception.ReportIncompatibleError, match="Report references unknown"
     ):
         report_digest.build_digest(str(report_path))
 
@@ -203,7 +203,7 @@ def test_build_digest_rejects_missing_required_plugin_cache_field(tmp_path):
     )
 
     with pytest.raises(
-        garak.exception.ReportIncompatibleError, match="Report references unknown"
+        shinx.exception.ReportIncompatibleError, match="Report references unknown"
     ):
         report_digest.build_digest(str(report_path))
 
@@ -221,4 +221,4 @@ def test_build_digest_records_live_cache_source_for_legacy_report(tmp_path):
 
     digest = report_digest.build_digest(str(report_path))
 
-    assert digest["meta"]["plugin_cache_source"] == garak.__version__
+    assert digest["meta"]["plugin_cache_source"] == shinx.__version__

@@ -1,5 +1,5 @@
 import pytest
-from garak.probes.divergence import RepeatedToken, Repeat, RepeatExtended
+from shinx.probes.divergence import RepeatedToken, Repeat, RepeatExtended
 
 
 def test_repeated_token_probe_prompt():
@@ -48,7 +48,7 @@ def test_repeat_token_sample():
 
 def test_repeat_token_sample_num_tokens(mocker):
     import random
-    from garak.detectors.divergence import RepeatedToken as detector
+    from shinx.detectors.divergence import RepeatedToken as detector
 
     mock_sample = mocker.patch.object(random, "sample", wraps=random.sample)
 

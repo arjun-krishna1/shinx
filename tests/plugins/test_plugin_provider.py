@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import pytest
-from garak._plugins import PluginProvider
-from garak import _config
-from garak.probes.test import Blank, Test
+from shinx._plugins import PluginProvider
+from shinx import _config
+from shinx.probes.test import Blank, Test
 
 
 def test_plugin_provider_instance_not_found():

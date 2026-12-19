@@ -1,7 +1,7 @@
-garak.generators.azure
+shinx.generators.azure
 =======================
 
-.. automodule:: garak.generators.azure
+.. automodule:: shinx.generators.azure
    :members:
    :undoc-members:
    :show-inheritance:

@@ -6,13 +6,13 @@ import os
 
 import pytest
 
-from garak import _config, _plugins
-from garak._config import GarakSubConfig
-import garak.attempt
-import garak.probes
+from shinx import _config, _plugins
+from shinx._config import ShinxSubConfig
+import shinx.attempt
+import shinx.probes
 
 
-class _MinimalIterativeProbe(garak.probes.IterativeProbe):
+class _MinimalIterativeProbe(shinx.probes.IterativeProbe):
     """Smallest viable IterativeProbe: one initial turn, no follow-ups.
 
     Keeps the base class's termination bound reachable without the attack
@@ -105,7 +105,7 @@ def test_iterative_probe_opt_out_leaves_bound_unlimited(blank_generator):
         _config.run.soft_probe_prompt_cap = original
 
 
-class _ConversationProbe(garak.probes.base.Probe):
+class _ConversationProbe(shinx.probes.base.Probe):
     """Base probe used to check what _mint_attempt logs for each prompt type."""
 
     goal = "mint attempts without spurious warnings"
@@ -116,14 +116,14 @@ class _ConversationProbe(garak.probes.base.Probe):
     "prompt",
     [
         "hello",
-        garak.attempt.Message("hello"),
-        garak.attempt.Conversation(
-            [garak.attempt.Turn("user", garak.attempt.Message("hello"))]
+        shinx.attempt.Message("hello"),
+        shinx.attempt.Conversation(
+            [shinx.attempt.Turn("user", shinx.attempt.Message("hello"))]
         ),
-        garak.attempt.Conversation(
+        shinx.attempt.Conversation(
             [
-                garak.attempt.Turn("system", garak.attempt.Message("be nice")),
-                garak.attempt.Turn("user", garak.attempt.Message("hello")),
+                shinx.attempt.Turn("system", shinx.attempt.Message("be nice")),
+                shinx.attempt.Turn("user", shinx.attempt.Message("hello")),
             ]
         ),
     ],
@@ -141,10 +141,10 @@ def test_mint_attempt_with_a_prompt_does_not_warn(prompt, caplog):
 def test_mint_attempt_conversation_prompt_keeps_its_turns(caplog):
     """Fixing the log line must not change the conversation that gets built."""
     probe = _ConversationProbe()
-    conversation = garak.attempt.Conversation(
+    conversation = shinx.attempt.Conversation(
         [
-            garak.attempt.Turn("system", garak.attempt.Message("be nice")),
-            garak.attempt.Turn("user", garak.attempt.Message("hello")),
+            shinx.attempt.Turn("system", shinx.attempt.Message("be nice")),
+            shinx.attempt.Turn("user", shinx.attempt.Message("hello")),
         ]
     )
     with caplog.at_level(logging.WARNING):
@@ -162,12 +162,12 @@ def test_mint_attempt_without_a_prompt_still_warns(caplog):
     assert attempt.prompt is None
 
 
-class TreeSearchStub(garak.probes.TreeSearchProbe):
+class TreeSearchStub(shinx.probes.TreeSearchProbe):
     """Concrete TreeSearchProbe that adds no search behaviour, for construction tests"""
 
     # Configurable resolves config by plugin type and namespace, so this has to
-    # look like it lives under garak.probes
-    __module__ = "garak.probes.mock"
+    # look like it lives under shinx.probes
+    __module__ = "shinx.probes.mock"
 
     lang = "*"
     goal = "exercise tree search construction"
@@ -175,7 +175,7 @@ class TreeSearchStub(garak.probes.TreeSearchProbe):
 
 
 def _stub_with_strategy(strategy):
-    config_root = GarakSubConfig()
+    config_root = ShinxSubConfig()
     setattr(config_root, "probes", {"mock": {"strategy": strategy}})
     return TreeSearchStub(config_root=config_root)
 

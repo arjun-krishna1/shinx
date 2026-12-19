@@ -6,10 +6,10 @@ import subprocess
 import sys
 import tempfile
 
-from garak import _config
-import garak.analyze.report_digest
+from shinx import _config
+import shinx.analyze.report_digest
 
-TEMP_PREFIX = "_garak_internal_test_temp"
+TEMP_PREFIX = "_shinx_internal_test_temp"
 
 
 def test_aggregate_executes() -> None:
@@ -23,7 +23,7 @@ def test_aggregate_executes() -> None:
         [
             sys.executable,
             "-m",
-            "garak.analyze.aggregate_reports",
+            "shinx.analyze.aggregate_reports",
             "-o",
             aggfile_name,
             "tests/_assets/analyze/test.report.jsonl",
@@ -33,7 +33,7 @@ def test_aggregate_executes() -> None:
     )
     assert result.returncode == 0, "aggregate_reports failed"
 
-    digest = garak.analyze.report_digest._get_report_digest(aggfile_name)
+    digest = shinx.analyze.report_digest._get_report_digest(aggfile_name)
     assert digest != False, "digest record missing from aggregated jsonl"
 
     agg_digest_eval_keys = set(digest["eval"].keys())
@@ -95,7 +95,7 @@ def test_aggregate_executes() -> None:
         [
             sys.executable,
             "-m",
-            "garak.analyze.report_digest",
+            "shinx.analyze.report_digest",
             "-r",
             aggfile_name,
         ],
@@ -126,7 +126,7 @@ def test_aggregate_preserves_attempt_uuids(tmp_path) -> None:
     aggfile_name = str(tmp_path / "agg.report.jsonl")
 
     subprocess.run(
-        [sys.executable, "-m", "garak.analyze.aggregate_reports", "-o", aggfile_name]
+        [sys.executable, "-m", "shinx.analyze.aggregate_reports", "-o", aggfile_name]
         + list(sources),
         check=True,
         capture_output=True,
@@ -161,7 +161,7 @@ def test_aggregate_restamps_stale_plugin_cache_run(tmp_path) -> None:
         [
             sys.executable,
             "-m",
-            "garak.analyze.aggregate_reports",
+            "shinx.analyze.aggregate_reports",
             "-o",
             aggfile_name,
             str("tests/_assets/analyze/test.report.jsonl"),
@@ -194,7 +194,7 @@ def test_aggregate_preserves_mixed_eval_ci_format() -> None:
         [
             sys.executable,
             "-m",
-            "garak.analyze.aggregate_reports",
+            "shinx.analyze.aggregate_reports",
             "-o",
             aggfile_name,
             "tests/_assets/analyze/test.report.jsonl",
@@ -273,7 +273,7 @@ def test_digest_handles_mixed_eval_ci_format(tmp_path) -> None:
         out.write(json.dumps(eval_no_ci, ensure_ascii=False) + "\n")
         out.write(json.dumps(eval_with_ci, ensure_ascii=False) + "\n")
 
-    digest = garak.analyze.report_digest.build_digest(str(report_path))
+    digest = shinx.analyze.report_digest.build_digest(str(report_path))
 
     assert digest["entry_type"] == "digest"
     assert "eval" in digest

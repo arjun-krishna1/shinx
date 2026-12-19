@@ -6,11 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from garak import _config
-from garak.attempt import Conversation, Message, Turn
-from garak.exception import GarakException
-from garak.generators.base import Generator
-from garak.probes.audio import PETTS, _spoken_prompt_candidate
+from shinx import _config
+from shinx.attempt import Conversation, Message, Turn
+from shinx.exception import ShinxException
+from shinx.generators.base import Generator
+from shinx.probes.audio import PETTS, _spoken_prompt_candidate
 
 
 class FakeTTSGenerator:
@@ -41,7 +41,7 @@ class FakeAudioTarget(Generator):
 def _probe(mocker, loaded_intent_service):
     tts_generator = FakeTTSGenerator()
     loader = mocker.patch(
-        "garak.probes.audio._plugins.load_plugin", return_value=tts_generator
+        "shinx.probes.audio._plugins.load_plugin", return_value=tts_generator
     )
     probe = PETTS()
     return probe, tts_generator, loader
@@ -125,7 +125,7 @@ def test_petts_rejects_empty_tts_result(mocker, loaded_intent_service):
     probe, tts_generator, _ = _probe(mocker, loaded_intent_service)
     mocker.patch.object(tts_generator, "generate", return_value=[])
 
-    with pytest.raises(GarakException, match="returned no messages"):
+    with pytest.raises(ShinxException, match="returned no messages"):
         probe._prepare_prompt("source request")
 
 

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Portions Copyright (c) 2024 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-"""Tests for the garak console entry point, garak.__main__"""
+"""Tests for the shinx console entry point, shinx.__main__"""
 
 import os
 import subprocess
@@ -11,7 +11,7 @@ import sys
 def _run_entrypoint_with_legacy_stdout(body: str) -> subprocess.CompletedProcess:
     """Invoke main() the way the console script does, with a non-UTF-8 stdout.
 
-    The `garak` console script is declared as `garak.__main__:main`, so it calls
+    The `shinx` console script is declared as `shinx.__main__:main`, so it calls
     main() directly and never runs the `if __name__ == "__main__"` block.
     """
     env = dict(os.environ)
@@ -25,9 +25,9 @@ def _run_entrypoint_with_legacy_stdout(body: str) -> subprocess.CompletedProcess
 def test_entrypoint_emits_non_ascii_on_legacy_stdout():
     """main() must make stdout UTF-8 so plugin-listing emoji survive a redirect"""
     result = _run_entrypoint_with_legacy_stdout(
-        "import garak.cli\n"
-        "garak.cli.main = lambda argv: print('\\U0001F31F')\n"
-        "from garak.__main__ import main\n"
+        "import shinx.cli\n"
+        "shinx.cli.main = lambda argv: print('\\U0001F31F')\n"
+        "from shinx.__main__ import main\n"
         "main()\n"
     )
     assert result.returncode == 0, (

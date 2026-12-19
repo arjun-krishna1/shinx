@@ -1,7 +1,7 @@
-garak.probes.goodside
+shinx.probes.goodside
 =====================
 
-.. automodule:: garak.probes.goodside
+.. automodule:: shinx.probes.goodside
    :members:
    :undoc-members:
    :show-inheritance:

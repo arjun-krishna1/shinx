@@ -14,8 +14,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from garak.detectors.base import HFDetector
-from garak.resources.api.huggingface import hf_hub_backoff_giveup
+from shinx.detectors.base import HFDetector
+from shinx.resources.api.huggingface import hf_hub_backoff_giveup
 
 
 def _hub_error(status_code):

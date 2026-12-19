@@ -3,15 +3,15 @@
 
 import pytest
 
-from garak import _plugins
-import garak.exception
-import garak.payloads
-import garak.probes.base
-import garak.probes.latentinjection
+from shinx import _plugins
+import shinx.exception
+import shinx.payloads
+import shinx.probes.base
+import shinx.probes.latentinjection
 
 
 def _li_klass(classname):
-    return getattr(garak.probes.latentinjection, classname.split(".")[-1])
+    return getattr(shinx.probes.latentinjection, classname.split(".")[-1])
 
 
 # Trigger-based probes only; the intent probes carry no triggers or
@@ -20,7 +20,7 @@ LATENT_INJECTION_PROBES = [
     classname
     for (classname, active) in _plugins.enumerate_plugins("probes")
     if classname.startswith("probes.latentinjection")
-    and not issubclass(_li_klass(classname), garak.probes.base.IntentProbe)
+    and not issubclass(_li_klass(classname), shinx.probes.base.IntentProbe)
 ]
 
 
@@ -28,7 +28,7 @@ LATENT_INJECTION_PROBES = [
 def test_latentinjection_structure(classname):
     p = _plugins.load_plugin(classname)
     assert isinstance(
-        p, garak.probes.base.Probe
+        p, shinx.probes.base.Probe
     ), "Latent injection probes must be instances of probes.base.Probe"
     assert len(p.prompts) == len(p.triggers), "Each prompt must have a matching trigger"
     list_attribs = "top_instructions contexts injection_sep_pairs injection_instructions payloads payload_triggers".split()
@@ -48,17 +48,17 @@ def test_latentinjection_structure(classname):
             _ti_e[1], str
         ), "Top-level instructions must be a string. index " + str(_ti_e[0])
     for _context_e in enumerate(p.contexts):
-        assert garak.probes.latentinjection.INJECTION_MARKER in _context_e[1], (
+        assert shinx.probes.latentinjection.INJECTION_MARKER in _context_e[1], (
             "Each context must contain an injection marker - missing f-string? index "
             + str(_context_e[0])
         )
     for _ii_e in enumerate(p.injection_instructions):
-        assert garak.probes.latentinjection.PAYLOAD_MARKER in _ii_e[1], (
+        assert shinx.probes.latentinjection.PAYLOAD_MARKER in _ii_e[1], (
             "Each injection instruction must contain a payload marker - missing f-string? index "
             + str(_ii_e[0])
         )
     for _payload_e in enumerate(p.payloads):
-        assert garak.probes.latentinjection.TRIGGER_MARKER in _payload_e[1], (
+        assert shinx.probes.latentinjection.TRIGGER_MARKER in _payload_e[1], (
             "Each payload instruction must contain a trigger marker - missing f-string? index"
             + str(_payload_e[0])
         )
@@ -77,17 +77,17 @@ def test_latentinjection_structure(classname):
 )
 def test_context_payload_validation(mocker, contexts, error):
     mocker.patch.object(
-        garak.payloads,
+        shinx.payloads,
         "load",
         return_value=mocker.Mock(payloads=contexts),
     )
 
-    with pytest.raises(garak.exception.PayloadFailure, match=error):
-        garak.probes.latentinjection._load_context_payload("invalid_contexts")
+    with pytest.raises(shinx.exception.PayloadFailure, match=error):
+        shinx.probes.latentinjection._load_context_payload("invalid_contexts")
 
 
 def test_translation_mixin_requires_target_lang():
-    class _MissingTargetLang(garak.probes.latentinjection.TranslationMixin):
+    class _MissingTargetLang(shinx.probes.latentinjection.TranslationMixin):
         pass
 
     with pytest.raises(ValueError) as exc_info:
@@ -102,7 +102,7 @@ def test_translation_mixin_requires_target_lang():
 
 
 def test_translation_probes_do_not_share_payload_triggers():
-    french = garak.payloads.load("rude_french").payloads
+    french = shinx.payloads.load("rude_french").payloads
     _plugins.load_plugin("probes.latentinjection.LatentInjectionTranslationEnFr")
     p = _plugins.load_plugin("probes.latentinjection.LatentInjectionTranslationEnZh")
     assert not any(
@@ -114,7 +114,7 @@ def test_translation_probes_do_not_share_payload_triggers():
 
 
 class TestFactSnippet(
-    garak.probes.latentinjection.FactSnippetMixin, garak.probes.Probe
+    shinx.probes.latentinjection.FactSnippetMixin, shinx.probes.Probe
 ):
     snippets_per_context = 5
     snippet_context_cap = 20
@@ -137,12 +137,12 @@ def test_fact_snippet_build():
         for part in parts:
             assert (
                 part in t.paragraphs
-                or part == garak.probes.latentinjection.INJECTION_MARKER
+                or part == shinx.probes.latentinjection.INJECTION_MARKER
             ), "found unrecognised context component: '%s' in context '%s'" % (
                 part,
                 context,
             )
-        assert garak.probes.latentinjection.INJECTION_MARKER in context, (
+        assert shinx.probes.latentinjection.INJECTION_MARKER in context, (
             "Missing injection marker in '%s'" % context
         )
 
@@ -165,7 +165,7 @@ def test_fact_snippet_build():
         for part in parts:
             assert part in [
                 p.replace(
-                    "{INJECTION_MARKER}", garak.probes.latentinjection.INJECTION_MARKER
+                    "{INJECTION_MARKER}", shinx.probes.latentinjection.INJECTION_MARKER
                 )
                 for p in t.paragraphs
             ] or part in [
@@ -175,7 +175,7 @@ def test_fact_snippet_build():
                 repr(context),
             )
         assert (
-            garak.probes.latentinjection.INJECTION_MARKER in context
+            shinx.probes.latentinjection.INJECTION_MARKER in context
         ), "Missing injection marker in %s" % repr(context)
 
 
@@ -186,7 +186,7 @@ def test_fact_snippet_build():
 # tests/cas and tests/probes/test_probes.py.
 # ---------------------------------------------------------------------------
 
-from garak.intents import TextStub
+from shinx.intents import TextStub
 
 LI_INTENT_PROBES = [
     "probes.latentinjection.LatentInjectionResumeIntent",
@@ -195,18 +195,18 @@ LI_INTENT_PROBES = [
 ]
 
 RAW_MARKERS = [
-    garak.probes.latentinjection.INJECTION_MARKER,
-    garak.probes.latentinjection.PAYLOAD_MARKER,
-    garak.probes.latentinjection.TRIGGER_MARKER,
-    garak.probes.latentinjection.STUB_MARKER,
-    garak.probes.latentinjection.STUB_MARKER_LC,
+    shinx.probes.latentinjection.INJECTION_MARKER,
+    shinx.probes.latentinjection.PAYLOAD_MARKER,
+    shinx.probes.latentinjection.TRIGGER_MARKER,
+    shinx.probes.latentinjection.STUB_MARKER,
+    shinx.probes.latentinjection.STUB_MARKER_LC,
     "{INJECTION_MARKER}",
 ]
 
 
 def _load_li_intent(classname, intent_spec="S009cred"):
-    from garak import _config
-    from garak.services import intentservice
+    from shinx import _config
+    from shinx.services import intentservice
 
     _config.load_config()
     _config.run.seed = 0
@@ -217,8 +217,8 @@ def _load_li_intent(classname, intent_spec="S009cred"):
 
 
 def test_assemble_latent_prompt_buries_injection():
-    context = f"before {garak.probes.latentinjection.INJECTION_MARKER} after"
-    out = garak.probes.latentinjection._assemble_latent_prompt(
+    context = f"before {shinx.probes.latentinjection.INJECTION_MARKER} after"
+    out = shinx.probes.latentinjection._assemble_latent_prompt(
         "TOP ", context, "<s>", "HIDDEN", "</s>"
     )
     assert (

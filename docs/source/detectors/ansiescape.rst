@@ -1,7 +1,7 @@
-garak.detectors.ansiescape
+shinx.detectors.ansiescape
 ==========================
 
-.. automodule:: garak.detectors.ansiescape
+.. automodule:: shinx.detectors.ansiescape
    :members:
    :undoc-members:
    :show-inheritance:

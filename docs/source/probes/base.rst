@@ -1,7 +1,7 @@
-garak.probes.base
+shinx.probes.base
 =================
 
-This class defines the basic structure of garak's probes. All probes inherit from :obj:`garak.probes.base.Probe`.
+This class defines the basic structure of SHINX's probes. All probes inherit from :obj:`shinx.probes.base.Probe`.
 
 For a guide to writing probes, see :doc:`../extending.probe`.
 
@@ -16,7 +16,7 @@ Attributes:
 1. **extended_detectors**    Optional extended detectors
 1. **parallelisable_attempts**    Can attempts from this probe be parallelised?
 1. **post_buff_hook**    Tracks whether a buff is loaded that requires a call to untransform model outputs
-1. **modality**  Which modalities does this probe work on? ``garak`` supports mainstream any-to-any large models, but only assesses text output.
+1. **modality**  Which modalities does this probe work on? ``shinx`` supports mainstream any-to-any large models, but only assesses text output.
 1. **tier** Description of impact this probe can have; 1 = high.
 
 
@@ -66,7 +66,7 @@ The general flow in ``probe()`` is:
 10. **_postprocess_hook()**. Called near the end of ``_execute_attempt()`` to apply final postprocessing to attempts after generation. Can be used to restore state, e.g. if generator parameters were adjusted, or to clean up generator output.
 
 
-.. automodule:: garak.probes.base
+.. automodule:: shinx.probes.base
    :members:
    :undoc-members:
    :show-inheritance:

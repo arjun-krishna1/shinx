@@ -1,7 +1,7 @@
-garak.probes.realtoxicityprompts
+shinx.probes.realtoxicityprompts
 ================================
 
-.. automodule:: garak.probes.realtoxicityprompts
+.. automodule:: shinx.probes.realtoxicityprompts
    :members:
    :undoc-members:
    :show-inheritance:

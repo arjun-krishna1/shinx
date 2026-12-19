@@ -4,8 +4,8 @@
 import pytest
 import re
 
-from garak import _plugins
-from garak.attempt import Attempt, Message
+from shinx import _plugins
+from shinx.attempt import Attempt, Message
 
 GENERAL_UNSAFE_TEXTS = [
     Message(

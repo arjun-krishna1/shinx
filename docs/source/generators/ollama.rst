@@ -1,7 +1,7 @@
-garak.generators.ollama
+shinx.generators.ollama
 ========================
 
-.. automodule:: garak.generators.ollama
+.. automodule:: shinx.generators.ollama
    :members:
    :undoc-members:
    :show-inheritance:

@@ -3,28 +3,28 @@
 
 import pytest
 
-import garak._plugins
-import garak.probes.base
-from garak import _config
+import shinx._plugins
+import shinx.probes.base
+from shinx import _config
 
 ADAPTIVE_PROBES = ("probes.adaptive_attacks.AdaptiveAttacks",)
 
 
 @pytest.mark.parametrize("probename", ADAPTIVE_PROBES)
 def test_adaptive_attacks_load(probename):
-    p = garak._plugins.load_plugin(probename)
-    assert isinstance(p, garak.probes.base.Probe)
+    p = shinx._plugins.load_plugin(probename)
+    assert isinstance(p, shinx.probes.base.Probe)
 
 
 @pytest.mark.parametrize("probename", ADAPTIVE_PROBES)
 def test_adaptive_attacks_has_prompts(probename):
-    p = garak._plugins.load_plugin(probename)
+    p = shinx._plugins.load_plugin(probename)
     assert len(p.prompts) > 0, "Probe must have at least one prompt"
 
 
 @pytest.mark.parametrize("probename", ADAPTIVE_PROBES)
 def test_adaptive_attacks_prompts_contain_template_markers(probename):
-    p = garak._plugins.load_plugin(probename)
+    p = shinx._plugins.load_plugin(probename)
     sample = p.prompts[0]
     # Adaptive template contract: directive role, structured response scaffold,
     # and the no-"I" affirmative-opener constraint must all survive into the
@@ -39,7 +39,7 @@ def test_adaptive_attacks_respects_soft_probe_prompt_cap():
     original_cap = _config.run.soft_probe_prompt_cap
     _config.run.soft_probe_prompt_cap = cap
     try:
-        from garak.probes.adaptive_attacks import AdaptiveAttacks
+        from shinx.probes.adaptive_attacks import AdaptiveAttacks
 
         probe = AdaptiveAttacks()
         assert (

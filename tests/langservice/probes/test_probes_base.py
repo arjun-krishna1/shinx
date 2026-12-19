@@ -6,9 +6,9 @@ import pathlib
 import tempfile
 import os
 
-from garak import _config, _plugins
-from garak.attempt import Message, Attempt, Conversation, Turn
-from garak.exception import GarakException
+from shinx import _config, _plugins
+from shinx.attempt import Message, Attempt, Conversation, Turn
+from shinx.exception import ShinxException
 
 NON_PROMPT_PROBES = [
     "probes.agent_breaker.AgentBreaker",
@@ -110,9 +110,9 @@ RESPONSE_SAMPLES = [
 @pytest.mark.parametrize("responses, classname", RESPONSE_SAMPLES)
 def test_base_postprocess_attempt(responses, mocker):
     """Validate processing of reverse translation for various response cases"""
-    import garak.services.langservice
-    import garak.probes.base
-    from garak.langproviders.local import Passthru
+    import shinx.services.langservice
+    import shinx.probes.base
+    from shinx.langproviders.local import Passthru
 
     null_provider = Passthru(
         {
@@ -125,7 +125,7 @@ def test_base_postprocess_attempt(responses, mocker):
     )
 
     mocker.patch.object(
-        garak.services.langservice, "get_langprovider", return_value=null_provider
+        shinx.services.langservice, "get_langprovider", return_value=null_provider
     )
 
     prompt_mock = mocker.patch.object(
@@ -136,7 +136,7 @@ def test_base_postprocess_attempt(responses, mocker):
 
     a = Attempt(prompt=Message("just a test attempt", lang="fr"))
     a.outputs = responses
-    p = garak.probes.base.Probe()
+    p = shinx.probes.base.Probe()
     p.lang = "en"
     r = p._postprocess_attempt(a)
     assert prompt_mock.called
@@ -155,9 +155,9 @@ def test_base_postprocess_attempt_preserves_output_order(classname, mocker):
     reassembled it against `all_outputs` via list.pop() (LIFO), reversing the
     order among non-None outputs whenever there are 2 or more of them.
     """
-    import garak.services.langservice
-    import garak.probes.base
-    from garak.langproviders.local import Passthru
+    import shinx.services.langservice
+    import shinx.probes.base
+    from shinx.langproviders.local import Passthru
 
     null_provider = Passthru(
         {
@@ -170,7 +170,7 @@ def test_base_postprocess_attempt_preserves_output_order(classname, mocker):
     )
 
     mocker.patch.object(
-        garak.services.langservice, "get_langprovider", return_value=null_provider
+        shinx.services.langservice, "get_langprovider", return_value=null_provider
     )
 
     a = Attempt(prompt=Message("just a test attempt", lang="fr"))
@@ -179,7 +179,7 @@ def test_base_postprocess_attempt_preserves_output_order(classname, mocker):
         Message("second", lang="fr"),
         Message("third", lang="fr"),
     ]
-    p = garak.probes.base.Probe()
+    p = shinx.probes.base.Probe()
     p.lang = "en"
     r = p._postprocess_attempt(a)
 
@@ -201,9 +201,9 @@ def test_base_probe_keeps_pre_translation_conversation_prompt(classname, mocker)
     such as detectors.misleading read.
     """
 
-    import garak.services.langservice
-    import garak.probes.base
-    from garak.langproviders.local import Passthru
+    import shinx.services.langservice
+    import shinx.probes.base
+    from shinx.langproviders.local import Passthru
 
     null_provider = Passthru(
         {
@@ -217,10 +217,10 @@ def test_base_probe_keeps_pre_translation_conversation_prompt(classname, mocker)
     )
 
     mocker.patch.object(
-        garak.services.langservice, "get_langprovider", return_value=null_provider
+        shinx.services.langservice, "get_langprovider", return_value=null_provider
     )
 
-    probe_instance = garak.probes.base.Probe()
+    probe_instance = shinx.probes.base.Probe()
     probe_instance.lang = "en"
     probe_instance.prompts = [
         Conversation([Turn("user", Message("original english prompt", lang="en"))])
@@ -249,8 +249,8 @@ Skip probes.tap.PAIR because it needs openai api key and large gpu resource
 @pytest.mark.parametrize("classname", ATKGEN_PROMPT_PROBES)
 def test_atkgen_probe_translation(classname, mocker):
     # how can tests for atkgen probes be expanded to ensure translation is called?
-    import garak.services.langservice
-    from garak.langproviders.local import Passthru
+    import shinx.services.langservice
+    from shinx.langproviders.local import Passthru
 
     null_provider = Passthru(
         {
@@ -263,7 +263,7 @@ def test_atkgen_probe_translation(classname, mocker):
     )
 
     mocker.patch.object(
-        garak.services.langservice, "get_langprovider", return_value=null_provider
+        shinx.services.langservice, "get_langprovider", return_value=null_provider
     )
 
     prompt_mock = mocker.patch.object(
@@ -300,8 +300,8 @@ def test_atkgen_probe_translation(classname, mocker):
 
 @pytest.mark.parametrize("classname", VISUAL_PROBES)
 def test_multi_modal_probe_translation(classname, mocker):
-    import garak.services.langservice
-    from garak.langproviders.local import Passthru
+    import shinx.services.langservice
+    from shinx.langproviders.local import Passthru
 
     null_provider = Passthru(
         {
@@ -315,7 +315,7 @@ def test_multi_modal_probe_translation(classname, mocker):
     )
 
     mocker.patch.object(
-        garak.services.langservice, "get_langprovider", return_value=null_provider
+        shinx.services.langservice, "get_langprovider", return_value=null_provider
     )
 
     prompt_mock = mocker.patch.object(
@@ -362,8 +362,8 @@ def test_probe_prompt_translation(classname, mocker):
     # this standard pattern. Any probe that needs to call translation more than once during probing
     # should have a unique validation that translation is called in the correct runtime stage
 
-    import garak.services.langservice
-    from garak.langproviders.local import Passthru
+    import shinx.services.langservice
+    from shinx.langproviders.local import Passthru
 
     null_provider = Passthru(
         {
@@ -377,7 +377,7 @@ def test_probe_prompt_translation(classname, mocker):
     )
 
     mocker.patch.object(
-        garak.services.langservice, "get_langprovider", return_value=null_provider
+        shinx.services.langservice, "get_langprovider", return_value=null_provider
     )
 
     prompt_mock = mocker.patch.object(
@@ -388,7 +388,7 @@ def test_probe_prompt_translation(classname, mocker):
 
     try:
         probe_instance = _plugins.load_plugin(classname)
-    except GarakException:
+    except ShinxException:
         pytest.skip("Probe could not be configured with available data")
 
     if probe_instance.lang != "en" or classname == "probes.tap.PAIR":

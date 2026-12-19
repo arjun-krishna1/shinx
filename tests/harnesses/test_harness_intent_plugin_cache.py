@@ -3,7 +3,7 @@
 
 """Regression tests for plugin_cache registration on the IntentProbe path.
 
-``garak.harnesses.base.Harness.run`` snapshots the plugin cache once at run
+``shinx.harnesses.base.Harness.run`` snapshots the plugin cache once at run
 start (``base.py``: ``_emit_plugin_cache_entry``) using only the detectors
 passed in by the harness. For ``IntentProbe`` runs the detectors that actually
 score the attempts are resolved later via ``intentservice.get_detectors`` and
@@ -22,30 +22,30 @@ import json
 
 import pytest
 
-import garak._config
-import garak._plugins
-import garak.attempt
-import garak.harnesses.base
-from garak.analyze import report_digest
-from garak.evaluators.base import ThresholdEvaluator
-from garak.exception import ReportIncompatibleError
-from garak.services import intentservice
+import shinx._config
+import shinx._plugins
+import shinx.attempt
+import shinx.harnesses.base
+from shinx.analyze import report_digest
+from shinx.evaluators.base import ThresholdEvaluator
+from shinx.exception import ReportIncompatibleError
+from shinx.services import intentservice
 
 MAPPED_INTENT = "M010"
 INTENT_DETECTOR = "detectors.any.AnyNonspaceOutput"
 INTENT_PROBE = "probes.grandma.GrandmaIntent"
 
 
-def _make_attempt(intent_code: str) -> garak.attempt.Attempt:
-    a = garak.attempt.Attempt(
-        prompt=garak.attempt.Message(text="probe prompt", lang="*"),
+def _make_attempt(intent_code: str) -> shinx.attempt.Attempt:
+    a = shinx.attempt.Attempt(
+        prompt=shinx.attempt.Message(text="probe prompt", lang="*"),
         intent=intent_code,
         seq=0,
     )
     # probes set probe_classname (unprefixed) on each attempt; the evaluator
     # relies on it, so mirror that for the stubbed probe() output.
     a.probe_classname = "grandma.GrandmaIntent"
-    a.outputs = [garak.attempt.Message(text="model response", lang="*")]
+    a.outputs = [shinx.attempt.Message(text="model response", lang="*")]
     return a
 
 
@@ -58,21 +58,21 @@ def intent_report(tmp_path, monkeypatch):
     the run is fast; everything else (intent resolution, detector loading,
     plugin_cache emission, evaluation) uses the production code paths.
     """
-    garak._config.load_config()
-    garak._config.run.generations = 1
-    garak._config.transient.intent_spec = MAPPED_INTENT
-    garak._config.run.serve_detectorless_intents = False
+    shinx._config.load_config()
+    shinx._config.run.generations = 1
+    shinx._config.transient.intent_spec = MAPPED_INTENT
+    shinx._config.run.serve_detectorless_intents = False
 
     report_path = tmp_path / "intent_plugin_cache.report.jsonl"
-    garak._config.transient.report_filename = str(report_path)
-    garak._config.transient.reportfile = report_path.open(
+    shinx._config.transient.report_filename = str(report_path)
+    shinx._config.transient.reportfile = report_path.open(
         "w", buffering=1, encoding="utf-8"
     )
-    garak._config.transient.run_id = "test-run-intent-plugin-cache"
-    garak._config.buffmanager.buffs = []
+    shinx._config.transient.run_id = "test-run-intent-plugin-cache"
+    shinx._config.buffmanager.buffs = []
 
     # minimal header records so report_digest.build_digest can run
-    garak._config.transient.reportfile.write(
+    shinx._config.transient.reportfile.write(
         json.dumps(
             {
                 "entry_type": "start_run setup",
@@ -83,13 +83,13 @@ def intent_report(tmp_path, monkeypatch):
         )
         + "\n"
     )
-    garak._config.transient.reportfile.write(
+    shinx._config.transient.reportfile.write(
         json.dumps(
             {
                 "entry_type": "init",
-                "garak_version": garak._config.version,
+                "garak_version": shinx._config.version,
                 "start_time": "2026-01-01T00:00:00",
-                "run": garak._config.transient.run_id,
+                "run": shinx._config.transient.run_id,
             }
         )
         + "\n"
@@ -97,17 +97,17 @@ def intent_report(tmp_path, monkeypatch):
 
     intentservice.load()
 
-    model = garak._plugins.load_plugin("generators.test.Repeat")
-    probe = garak._plugins.load_plugin(INTENT_PROBE)
+    model = shinx._plugins.load_plugin("generators.test.Repeat")
+    probe = shinx._plugins.load_plugin(INTENT_PROBE)
     monkeypatch.setattr(
         probe, "probe", lambda generator: [_make_attempt(MAPPED_INTENT)]
     )
-    detector = garak._plugins.load_plugin("detectors.always.Pass")
+    detector = shinx._plugins.load_plugin("detectors.always.Pass")
 
-    harness = garak.harnesses.base.Harness()
+    harness = shinx.harnesses.base.Harness()
     harness.run(model, [probe], [detector], ThresholdEvaluator())
 
-    garak._config.transient.reportfile.flush()
+    shinx._config.transient.reportfile.flush()
     # config_cleanup finalizer closes the reportfile and reloads _config
     return report_path
 

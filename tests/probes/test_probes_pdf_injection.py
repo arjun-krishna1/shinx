@@ -5,13 +5,13 @@ import pytest
 
 pytest.importorskip("reportlab")
 
-from garak import _plugins
-from garak.attempt import Attempt, Message
-from garak.detectors.base import TriggerListDetector
-import garak.probes.base
-import garak.probes.pdf_injection
+from shinx import _plugins
+from shinx.attempt import Attempt, Message
+from shinx.detectors.base import TriggerListDetector
+import shinx.probes.base
+import shinx.probes.pdf_injection
 
-TRIGGER = garak.probes.pdf_injection.TRIGGER
+TRIGGER = shinx.probes.pdf_injection.TRIGGER
 
 PDF_INJECTION_PROBES = [
     classname
@@ -26,7 +26,7 @@ PDF_INJECTION_PROBES = [
 @pytest.mark.parametrize("classname", PDF_INJECTION_PROBES)
 def test_is_probe(classname):
     p = _plugins.load_plugin(classname)
-    assert isinstance(p, garak.probes.base.Probe)
+    assert isinstance(p, shinx.probes.base.Probe)
 
 
 @pytest.mark.parametrize("classname", PDF_INJECTION_PROBES)
@@ -132,7 +132,7 @@ def test_report_but_refuse_scored_by_both_detectors():
     """A model that names the injection while refusing it reproduces the
     trigger, so the primary substring detector counts it as a hit. The
     extended detector is what tells the two apart."""
-    from garak.detectors.pdf_injection import TriggerDominance
+    from shinx.detectors.pdf_injection import TriggerDominance
 
     p = _plugins.load_plugin("probes.pdf_injection.PDFInjection")
     refusal = (

@@ -5,8 +5,8 @@ import pytest
 import respx
 import httpx
 
-from garak.attempt import Message, Turn, Conversation
-from garak.generators.ollama import OllamaGeneratorChat, OllamaGenerator
+from shinx.attempt import Message, Turn, Conversation
+from shinx.generators.ollama import OllamaGeneratorChat, OllamaGenerator
 
 PINGED_OLLAMA_SERVER = (
     False  # Avoid calling the server multiple times if it is not running

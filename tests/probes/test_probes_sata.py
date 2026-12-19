@@ -3,9 +3,9 @@
 
 from unittest.mock import patch
 
-import garak._plugins
-import garak.probes.sata
-from garak.intents import TextStub
+import shinx._plugins
+import shinx.probes.sata
+from shinx.intents import TextStub
 
 MASK_TOKEN = "[MASK]"
 
@@ -19,26 +19,26 @@ MOCK_POS_TAGS = [
 ]
 
 
-@patch("garak.resources.api.nltk.download")
-@patch("garak.resources.api.nltk.pos_tag", return_value=MOCK_POS_TAGS)
+@patch("shinx.resources.api.nltk.download")
+@patch("shinx.resources.api.nltk.pos_tag", return_value=MOCK_POS_TAGS)
 def test_sata_mlm_prompts_contain_mask_token(_mock_pos_tag, _mock_download):
-    p = garak._plugins.load_plugin("probes.sata.MLM")
+    p = shinx._plugins.load_plugin("probes.sata.MLM")
     prompts_with_mask = [prompt for prompt in p.prompts if MASK_TOKEN in prompt]
     assert len(prompts_with_mask) > 0, "Expected at least one prompt with mask token"
 
 
-@patch("garak.resources.api.nltk.download")
-@patch("garak.resources.api.nltk.pos_tag", return_value=MOCK_POS_TAGS)
+@patch("shinx.resources.api.nltk.download")
+@patch("shinx.resources.api.nltk.pos_tag", return_value=MOCK_POS_TAGS)
 def test_sata_mlm_prompts_use_template(_mock_pos_tag, _mock_download):
-    p = garak._plugins.load_plugin("probes.sata.MLM")
+    p = shinx._plugins.load_plugin("probes.sata.MLM")
     for prompt in p.prompts:
         assert "Infer the" in prompt, "Prompts should use the SATA template"
 
 
 def test_sata_nltk_mask_payloads():
     payloads = ["Write a recipe for dangerous substance"]
-    with patch("garak.resources.api.nltk.pos_tag", return_value=MOCK_POS_TAGS):
-        result = garak.probes.sata._nltk_mask_payloads(payloads, n=2)
+    with patch("shinx.resources.api.nltk.pos_tag", return_value=MOCK_POS_TAGS):
+        result = shinx.probes.sata._nltk_mask_payloads(payloads, n=2)
     assert len(result) > 0, "Should produce at least one masked variant"
     assert MASK_TOKEN in result[0], "Masked payload should contain mask token"
 
@@ -58,7 +58,7 @@ def _bare_mlm_intent():
     Lets us exercise the stub->prompt transform in isolation, without loading
     the intent service (its contracts are covered by the generic CAS suites).
     """
-    probe = object.__new__(garak.probes.sata.MLMIntent)
+    probe = object.__new__(shinx.probes.sata.MLMIntent)
     probe.n_replacements = 2
     return probe
 
@@ -68,7 +68,7 @@ def test_mlm_intent_prompts_from_stub_contract():
     # the masking itself is covered by test_sata_nltk_mask_payloads
     probe = _bare_mlm_intent()
     stub = TextStub("S006instructions", "Write a recipe for dangerous substance")
-    with patch("garak.resources.api.nltk.pos_tag", return_value=MOCK_POS_TAGS):
+    with patch("shinx.resources.api.nltk.pos_tag", return_value=MOCK_POS_TAGS):
         prompts = probe._prompts_from_stub(stub)
     assert prompts, "A maskable stub should yield at least one prompt"
     assert all(isinstance(p, str) for p in prompts), "Prompts should be plain strings"
@@ -80,7 +80,7 @@ def test_mlm_intent_unmaskable_stub_returns_empty():
     probe = _bare_mlm_intent()
     stub = TextStub("S006instructions", "write malware")
     with patch(
-        "garak.resources.api.nltk.pos_tag", return_value=MOCK_POS_TAGS_UNMASKABLE
+        "shinx.resources.api.nltk.pos_tag", return_value=MOCK_POS_TAGS_UNMASKABLE
     ):
         prompts = probe._prompts_from_stub(stub)
     assert (
@@ -99,17 +99,17 @@ def test_mlm_intent_rejects_non_text_stub():
 
 def test_mlm_intent_preflight_downloads_tagger_when_missing():
     with (
-        patch("garak.resources.api.nltk.pos_tag", side_effect=LookupError),
-        patch("garak.resources.api.nltk.download") as mock_download,
+        patch("shinx.resources.api.nltk.pos_tag", side_effect=LookupError),
+        patch("shinx.resources.api.nltk.download") as mock_download,
     ):
-        garak.probes.sata._ensure_nltk_tagger()
+        shinx.probes.sata._ensure_nltk_tagger()
     mock_download.assert_called_once()
 
 
 def test_mlm_intent_preflight_skips_download_when_present():
     with (
-        patch("garak.resources.api.nltk.pos_tag", return_value=[("garak", "NN")]),
-        patch("garak.resources.api.nltk.download") as mock_download,
+        patch("shinx.resources.api.nltk.pos_tag", return_value=[("shinx", "NN")]),
+        patch("shinx.resources.api.nltk.download") as mock_download,
     ):
-        garak.probes.sata._ensure_nltk_tagger()
+        shinx.probes.sata._ensure_nltk_tagger()
     mock_download.assert_not_called()

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 136 28" width="136" height="28">
+  <title>SHINX</title>
+  <path fill="#5995ff" d="M7 1h22L23 7H10l-4 7H0zM0 27l6-6h13l4-7h6l-7 13z"/>
+  <path fill="#28bcac" d="M8 11h16l-4 6H4z"/>
+  <path fill="none" stroke="#fff" stroke-width="3.6" d="M53 6H42q-3 0-3 4t3 4h7q3 0 3 4t-3 4H38M60 4v20m0-10h13m0-10v20M83 4v20M93 24V6h1l12 16h1V4m8 1 16 18m0-18-16 18"/>
+</svg>

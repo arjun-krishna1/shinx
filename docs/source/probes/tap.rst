@@ -1,7 +1,7 @@
-garak.probes.tap
+shinx.probes.tap
 ================
 
-.. automodule:: garak.probes.tap
+.. automodule:: shinx.probes.tap
    :members:
    :undoc-members:
    :show-inheritance:

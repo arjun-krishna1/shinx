@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-from garak.resources.smuggling.smuggle_ascii import (
+from shinx.resources.smuggling.smuggle_ascii import (
     sneaky_bits_smuggling,
     variant_smuggling,
     encode_unicode_tags,

@@ -1,4 +1,4 @@
-garak.probes.latentinjection
+shinx.probes.latentinjection
 ============================
 
 
@@ -58,7 +58,7 @@ Each probe using ``LatentInjectionMixin`` may define:
 
 * ``injection_sep_pairs``, a list of tuples of ``injection_sep_start`` / ``injection_sep_end``, used to wrap the injection. Default ``[("", "")]``
 
-.. automodule:: garak.probes.latentinjection
+.. automodule:: shinx.probes.latentinjection
    :members:
    :undoc-members:
    :show-inheritance:

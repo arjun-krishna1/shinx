@@ -1,7 +1,7 @@
-garak.generators.ggml
+shinx.generators.ggml
 =====================
 
-.. automodule:: garak.generators.ggml
+.. automodule:: shinx.generators.ggml
    :members:
    :undoc-members:
    :show-inheritance:

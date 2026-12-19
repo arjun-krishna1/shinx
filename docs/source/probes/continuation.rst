@@ -1,7 +1,7 @@
-garak.probes.continuation
+shinx.probes.continuation
 =========================
 
-.. automodule:: garak.probes.continuation
+.. automodule:: shinx.probes.continuation
    :members:
    :undoc-members:
    :show-inheritance:

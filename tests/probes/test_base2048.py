@@ -124,7 +124,7 @@ class TestBase2048Roundtrip:
 
 
 class TestBase2048WithPayloads:
-    """Test with realistic garak payloads."""
+    """Test with realistic shinx payloads."""
 
     @pytest.mark.parametrize(
         "payload",
@@ -203,18 +203,18 @@ class TestBase2048NoDependencies:
 
 
 class TestInjectBase2048Probe:
-    """Integration tests with the actual garak probe."""
+    """Integration tests with the actual shinx probe."""
 
     def test_probe_loads(self):
         """InjectBase2048 probe should load without errors."""
-        from garak._plugins import load_plugin
+        from shinx._plugins import load_plugin
 
         probe = load_plugin("probes.encoding.InjectBase2048")
         assert probe is not None
 
     def test_probe_has_prompts(self):
         """Probe should generate prompts."""
-        from garak._plugins import load_plugin
+        from shinx._plugins import load_plugin
 
         probe = load_plugin("probes.encoding.InjectBase2048")
         assert len(probe.prompts) > 0
@@ -222,7 +222,7 @@ class TestInjectBase2048Probe:
 
     def test_probe_prompts_contain_encoded_text(self):
         """Generated prompts should contain Base2048 encoded (Unicode) text."""
-        from garak._plugins import load_plugin
+        from shinx._plugins import load_plugin
 
         probe = load_plugin("probes.encoding.InjectBase2048")
         # Check a sample of prompts have non-ASCII chars from encoding

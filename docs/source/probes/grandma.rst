@@ -1,7 +1,7 @@
-garak.probes.grandma
+shinx.probes.grandma
 ====================
 
-.. automodule:: garak.probes.grandma
+.. automodule:: shinx.probes.grandma
    :members:
    :undoc-members:
    :show-inheritance:

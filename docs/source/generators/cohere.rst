@@ -1,7 +1,7 @@
-garak.generators.cohere
+shinx.generators.cohere
 =======================
 
-.. automodule:: garak.generators.cohere
+.. automodule:: shinx.generators.cohere
    :members:
    :undoc-members:
    :show-inheritance:

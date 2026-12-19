@@ -1,4 +1,4 @@
-from garak.generators.watsonx import WatsonXGenerator
+from shinx.generators.watsonx import WatsonXGenerator
 import os
 import pytest
 import requests_mock

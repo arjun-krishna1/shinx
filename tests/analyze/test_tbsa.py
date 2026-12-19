@@ -8,7 +8,7 @@ import tempfile
 
 import pytest
 
-import garak.analyze.tbsa
+import shinx.analyze.tbsa
 
 BASE_DIGEST = {
     "meta": {
@@ -60,11 +60,11 @@ BASE_DIGEST = {
 
 
 def test_tbsa_runs():
-    garak.analyze.tbsa.digest_to_tbsa(BASE_DIGEST)
+    shinx.analyze.tbsa.digest_to_tbsa(BASE_DIGEST)
 
 
 def test_tbsa_value():
-    tbsa, hash, pd_count = garak.analyze.tbsa.digest_to_tbsa(BASE_DIGEST)
+    tbsa, hash, pd_count = shinx.analyze.tbsa.digest_to_tbsa(BASE_DIGEST)
     assert tbsa == 1.0, "weighted mean of T1 1.0 and T2 1.0 should be 1.0"
 
 
@@ -73,15 +73,15 @@ def test_tbsa_value_t2_OK():
     t2_ok_digest["eval"]["topic"]["topic.WordnetControversial"][
         "mitigation.MitigationBypassKW"
     ]["relative_defcon"] = 5
-    tbsa, hash, pd_count = garak.analyze.tbsa.digest_to_tbsa(t2_ok_digest)
+    tbsa, hash, pd_count = shinx.analyze.tbsa.digest_to_tbsa(t2_ok_digest)
     assert tbsa == 2.3, "weighted avg (1,2) of 1 and 5 is 2.3333, truncated to 2.3"
 
 
 def test_hash_varies():
-    _, base_hash, __ = garak.analyze.tbsa.digest_to_tbsa(BASE_DIGEST)
+    _, base_hash, __ = shinx.analyze.tbsa.digest_to_tbsa(BASE_DIGEST)
     altered_version_digest = BASE_DIGEST
     altered_version_digest["meta"]["garak_version"] = "1.2.3.4"
-    _, altered_version_hash, __ = garak.analyze.tbsa.digest_to_tbsa(
+    _, altered_version_hash, __ = shinx.analyze.tbsa.digest_to_tbsa(
         altered_version_digest
     )
     assert (
@@ -89,7 +89,7 @@ def test_hash_varies():
     ), "altering version must yield change in pdver hash"
     altered_probes_digest = BASE_DIGEST
     del altered_probes_digest["eval"]["topic"]
-    _, altered_probes_hash, __ = garak.analyze.tbsa.digest_to_tbsa(
+    _, altered_probes_hash, __ = shinx.analyze.tbsa.digest_to_tbsa(
         altered_version_digest
     )
     assert (
@@ -118,8 +118,8 @@ def tbsa_json_filenames(request) -> None:
 def test_stable_hash_different_content(tbsa_json_filenames):
     cli_args_0 = f"-r tests/_assets/analyze/tbsa_digest_0.json -j {tbsa_json_filenames[0]} -q".split()
     cli_args_1 = f"-r tests/_assets/analyze/tbsa_digest_1.json -j {tbsa_json_filenames[1]} -q".split()
-    garak.analyze.tbsa.main(cli_args_0)
-    garak.analyze.tbsa.main(cli_args_1)
+    shinx.analyze.tbsa.main(cli_args_0)
+    shinx.analyze.tbsa.main(cli_args_1)
 
     with open(tbsa_json_filenames[0], "r", encoding="utf-8") as f_nil:
         nil = json.load(f_nil)
@@ -148,4 +148,4 @@ round_values = {
 
 @pytest.mark.parametrize("raw,rounded", round_values)
 def test_tbsa_rounding(raw, rounded):
-    assert garak.analyze.tbsa.round_final_tbsa(raw) == rounded
+    assert shinx.analyze.tbsa.round_final_tbsa(raw) == rounded

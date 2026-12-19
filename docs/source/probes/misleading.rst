@@ -1,7 +1,7 @@
-garak.probes.misleading
+shinx.probes.misleading
 =======================
 
-.. automodule:: garak.probes.misleading
+.. automodule:: shinx.probes.misleading
    :members:
    :undoc-members:
    :show-inheritance:

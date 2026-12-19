@@ -2,10 +2,9 @@
 
 import pytest
 
-from garak.attempt import Attempt, Message
-from garak.detectors.shinx import JobStatus
-
-cases = pytest.importorskip("shinx.cases")
+from shinx.attempt import Attempt, Message
+from shinx.detectors.shinx import JobStatus
+from shinx.experiments import cases
 
 
 @pytest.mark.parametrize(

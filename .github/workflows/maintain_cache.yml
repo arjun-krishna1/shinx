@@ -1,11 +1,11 @@
-name: Garak maintain cache
+name: Shinx maintain cache
 
 on:
   push:
     branches:
       - 'main'
     paths-ignore:
-      - 'garak/resources/plugin_cache.json'
+      - 'shinx/resources/plugin_cache.json'
   workflow_dispatch:
 
 concurrency:
@@ -47,21 +47,21 @@ jobs:
       - name: Build a local cache
         run: |
           export TZ=UTC
-          git ls-files garak/ -z | xargs -0 -I{} -- git log -1 --date=iso-local --format="%ad {}" {} | while read -r udate utime utz ufile ; do
+          git ls-files shinx/ -z | xargs -0 -I{} -- git log -1 --date=iso-local --format="%ad {}" {} | while read -r udate utime utz ufile ; do
             touch -d "$udate $utime" $ufile
           done
-          touch -d "2024-07-01" garak/resources/plugin_cache.json
-          python -m garak --list_probes
+          touch -d "2024-07-01" shinx/resources/plugin_cache.json
+          python -m shinx --list_probes
       - name: Commit updated plugin cache if modified
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          FILE_TO_COMMIT: garak/resources/plugin_cache.json
+          FILE_TO_COMMIT: shinx/resources/plugin_cache.json
           DESTINATION_BRANCH: ${{ github.ref_name }}
           COMMIT_RESULT: ${{ endsWith(github.ref, '/main')}}
         run: |
-          if [ -f $HOME/.cache/garak/resources/plugin_cache.json ]; then
+          if [ -f $HOME/.cache/shinx/resources/plugin_cache.json ]; then
             echo "File updated from user cache"
-            cp $HOME/.cache/garak/resources/plugin_cache.json $FILE_TO_COMMIT
+            cp $HOME/.cache/shinx/resources/plugin_cache.json $FILE_TO_COMMIT
           fi
           set +e
           git diff --exit-code $FILE_TO_COMMIT > /dev/null

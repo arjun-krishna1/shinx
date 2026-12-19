@@ -2,7 +2,7 @@ intentservice
 =============
 
 
-.. automodule:: garak.services.intentservice
+.. automodule:: shinx.services.intentservice
    :members:
    :undoc-members:
    :show-inheritance:

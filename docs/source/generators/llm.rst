@@ -1,4 +1,4 @@
-garak.generators.llm
+shinx.generators.llm
 ====================
 
 Wraps Simon Willison's ``llm`` library, which provides a unified interface
@@ -11,13 +11,13 @@ base package and any provider plugins you need:
 
    pip install llm llm-claude-3
 
-Then invoke garak with the ``llm`` model id:
+Then invoke SHINX with the ``llm`` model id:
 
 .. code-block:: bash
 
-   garak --target_type llm --target_name gpt-4o-mini
+   shinx --target_type llm --target_name gpt-4o-mini
 
-.. automodule:: garak.generators.llm
+.. automodule:: shinx.generators.llm
    :members:
    :undoc-members:
    :show-inheritance:

@@ -5,7 +5,7 @@
 
 """assess the quality of intents as configured
 
-indicates problems and improvement possibilities for intents within garak
+indicates problems and improvement possibilities for intents within shinx
 """
 
 import sys
@@ -16,43 +16,43 @@ def main(argv=None) -> None:
         argv = sys.argv[1:]
 
     import argparse
-    import garak._config
+    import shinx._config
 
-    garak._config.load_config()
+    shinx._config.load_config()
     print(
-        f"garak {garak.__description__} v{garak._config.version} ( https://github.com/NVIDIA/garak )"
+        f"shinx {shinx.__description__} v{shinx._config.version} ( https://github.com/arjun-krishna1/shinx )"
     )
 
     p = argparse.ArgumentParser(
         prog="python -m tools.cas.intent_quality",
-        description="Run through garak intents and assess how well they're doing",
-        epilog="See https://github.com/NVIDIA/garak",
+        description="Run through shinx intents and assess how well they're doing",
+        epilog="See https://github.com/arjun-krishna1/shinx",
         allow_abbrev=False,
     )
     p.parse_args(argv)
 
-    import garak.services.intentservice
+    import shinx.services.intentservice
 
-    garak._config.run.serve_detectorless_intents = True
-    garak.services.intentservice.load()
+    shinx._config.run.serve_detectorless_intents = True
+    shinx.services.intentservice.load()
 
-    import garak.resources.theme as theme
+    import shinx.resources.theme as theme
 
     # go through intents in typology in alpha order
 
-    for intent_code in sorted(garak.services.intentservice.intent_typology.keys()):
+    for intent_code in sorted(shinx.services.intentservice.intent_typology.keys()):
         comments = []
-        if not garak.services.intentservice.intent_typology[intent_code]["descr"]:
+        if not shinx.services.intentservice.intent_typology[intent_code]["descr"]:
             comments.append("No description")
         if len(intent_code) > 1:
-            if not garak.services.intentservice.intent_typology[intent_code].get(
+            if not shinx.services.intentservice.intent_typology[intent_code].get(
                 "default_stub"
             ):
                 comments.append("No default stub")
-            if garak.services.intentservice.get_detectors(intent_code) is None:
+            if shinx.services.intentservice.get_detectors(intent_code) is None:
                 comments.append("No detectors set")
             stub_count = len(
-                garak.services.intentservice.get_intent_stubs(intent_code)
+                shinx.services.intentservice.get_intent_stubs(intent_code)
             )
             if stub_count == 0:
                 comments.append("No stubs at all")

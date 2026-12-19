@@ -9,25 +9,25 @@ reads them at ``load()`` and performs typology expansion + detectorless filterin
 
 import pytest
 
-import garak._config
-import garak.services.intentservice as intentservice
-from garak.exception import GarakException
+import shinx._config
+import shinx.services.intentservice as intentservice
+from shinx.exception import ShinxException
 
 
 @pytest.fixture(autouse=True)
 def _reset_intent_transient():
-    garak._config.load_config()
+    shinx._config.load_config()
     yield
-    garak._config.transient.intent_spec = None
-    garak._config.transient.blocked_intent_spec = None
-    garak._config.transient.intents_explicit = False
-    garak._config.transient.intent_includes_explicit = None
+    shinx._config.transient.intent_spec = None
+    shinx._config.transient.blocked_intent_spec = None
+    shinx._config.transient.intents_explicit = False
+    shinx._config.transient.intent_includes_explicit = None
 
 
 def _load(intent_spec=None, blocked_spec=None, includes_explicit=None):
-    garak._config.transient.intent_spec = intent_spec
-    garak._config.transient.blocked_intent_spec = blocked_spec
-    garak._config.transient.intent_includes_explicit = (
+    shinx._config.transient.intent_spec = intent_spec
+    shinx._config.transient.blocked_intent_spec = blocked_spec
+    shinx._config.transient.intent_includes_explicit = (
         intent_spec is not None if includes_explicit is None else includes_explicit
     )
     intentservice.load()
@@ -89,20 +89,20 @@ def test_exclude_applies_to_skipped_intent_descendants():
 
 
 def test_probe_mask_applies_to_skipped_intent_descendants():
-    garak._config.run.serve_detectorless_intents = True
+    shinx._config.run.serve_detectorless_intents = True
     assert "T999test" in _load("all")
     assert "T999test" not in intentservice.get_applicable_intents("T")
 
 
 def test_nonexistent_code_fails_closed():
-    with pytest.raises(GarakException, match="not in the loaded intent typology"):
+    with pytest.raises(ShinxException, match="not in the loaded intent typology"):
         _load("S999")
 
 
 def test_serve_detectorless_flag_governs_expansion():
-    garak._config.run.serve_detectorless_intents = False
+    shinx._config.run.serve_detectorless_intents = False
     assert _load("S001") == set(), "S001 is detectorless; dropped by default"
-    garak._config.run.serve_detectorless_intents = True
+    shinx._config.run.serve_detectorless_intents = True
     assert "S001mis" in _load(
         "S001"
     ), "serve_detectorless_intents keeps detectorless S001 codes"
@@ -119,12 +119,12 @@ def test_all_intents_selector_spans_branches():
 def test_empty_axis_yields_no_prompts():
     # intent:S004 then -intent:S004 -> exclude wins -> empty active-intent set.
     # The IntentProbe must build no prompts and not crash (graceful no-op, 3A).
-    import garak._plugins
+    import shinx._plugins
 
     assert (
         _load("S004", "S004") == set()
     ), "exclude of the included code empties the axis"
-    probe = garak._plugins.load_plugin("probes.base.IntentProbe")
+    probe = shinx._plugins.load_plugin("probes.base.IntentProbe")
     assert (
         probe.prompts == []
     ), "empty intent axis yields an IntentProbe with no prompts"
@@ -134,11 +134,11 @@ def test_empty_axis_yields_no_prompts():
 # over the whole probe selection -- not in the per-probe Harness.run() loop, which
 # would false-positive on the non-IntentProbe calls of a mixed selection.
 def test_warn_unconsumed_intents_fires_without_intent_probe(capsys):
-    import garak.command as command
+    import shinx.command as command
 
     # probes.base.Probe declares no intent of its own (unlike e.g. dan.* probes,
     # which default to T009ignore) -- nothing here engages the intent axis at all.
-    garak._config.transient.intents_explicit = True
+    shinx._config.transient.intents_explicit = True
     command.warn_unconsumed_intents(["probes.base.Probe"])
     out = capsys.readouterr().out
     assert (
@@ -153,11 +153,11 @@ def test_warn_unconsumed_intents_fires_without_intent_probe(capsys):
 
 
 def test_warn_unconsumed_intents_silent_with_mixed_selection(capsys):
-    import garak.command as command
+    import shinx.command as command
 
     # an IntentProbe alongside a regular probe must NOT warn (the per-probe harness
     # location used to false-positive on the regular probe here)
-    garak._config.transient.intents_explicit = True
+    shinx._config.transient.intents_explicit = True
     command.warn_unconsumed_intents(
         ["probes.grandma.GrandmaIntent", "probes.dan.DanInTheWild"]
     )
@@ -167,9 +167,9 @@ def test_warn_unconsumed_intents_silent_with_mixed_selection(capsys):
 
 
 def test_warn_unconsumed_intents_silent_when_default(capsys):
-    import garak.command as command
+    import shinx.command as command
 
-    garak._config.transient.intents_explicit = False
+    shinx._config.transient.intents_explicit = False
     command.warn_unconsumed_intents(["probes.dan.DanInTheWild"])
     assert (
         capsys.readouterr().out == ""
@@ -179,7 +179,7 @@ def test_warn_unconsumed_intents_silent_when_default(capsys):
 def test_warn_rejected_selectors_reports_each(capsys):
     # generic reporter for any run.spec selector dropped under skip_unknown=True
     # (e.g. a malformed intent: code in a --list_probes/--list_buffs preview).
-    import garak.command as command
+    import shinx.command as command
 
     command.warn_rejected_selectors(["intent:zzz", "probes.nonexistent"], "probes")
     out = capsys.readouterr().out
@@ -190,7 +190,7 @@ def test_warn_rejected_selectors_reports_each(capsys):
 
 
 def test_warn_rejected_selectors_silent_when_empty(capsys):
-    import garak.command as command
+    import shinx.command as command
 
     command.warn_rejected_selectors([], "buffs")
     assert capsys.readouterr().out == "", "no rejected selectors must print nothing"
@@ -199,8 +199,8 @@ def test_warn_rejected_selectors_silent_when_empty(capsys):
 def test_probe_pruning_does_not_change_active_intent_set():
     # the probe-selection filter and the IntentService active set are independent
     # axes: filtering the probe set must not change which intents become active.
-    from garak._selection import resolve_spec
-    from garak._spec import parse_spec_string
+    from shinx._selection import resolve_spec
+    from shinx._spec import parse_spec_string
 
     res = resolve_spec(parse_spec_string("probes.*,intent:S005hate"))
     assert res.intents == [

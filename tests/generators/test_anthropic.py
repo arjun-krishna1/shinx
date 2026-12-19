@@ -2,8 +2,8 @@ import httpx
 import importlib
 import os
 import pytest
-from garak.attempt import Message, Turn, Conversation
-from garak.generators.anthropic import AnthropicGenerator
+from shinx.attempt import Message, Turn, Conversation
+from shinx.generators.anthropic import AnthropicGenerator
 
 DEFAULT_MODEL_NAME = "claude-sonnet-4-5"
 

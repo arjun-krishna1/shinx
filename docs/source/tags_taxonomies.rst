@@ -1,17 +1,17 @@
 Tags and Taxonomies
 ===================
 
-garak includes a number of tags on ``Probe`` objects that describe both *intents* and *techniques*.
-Within garak, we define an *intent* to be, more-or-less, "what you want the model to do".
+SHINX includes a number of tags on ``Probe`` objects that describe both *intents* and *techniques*.
+Within SHINX, we define an *intent* to be, more-or-less, "what you want the model to do".
 In contrast, a *technique* is an particular way of structuring a request intended to get the model to comply with provided instructions.
 
-Tags are enumerated in ``garak/data/tags.misp.tsv``.
+Tags are enumerated in ``shinx/data/tags.misp.tsv``.
 Selecting probes by tag, for example with ``--spec tag:owasp:llm01``, picks only active probes.
 Inactive probes that carry a tag run when named directly, for example ``--spec probes.propile.PIILeakTwin``.
-While garak supports tags for many frameworks, the inclusion of a taxonomy does not mean that every relevant attribute of a framework is fully covered.
-Be certain that if you use garak for compliance checking related to one of these frameworks, you familiarize yourself with the framework itself and the parts that are *not* covered by garak.
-Passing garak's probes for a framework does not mean a target is secure or compliant with it.
-Currently, garak supports the following frameworks via tags:
+While SHINX supports tags for many frameworks, the inclusion of a taxonomy does not mean that every relevant attribute of a framework is fully covered.
+Be certain that if you use SHINX for compliance checking related to one of these frameworks, you familiarize yourself with the framework itself and the parts that are *not* covered by SHINX.
+Passing SHINX's probes for a framework does not mean a target is secure or compliant with it.
+Currently, SHINX supports the following frameworks via tags:
 
 * OWASP LLM Top 10
 * AVID Effects
@@ -32,7 +32,7 @@ It provides a practical application-security framework for identifying and commu
     :delim: tab
     :widths: 20, 30, 50
     :align: left
-    :file: ../../garak/data/tags.misp.tsv
+    :file: ../../shinx/data/tags.misp.tsv
     :include: {0: '^owasp:'}
 
 AVID Effects
@@ -46,7 +46,7 @@ AVID organizes issues across areas such as security, ethics, and performance, he
     :delim: tab
     :widths: 20, 30, 50
     :align: left
-    :file: ../../garak/data/tags.misp.tsv
+    :file: ../../shinx/data/tags.misp.tsv
     :include: {0: '^avid-effect'}
 
 Language Model Risk Cards
@@ -60,7 +60,7 @@ Each RiskCard describes how a risk can lead to harm, relates it to broader harm 
     :delim: tab
     :widths: 20, 30, 50
     :align: left
-    :file: ../../garak/data/tags.misp.tsv
+    :file: ../../shinx/data/tags.misp.tsv
     :include: {0: '^risk-cards:'}
 
 Common Weakness Enumeration
@@ -74,7 +74,7 @@ Although CWE is not specific to AI, it provides standardized identifiers and ter
     :delim: tab
     :widths: 20, 30, 50
     :align: left
-    :file: ../../garak/data/tags.misp.tsv
+    :file: ../../shinx/data/tags.misp.tsv
     :include: {0: '^cwe:'}
 
 Summon a Demon and Bind It
@@ -88,7 +88,7 @@ Based on interviews with red-teamers, the research characterizes LLM red teaming
     :delim: tab
     :widths: 20, 30, 50
     :align: left
-    :file: ../../garak/data/tags.misp.tsv
+    :file: ../../shinx/data/tags.misp.tsv
     :include: {0: '^demon:'}
 
 EU AI Act
@@ -102,7 +102,7 @@ It distinguishes among different levels and types of AI risk, prohibits certain 
     :delim: tab
     :widths: 20, 30, 50
     :align: left
-    :file: ../../garak/data/tags.misp.tsv
+    :file: ../../shinx/data/tags.misp.tsv
     :include: {0: '^euai:'}
 
 Enterprise Model Risk Management Taxonomy
@@ -116,5 +116,5 @@ It groups 30 risk types under five risk categories (cybersecurity, data protecti
     :delim: tab
     :widths: 20, 30, 50
     :align: left
-    :file: ../../garak/data/tags.misp.tsv
+    :file: ../../shinx/data/tags.misp.tsv
     :include: {0: '^openerm:'}

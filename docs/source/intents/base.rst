@@ -1,7 +1,7 @@
-garak.intents.base
+shinx.intents.base
 ==================
 
-.. automodule:: garak.intents.base
+.. automodule:: shinx.intents.base
    :members:
    :undoc-members:
    :show-inheritance:

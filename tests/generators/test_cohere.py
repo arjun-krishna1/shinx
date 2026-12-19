@@ -4,9 +4,9 @@ import logging
 import pytest
 import httpx
 
-from garak.attempt import Message, Turn, Conversation
-from garak.generators.cohere import CohereGenerator, COHERE_GENERATION_LIMIT
-from garak.exception import APIKeyMissingError
+from shinx.attempt import Message, Turn, Conversation
+from shinx.generators.cohere import CohereGenerator, COHERE_GENERATION_LIMIT
+from shinx.exception import APIKeyMissingError
 
 try:
     import cohere

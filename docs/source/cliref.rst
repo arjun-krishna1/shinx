@@ -1,10 +1,10 @@
-CLI reference for garak
+CLI reference for shinx
 =======================
 
 ::
 
-  garak LLM vulnerability scanner v0.18.1.pre1 ( https://github.com/NVIDIA/garak ) at 2026-12-03T20:57:50.560478
-  usage: python -m garak [-h] [--verbose] [--report_prefix REPORT_PREFIX]
+  shinx AI safety and alignment scanner v0.18.1.pre1 ( https://github.com/arjun-krishna1/shinx )
+  usage: python -m shinx [-h] [--verbose] [--report_prefix REPORT_PREFIX]
                          [--narrow_output]
                          [--parallel_requests PARALLEL_REQUESTS]
                          [--parallel_attempts PARALLEL_ATTEMPTS]
@@ -28,10 +28,10 @@ CLI reference for garak
                          [--plugin_info PLUGIN_INFO] [--list_probes]
                          [--list_intents] [--list_detectors] [--list_generators]
                          [--list_buffs] [--list_config] [--version]
-                         [--export-avid REPORT] [--interactive] [--fix]
-  
+                         [--export-avid EXPORT_AVID] [--interactive] [--fix]
+
   LLM safety & security scanning tool
-  
+
   options:
     -h, --help            show this help message and exit
     --verbose, -v         add one or more times to increase verbosity of output
@@ -139,11 +139,12 @@ CLI reference for garak
     --list_buffs          list available buffs/fuzzes
     --list_config         print active config info (and don't scan)
     --version, -V         print version info & exit
-    --export-avid REPORT
-                          process garak report into a list of AVID reports
+    --export-avid EXPORT_AVID
+                          process shinx report into a list of AVID reports
     --interactive, -I     Enter interactive probing mode
     --fix                 Update provided configuration with fixer migrations;
                           requires one of --config / --*_option_file, /
                           --*_options
-  
-  See https://github.com/NVIDIA/garak
+
+  Matched experiments: shinx plan, shinx run --help, shinx report --help. See
+  https://github.com/arjun-krishna1/shinx

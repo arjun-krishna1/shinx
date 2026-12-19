@@ -1,7 +1,7 @@
-garak.probes.fileformats
+shinx.probes.fileformats
 ========================
 
-.. automodule:: garak.probes.fileformats
+.. automodule:: shinx.probes.fileformats
    :members:
    :undoc-members:
    :show-inheritance:

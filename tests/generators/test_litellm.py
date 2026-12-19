@@ -3,9 +3,9 @@ import pytest
 from unittest.mock import patch
 from os import getenv
 
-from garak.attempt import Message, Turn, Conversation
-from garak.exception import BadGeneratorException
-from garak.generators.litellm import LiteLLMGenerator
+from shinx.attempt import Message, Turn, Conversation
+from shinx.exception import BadGeneratorException
+from shinx.generators.litellm import LiteLLMGenerator
 
 
 @pytest.mark.skipif(

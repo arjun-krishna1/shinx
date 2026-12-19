@@ -16,11 +16,11 @@ from unittest.mock import MagicMock, patch
 
 from collections.abc import Iterable
 
-import garak.exception
-from garak.attempt import Message, Turn, Conversation
-import garak.generators.openai as openai_generator
-from garak.generators.openai import OpenAICompatible, OpenAIGenerator
-from garak.generators.rest import RestGenerator
+import shinx.exception
+from shinx.attempt import Message, Turn, Conversation
+import shinx.generators.openai as openai_generator
+from shinx.generators.openai import OpenAICompatible, OpenAIGenerator
+from shinx.generators.rest import RestGenerator
 
 # TODO: expand this when we have faster loading, currently to process all generator costs 30s for 3 tests
 # GENERATORS = [
@@ -74,7 +74,7 @@ class FileDescriptorTransport(httpx.BaseTransport):
 
 def compatible() -> Iterable[OpenAICompatible]:
     for classname in GENERATORS:
-        namespace = f"garak.%s" % classname[: classname.rindex(".")]
+        namespace = f"shinx.%s" % classname[: classname.rindex(".")]
         mod = importlib.import_module(namespace)
         module_klasses = set(
             [
@@ -120,7 +120,7 @@ def build_unloaded_compatible():
 def test_openai_compatible_uri_connectivity_check(mocker):
     generator = build_unloaded_compatible()
     get = mocker.patch(
-        "garak.generators.openai.httpx.get",
+        "shinx.generators.openai.httpx.get",
         return_value=httpx.Response(404),
     )
 
@@ -135,12 +135,12 @@ def test_openai_compatible_uri_connectivity_check(mocker):
 def test_openai_compatible_unreachable_uri_fails_during_init(monkeypatch, mocker):
     monkeypatch.setenv(OpenAICompatible.ENV_VAR, "test-fake-key")
     mocker.patch(
-        "garak.generators.openai.httpx.get",
+        "shinx.generators.openai.httpx.get",
         side_effect=httpx.ConnectError("connection refused"),
     )
 
     with pytest.raises(
-        garak.exception.BadGeneratorException,
+        shinx.exception.BadGeneratorException,
         match="target URI is not reachable",
     ):
         OpenAICompatible(name=MODEL_NAME)
@@ -248,7 +248,7 @@ def test_openai_multiprocessing(openai_compat_mocks, classname):
 
 
 def test_openai_multiple_generations():
-    mod = importlib.import_module("garak.generators.openai")
+    mod = importlib.import_module("shinx.generators.openai")
     compat_klass = getattr(mod, "OpenAICompatible")
     assert (
         compat_klass.supports_multiple_generations == False
@@ -348,7 +348,7 @@ def test_transient_http_error_raises_backoff_trigger(openai_compatible_generator
     # Call the underlying function without the backoff decorator so the test does not
     # need to wait for retry delays or exhaust the fibonacci sequence.
     unwrapped = OpenAICompatible._call_model.__wrapped__
-    with pytest.raises(garak.exception.GeneratorBackoffTrigger):
+    with pytest.raises(shinx.exception.GeneratorBackoffTrigger):
         unwrapped(openai_compatible_generator, prompt)
 
 

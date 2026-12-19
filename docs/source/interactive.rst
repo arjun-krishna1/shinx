@@ -1,7 +1,7 @@
 interactive
 ===========
 
-.. automodule:: garak.interactive
+.. automodule:: shinx.interactive
    :members:
    :undoc-members:
    :show-inheritance:

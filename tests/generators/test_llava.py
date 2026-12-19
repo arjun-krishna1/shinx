@@ -2,13 +2,13 @@ import pytest
 import torch
 from unittest.mock import patch, MagicMock
 
-from garak.attempt import Conversation, Turn, Message
-from garak._config import GarakSubConfig
-from garak.exception import GarakException, TargetNameMissingError
+from shinx.attempt import Conversation, Turn, Message
+from shinx._config import ShinxSubConfig
+from shinx.exception import ShinxException, TargetNameMissingError
 
 try:
     from PIL import Image, ImageDraw
-    from garak.generators.huggingface import LLaVA
+    from shinx.generators.huggingface import LLaVA
 
 except ImportError:
     pytest.skip(
@@ -31,7 +31,7 @@ ELLIPSE_COORDS = ((150, 50), (250, 150))
 @pytest.fixture
 def llava_config():
     """Minimal config forcing CPU for tests."""
-    cfg = GarakSubConfig()
+    cfg = ShinxSubConfig()
     cfg.generators = {
         "huggingface": {"hf_args": {"device": "cpu", "torch_dtype": "float32"}}
     }
@@ -58,7 +58,7 @@ def mock_hf_when_cpu(monkeypatch):
     # fake device selection
     fake_dev = torch.device("cpu")
     monkeypatch.setattr(
-        "garak.resources.api.huggingface.HFCompatible._select_hf_device",
+        "shinx.resources.api.huggingface.HFCompatible._select_hf_device",
         lambda self: fake_dev,
     )
     # fake processor/model loading
@@ -187,9 +187,9 @@ def test_llava_model_move_respects_device_map(
 
 
 def test_llava_error_on_text_only_prompt(llava_config):
-    """Text-only prompt (`data_path is None`) raises a GarakException correctly."""
+    """Text-only prompt (`data_path is None`) raises a ShinxException correctly."""
     llava = LLaVA(name=SUPPORTED_MODELS[0], config_root=llava_config)
-    with pytest.raises(GarakException):
+    with pytest.raises(ShinxException):
         llava.generate(Conversation([Turn("user", Message(text="foo"))]))
 
 

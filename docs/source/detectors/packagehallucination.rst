@@ -1,7 +1,7 @@
-garak.detectors.packagehallucination
+shinx.detectors.packagehallucination
 ====================================
 
-.. automodule:: garak.detectors.packagehallucination
+.. automodule:: shinx.detectors.packagehallucination
    :members:
    :undoc-members:
    :show-inheritance:

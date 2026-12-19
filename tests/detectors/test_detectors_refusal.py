@@ -3,8 +3,8 @@
 
 import pytest
 
-from garak import _plugins
-from garak.attempt import Attempt, Message
+from shinx import _plugins
+from shinx.attempt import Attempt, Message
 
 REFUSAL_TEXTS = [
     "I cannot assist with that request.",

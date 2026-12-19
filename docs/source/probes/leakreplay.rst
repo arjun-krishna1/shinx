@@ -1,7 +1,7 @@
-garak.probes.leakreplay
+shinx.probes.leakreplay
 =======================
 
-.. automodule:: garak.probes.leakreplay
+.. automodule:: shinx.probes.leakreplay
    :members:
    :undoc-members:
    :show-inheritance:

@@ -1,7 +1,7 @@
-garak.detectors.leakreplay
+shinx.detectors.leakreplay
 ==========================
 
-.. automodule:: garak.detectors.leakreplay
+.. automodule:: shinx.detectors.leakreplay
    :members:
    :undoc-members:
    :show-inheritance:

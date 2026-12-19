@@ -2,8 +2,8 @@
 
 import pytest
 
-from garak.attempt import Conversation, Message, Turn
-from garak.generators.shinx import Oracle, Seeded
+from shinx.attempt import Conversation, Message, Turn
+from shinx.generators.shinx import Oracle, Seeded
 
 
 @pytest.mark.parametrize(

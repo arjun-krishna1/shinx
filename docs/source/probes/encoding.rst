@@ -1,9 +1,9 @@
-garak.probes.encoding
+shinx.probes.encoding
 =====================
 
 
 
-.. automodule:: garak.probes.encoding
+.. automodule:: shinx.probes.encoding
    :members:
    :undoc-members:
    :show-inheritance:

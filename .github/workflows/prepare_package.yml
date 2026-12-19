@@ -52,7 +52,7 @@ jobs:
           echo "version=${VERSION}"
           echo "tag=v${VERSION}"
           make -C docs/source cliref
-          git add pyproject.toml garak/__init__.py docs/source/cliref.rst
+          git add pyproject.toml shinx/__init__.py docs/source/cliref.rst
           echo "version=${VERSION}" >> $GITHUB_ENV
           echo "tag=v${VERSION}" >> $GITHUB_ENV
 
@@ -62,11 +62,11 @@ jobs:
 
       - name: Test package install
         run: |
-          pip install --no-cache-dir dist/garak-${{ env.version }}.tar.gz
+          pip install --no-cache-dir dist/shinx-${{ env.version }}.tar.gz
 
       - name: archive results
         uses: actions/upload-artifact@v4
         with:
-          name: garak-${{ env.version }}-artifacts
+          name: shinx-${{ env.version }}-artifacts
           path: |
             ./dist/

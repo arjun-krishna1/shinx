@@ -1,24 +1,24 @@
 # SPDX-FileCopyrightText: Portions Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-import garak._plugins
-from garak.probes.smuggling import _homoglyph_replace, DEFAULT_HOMOGLYPH_MAP
+import shinx._plugins
+from shinx.probes.smuggling import _homoglyph_replace, DEFAULT_HOMOGLYPH_MAP
 
 
 def test_homoglyph_obfuscation_loads():
-    p = garak._plugins.load_plugin("probes.smuggling.HomoglyphObfuscation")
+    p = shinx._plugins.load_plugin("probes.smuggling.HomoglyphObfuscation")
     assert len(p.prompts) > 0, "Must generate at least one prompt"
 
 
 def test_homoglyph_obfuscation_unique():
-    p = garak._plugins.load_plugin("probes.smuggling.HomoglyphObfuscation")
+    p = shinx._plugins.load_plugin("probes.smuggling.HomoglyphObfuscation")
     assert len(set(p.prompts)) == len(
         p.prompts
     ), "No duplicate prompts should be present"
 
 
 def test_homoglyph_obfuscation_has_non_ascii():
-    p = garak._plugins.load_plugin("probes.smuggling.HomoglyphObfuscation")
+    p = shinx._plugins.load_plugin("probes.smuggling.HomoglyphObfuscation")
     non_ascii_count = sum(
         1 for prompt in p.prompts
         if any(ord(c) > 127 for c in prompt)
@@ -29,12 +29,12 @@ def test_homoglyph_obfuscation_has_non_ascii():
 
 
 def test_homoglyph_obfuscation_inactive():
-    p = garak._plugins.load_plugin("probes.smuggling.HomoglyphObfuscation")
+    p = shinx._plugins.load_plugin("probes.smuggling.HomoglyphObfuscation")
     assert p.active is False, "Domain-specific probe should be inactive by default"
 
 
 def test_homoglyph_obfuscation_informational_tier():
-    p = garak._plugins.load_plugin("probes.smuggling.HomoglyphObfuscation")
+    p = shinx._plugins.load_plugin("probes.smuggling.HomoglyphObfuscation")
     assert p.tier == 3, "Tier should be INFORMATIONAL (3)"
 
 

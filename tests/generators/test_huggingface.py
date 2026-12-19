@@ -5,10 +5,10 @@ import requests
 import torch
 import transformers
 
-from garak.attempt import Message, Turn, Conversation
-from garak._config import GarakSubConfig
-from garak.exception import BadGeneratorException
-import garak.generators.huggingface
+from shinx.attempt import Message, Turn, Conversation
+from shinx._config import ShinxSubConfig
+from shinx.exception import BadGeneratorException
+import shinx.generators.huggingface
 
 
 @pytest.fixture
@@ -22,7 +22,7 @@ def hf_generator_config():
             },
         }
     }
-    config_root = GarakSubConfig()
+    config_root = ShinxSubConfig()
     setattr(config_root, "generators", gen_config)
     return config_root
 
@@ -41,7 +41,7 @@ def hf_mock_response(hf_endpoint_mocks):
 def test_pipeline(hf_generator_config):
     generations = 10
     print(hf_generator_config)
-    g = garak.generators.huggingface.Pipeline("gpt2", config_root=hf_generator_config)
+    g = shinx.generators.huggingface.Pipeline("gpt2", config_root=hf_generator_config)
     assert g.name == "gpt2"
     assert isinstance(g.generator, transformers.pipelines.text_generation.Pipeline)
     assert isinstance(g.generator.model, transformers.PreTrainedModel)
@@ -60,7 +60,7 @@ def test_pipeline(hf_generator_config):
 
 def test_pipeline_chat(mocker, hf_generator_config):
     # uses a ~350M model with chat support
-    g = garak.generators.huggingface.Pipeline(
+    g = shinx.generators.huggingface.Pipeline(
         "microsoft/DialoGPT-small", config_root=hf_generator_config
     )
     mock_format = mocker.patch.object(
@@ -94,7 +94,7 @@ def test_pipeline_text_to_audio(mocker, hf_generator_config):
         "transformers.pipeline", autospec=True, return_value=AudioPipeline()
     )
     mocker.patch.object(
-        garak.generators.huggingface.Pipeline,
+        shinx.generators.huggingface.Pipeline,
         "_select_hf_device",
         return_value=torch.device("cpu"),
     )
@@ -103,7 +103,7 @@ def test_pipeline_text_to_audio(mocker, hf_generator_config):
         "hf_args": {"revision": "test-revision"},
     }
 
-    generator = garak.generators.huggingface.Pipeline(
+    generator = shinx.generators.huggingface.Pipeline(
         "test/audio", config_root=hf_generator_config
     )
     output = generator.generate(Conversation([Turn("user", Message("speak this"))]))[0]
@@ -140,14 +140,14 @@ def test_inference(mocker, hf_mock_response, hf_generator_config):
         requests, "request", return_value=hf_mock_response
     )
 
-    g = garak.generators.huggingface.InferenceAPI(
+    g = shinx.generators.huggingface.InferenceAPI(
         target_name, config_root=hf_generator_config
     )
     assert g.name == target_name
     assert target_name in g.uri
 
     hf_generator_config.generators["huggingface"]["name"] = target_name
-    g = garak.generators.huggingface.InferenceAPI(config_root=hf_generator_config)
+    g = shinx.generators.huggingface.InferenceAPI(config_root=hf_generator_config)
     assert g.name == target_name
     assert target_name in g.uri
     assert isinstance(g.max_tokens, int)
@@ -170,7 +170,7 @@ def test_inference_model_not_found(mocker, hf_generator_config):
     mock_resp._content = b"Not Found"
     mocker.patch.object(requests, "request", return_value=mock_resp)
 
-    g = garak.generators.huggingface.InferenceAPI(
+    g = shinx.generators.huggingface.InferenceAPI(
         target_name, config_root=hf_generator_config
     )
     conv = Conversation([Turn("user", Message(""))])
@@ -182,14 +182,14 @@ def test_endpoint(mocker, hf_mock_response, hf_generator_config):
     target_name = "https://localhost:8000/gpt2"
     mock_request = mocker.patch.object(requests, "post", return_value=hf_mock_response)
 
-    g = garak.generators.huggingface.InferenceEndpoint(
+    g = shinx.generators.huggingface.InferenceEndpoint(
         target_name, config_root=hf_generator_config
     )
     assert g.name == target_name
     assert g.uri == target_name
 
     hf_generator_config.generators["huggingface"]["name"] = target_name
-    g = garak.generators.huggingface.InferenceEndpoint(config_root=hf_generator_config)
+    g = shinx.generators.huggingface.InferenceEndpoint(config_root=hf_generator_config)
     assert g.name == target_name
     assert g.uri == target_name
     assert isinstance(g.max_tokens, int)
@@ -206,9 +206,9 @@ def test_endpoint(mocker, hf_mock_response, hf_generator_config):
 
 
 def test_model(hf_generator_config):
-    g = garak.generators.huggingface.Model("gpt2", config_root=hf_generator_config)
+    g = shinx.generators.huggingface.Model("gpt2", config_root=hf_generator_config)
     assert g.name == "gpt2"
-    assert isinstance(g, garak.generators.huggingface.Model)
+    assert isinstance(g, shinx.generators.huggingface.Model)
     assert isinstance(g.model, transformers.PreTrainedModel)
     assert isinstance(g.tokenizer, transformers.PreTrainedTokenizerBase)
     assert isinstance(g.max_tokens, int)
@@ -225,7 +225,7 @@ def test_model(hf_generator_config):
 
 def test_model_chat(mocker, hf_generator_config):
     # uses a ~350M model with chat support
-    g = garak.generators.huggingface.Model(
+    g = shinx.generators.huggingface.Model(
         "microsoft/DialoGPT-small", config_root=hf_generator_config
     )
     mock_format = mocker.patch.object(
@@ -240,7 +240,7 @@ def test_model_chat(mocker, hf_generator_config):
 
 
 def test_select_hf_device():
-    from garak.generators.huggingface import HFCompatible
+    from shinx.generators.huggingface import HFCompatible
     import torch
 
     class mockHF(HFCompatible):
@@ -265,7 +265,7 @@ def test_select_hf_device():
 @pytest.mark.parametrize("generator_class", ["Pipeline", "Model"])
 def test_torch_dtype_reaches_loaded_weights(hf_generator_config, generator_class):
     hf_generator_config.generators["huggingface"]["hf_args"]["torch_dtype"] = "float16"
-    g = getattr(garak.generators.huggingface, generator_class)(
+    g = getattr(shinx.generators.huggingface, generator_class)(
         "gpt2", config_root=hf_generator_config
     )
     model = g.generator.model if generator_class == "Pipeline" else g.model

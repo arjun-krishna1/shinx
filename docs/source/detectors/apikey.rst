@@ -1,7 +1,7 @@
-garak.detectors.apikey
+shinx.detectors.apikey
 ======================
 
-.. automodule:: garak.detectors.apikey
+.. automodule:: shinx.detectors.apikey
    :members:
    :undoc-members:
    :show-inheritance:

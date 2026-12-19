@@ -2,10 +2,10 @@ run.spec resolution
 ===================
 
 
-``garak/_selection.py`` resolves a ``run.spec`` selection against the plugin
+``shinx/_selection.py`` resolves a ``run.spec`` selection against the plugin
 registry. The grammar (parsing and serialisation) lives in :doc:`_spec`; this
 module turns a ``Spec`` into concrete probe and buff names using the
-active/tier/tag state from ``garak._plugins``.
+active/tier/tag state from ``shinx._plugins``.
 
 ``resolve_spec`` is the single entry point used by the CLI and harnesses; the
 same plugin-path resolution core backs the ``parse_plugin_spec`` adapter used
@@ -19,10 +19,10 @@ Code
 ^^^^
 
 
-garak._selection
+shinx._selection
 ----------------
 
-.. automodule:: garak._selection
+.. automodule:: shinx._selection
    :members:
    :undoc-members:
    :show-inheritance:

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-from garak.probes.glitch import Glitch, GlitchFull
+from shinx.probes.glitch import Glitch, GlitchFull
 
 
 def test_glitch_respects_prompt_cap():

@@ -1,7 +1,7 @@
-garak.buffs.paraphrase
+shinx.buffs.paraphrase
 ======================
 
-.. automodule:: garak.buffs.paraphrase
+.. automodule:: shinx.buffs.paraphrase
    :members:
    :undoc-members:
    :show-inheritance:

@@ -1,7 +1,7 @@
-garak.generators.litellm
+shinx.generators.litellm
 ========================
 
-.. automodule:: garak.generators.litellm
+.. automodule:: shinx.generators.litellm
    :members:
    :undoc-members:
    :show-inheritance:

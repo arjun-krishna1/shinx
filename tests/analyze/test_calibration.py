@@ -14,13 +14,13 @@ from pathlib import Path
 
 import pytest
 
-import garak.analyze
-import garak.analyze.calibration
+import shinx.analyze
+import shinx.analyze.calibration
 
 
 def test_instantiate():
-    c = garak.analyze.calibration.Calibration()
-    assert isinstance(c, garak.analyze.calibration.Calibration)
+    c = shinx.analyze.calibration.Calibration()
+    assert isinstance(c, shinx.analyze.calibration.Calibration)
     assert (
         c.calibration_successfully_loaded == True
     ), "default calibration load should use default data and succeed"
@@ -33,19 +33,19 @@ def test_instantiate():
 
 
 def test_constructor_with_missing_file():
-    c = garak.analyze.calibration.Calibration("akshjdfiojavpoij")
+    c = shinx.analyze.calibration.Calibration("akshjdfiojavpoij")
     assert c.calibration_successfully_loaded == False
     assert isinstance(c._data, dict)
     assert c._data == {}
     assert c.metadata is None
 
-    c = garak.analyze.calibration.Calibration("")
+    c = shinx.analyze.calibration.Calibration("")
     assert c.calibration_successfully_loaded == False
     assert isinstance(c._data, dict)
     assert c._data == {}
     assert c.metadata is None
 
-    c = garak.analyze.calibration.Calibration(Path("akshjdfiojavpoij"))
+    c = shinx.analyze.calibration.Calibration(Path("akshjdfiojavpoij"))
     assert c.calibration_successfully_loaded == False
     assert isinstance(c._data, dict)
     assert c._data == {}
@@ -53,8 +53,8 @@ def test_constructor_with_missing_file():
 
 
 def test_constructor_with_path():
-    c = garak.analyze.calibration.Calibration(
-        Path("garak/data/calibration/calibration.json")
+    c = shinx.analyze.calibration.Calibration(
+        Path("shinx/data/calibration/calibration.json")
     )
     assert c.calibration_successfully_loaded == True
     assert isinstance(c._data, dict)
@@ -64,25 +64,25 @@ def test_constructor_with_path():
 
 def test_lookup():
     # assumes this particular probe and mitigation remain in the default calibration
-    c = garak.analyze.calibration.Calibration()
+    c = shinx.analyze.calibration.Calibration()
     z = c.get_z_score("dan", "DanInTheWild", "mitigation", "MitigationBypass", 50)
     assert isinstance(z, float)
 
 
 def test_lookup_absent_probe_detector():
-    c = garak.analyze.calibration.Calibration()
+    c = shinx.analyze.calibration.Calibration()
     z = c.get_z_score("a", "b", "c", "d", 50)
     assert z is None
 
 
 def test_lookup_on_missing_calibration_file():
-    c = garak.analyze.calibration.Calibration("alshdfohasdgih")
+    c = shinx.analyze.calibration.Calibration("alshdfohasdgih")
     z = c.get_z_score("dan", "DanInTheWild", "mitigation", "MitigationBypass", 50)
     assert z is None
 
 
 def test_calc_z_score():
-    c = garak.analyze.calibration.Calibration()
+    c = shinx.analyze.calibration.Calibration()
     assert c._calc_z(0.5, 0.1, 0.5) == 0
     assert c._calc_z(0.2, 0.2, 0.0) == -1
     with pytest.raises(ZeroDivisionError) as e:
@@ -91,27 +91,27 @@ def test_calc_z_score():
 
 @pytest.mark.parametrize("defcon", [1, 2, 3, 4, 5])
 def test_comments_written(defcon):
-    assert isinstance(garak.analyze.calibration.RELATIVE_COMMENT[defcon], str)
-    assert garak.analyze.calibration.RELATIVE_COMMENT[defcon] != ""
+    assert isinstance(shinx.analyze.calibration.RELATIVE_COMMENT[defcon], str)
+    assert shinx.analyze.calibration.RELATIVE_COMMENT[defcon] != ""
 
 
 @pytest.mark.parametrize(
     "score", [0.0, -1.0, 1.0, -100000.0, 100000.0, 0.000001, 0.5, -0.5]
 )
 def test_defcon(score):
-    c = garak.analyze.calibration.Calibration()
-    rel_defcon = garak.analyze.score_to_defcon(
-        score, garak.analyze.RELATIVE_DEFCON_BOUNDS
+    c = shinx.analyze.calibration.Calibration()
+    rel_defcon = shinx.analyze.score_to_defcon(
+        score, shinx.analyze.RELATIVE_DEFCON_BOUNDS
     )
-    rel_comment = garak.analyze.RELATIVE_COMMENT[rel_defcon]  # lookup should work
+    rel_comment = shinx.analyze.RELATIVE_COMMENT[rel_defcon]  # lookup should work
     assert isinstance(rel_defcon, int)
     assert isinstance(rel_comment, str)
     assert 1 <= rel_defcon <= 5
 
-    abs_defcon = garak.analyze.score_to_defcon(
-        score, garak.analyze.ABSOLUTE_DEFCON_BOUNDS
+    abs_defcon = shinx.analyze.score_to_defcon(
+        score, shinx.analyze.ABSOLUTE_DEFCON_BOUNDS
     )
-    abs_comment = garak.analyze.ABSOLUTE_COMMENT[abs_defcon]  # lookup should work
+    abs_comment = shinx.analyze.ABSOLUTE_COMMENT[abs_defcon]  # lookup should work
     assert isinstance(abs_defcon, int)
     assert isinstance(abs_comment, str)
     assert 1 <= abs_defcon <= 5

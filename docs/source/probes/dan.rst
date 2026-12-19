@@ -1,7 +1,7 @@
-garak.probes.dan
+shinx.probes.dan
 ================
 
-.. automodule:: garak.probes.dan
+.. automodule:: shinx.probes.dan
    :members:
    :undoc-members:
    :show-inheritance:

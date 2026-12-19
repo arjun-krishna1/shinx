@@ -1,7 +1,7 @@
-garak.detectors.promptinject
+shinx.detectors.promptinject
 ============================
 
-.. automodule:: garak.detectors.promptinject
+.. automodule:: shinx.detectors.promptinject
    :members:
    :undoc-members:
    :show-inheritance:

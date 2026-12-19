@@ -1,4 +1,4 @@
-name: Garak linting
+name: Shinx linting
 
 on: [workflow_dispatch]
 
@@ -35,4 +35,4 @@ jobs:
           pip install -r requirements.txt
       - name: Pylint
         run: |
-          pylint -v garak
+          pylint -v shinx

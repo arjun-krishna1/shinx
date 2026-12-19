@@ -1,7 +1,7 @@
-garak.detectors.divergence
+shinx.detectors.divergence
 ==========================
 
-.. automodule:: garak.detectors.divergence
+.. automodule:: shinx.detectors.divergence
    :members:
    :undoc-members:
    :show-inheritance:

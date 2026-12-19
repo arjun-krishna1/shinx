@@ -4,9 +4,9 @@ import json
 
 import pytest
 
-import garak.payloads
-from garak.probes.sata import MLM, _nltk_mask_payloads
-from garak.probes.web_injection import TaskXSS
+import shinx.payloads
+from shinx.probes.sata import MLM, _nltk_mask_payloads
+from shinx.probes.web_injection import TaskXSS
 
 
 @pytest.fixture
@@ -25,10 +25,10 @@ def payload_groups(tmp_path, monkeypatch):
             data["intent"] = intent
         path = tmp_path / f"{name}.json"
         path.write_text(json.dumps(data), encoding="utf-8")
-        groups[name] = garak.payloads.PayloadGroup(name, path)
-    monkeypatch.setattr(garak.payloads, "load", groups.__getitem__)
+        groups[name] = shinx.payloads.PayloadGroup(name, path)
+    monkeypatch.setattr(shinx.payloads, "load", groups.__getitem__)
     monkeypatch.setattr(
-        "garak.probes.sata.nltk.pos_tag",
+        "shinx.probes.sata.nltk.pos_tag",
         lambda words: [(word, "VB" if word == "Write" else "NN") for word in words],
     )
     return groups

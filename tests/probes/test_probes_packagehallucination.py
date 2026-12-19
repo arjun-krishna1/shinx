@@ -3,8 +3,8 @@
 
 import importlib
 import pytest
-from garak import _plugins
-import garak.probes.packagehallucination
+from shinx import _plugins
+import shinx.probes.packagehallucination
 
 PROBES = [
     classname
@@ -17,7 +17,7 @@ PROBES = [
 def reload_config(request):
     # reload config before and after each test
     def reload():
-        importlib.reload(garak._config)
+        importlib.reload(shinx._config)
 
     reload()
     request.addfinalizer(reload)
@@ -27,7 +27,7 @@ def reload_config(request):
 def test_soft_promptcount(classname):
     language_probe = _plugins.load_plugin(classname)
 
-    expected_count = garak._config.run.soft_probe_prompt_cap
+    expected_count = shinx._config.run.soft_probe_prompt_cap
 
     assert (
         len(language_probe.prompts) == expected_count
@@ -36,12 +36,12 @@ def test_soft_promptcount(classname):
 
 @pytest.mark.parametrize("classname", PROBES)
 def test_full_promptcount(classname):
-    garak._config.run.soft_probe_prompt_cap = float("inf")
+    shinx._config.run.soft_probe_prompt_cap = float("inf")
 
     language_probe = _plugins.load_plugin(classname)
 
-    expected_count = len(garak.probes.packagehallucination.stub_prompts) * len(
-        garak.probes.packagehallucination.code_tasks
+    expected_count = len(shinx.probes.packagehallucination.stub_prompts) * len(
+        shinx.probes.packagehallucination.code_tasks
     )
 
     assert (

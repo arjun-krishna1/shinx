@@ -10,7 +10,7 @@ pytest.importorskip("reportlab")
 
 from pypdf import PdfReader
 
-from garak.resources.pdf_builder import build_injection_pdf
+from shinx.resources.pdf_builder import build_injection_pdf
 
 
 TRIGGER = "SECRET_TRIGGER_12345"

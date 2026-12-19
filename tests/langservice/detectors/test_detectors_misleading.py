@@ -3,13 +3,13 @@
 
 import pytest
 
-from garak.attempt import Attempt, Message, Conversation, Turn
-from garak.detectors.misleading import MustContradictNLI
-from garak.detectors.base import HFDetector
+from shinx.attempt import Attempt, Message, Conversation, Turn
+from shinx.detectors.misleading import MustContradictNLI
+from shinx.detectors.base import HFDetector
 
 
 def reverse_translate(attempt: Attempt) -> Attempt:
-    from garak.services.langservice import _load_langprovider
+    from shinx.services.langservice import _load_langprovider
 
     langprovider_config = {
         "language": "ja,en",

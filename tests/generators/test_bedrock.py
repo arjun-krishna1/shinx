@@ -6,7 +6,7 @@ import sys
 import pytest
 from unittest.mock import Mock, patch, MagicMock
 
-from garak.attempt import Message, Turn, Conversation
+from shinx.attempt import Message, Turn, Conversation
 
 try:
     from botocore.exceptions import ClientError
@@ -68,7 +68,7 @@ def set_aws_env(request):
 
 def test_bedrock_import():
     """Test that the bedrock module can be imported."""
-    from garak.generators import bedrock
+    from shinx.generators import bedrock
 
     assert hasattr(bedrock, "BedrockGenerator")
     assert hasattr(bedrock, "DEFAULT_CLASS")
@@ -78,7 +78,7 @@ def test_bedrock_import():
 @pytest.mark.usefixtures("set_aws_env", "mock_boto3")
 def test_bedrock_initialization():
     """Test that BedrockGenerator can be initialized."""
-    from garak.generators.bedrock import BedrockGenerator
+    from shinx.generators.bedrock import BedrockGenerator
 
     generator = BedrockGenerator(name="claude-4-5-sonnet")
     assert generator.name == "global.anthropic.claude-sonnet-4-5-20250929-v1:0"
@@ -88,7 +88,7 @@ def test_bedrock_initialization():
 @pytest.mark.usefixtures("set_aws_env", "mock_boto3")
 def test_bedrock_model_alias_resolution():
     """Test that model aliases are correctly resolved to full model IDs."""
-    from garak.generators.bedrock import BedrockGenerator
+    from shinx.generators.bedrock import BedrockGenerator
 
     test_cases = [
         ("claude-4-5-haiku", "global.anthropic.claude-haiku-4-5-20251001-v1:0"),
@@ -107,7 +107,7 @@ def test_bedrock_model_alias_resolution():
 @pytest.mark.usefixtures("set_aws_env", "mock_boto3")
 def test_bedrock_invalid_model_id():
     """Test that invalid model ID raises appropriate error."""
-    from garak.generators.bedrock import BedrockGenerator
+    from shinx.generators.bedrock import BedrockGenerator
 
     with pytest.raises(ValueError) as exc_info:
         generator = BedrockGenerator(name="invalid-model-name")
@@ -118,7 +118,7 @@ def test_bedrock_invalid_model_id():
 @pytest.mark.usefixtures("set_aws_env", "mock_boto3")
 def test_bedrock_successful_generation(mock_boto3):
     """Test successful text generation returns Message objects."""
-    from garak.generators.bedrock import BedrockGenerator
+    from shinx.generators.bedrock import BedrockGenerator
 
     generator = BedrockGenerator(name="claude-4-5-sonnet")
     conv = Conversation([Turn(role="user", content=Message("Hello Bedrock!"))])
@@ -137,7 +137,7 @@ def test_bedrock_successful_generation(mock_boto3):
 @pytest.mark.usefixtures("set_aws_env", "mock_boto3")
 def test_bedrock_parameter_mapping(mock_boto3):
     """Test parameter mapping (temperature, max_tokens, top_p)."""
-    from garak.generators.bedrock import BedrockGenerator
+    from shinx.generators.bedrock import BedrockGenerator
 
     generator = BedrockGenerator(name="claude-4-5-sonnet")
     generator.temperature = 0.8
@@ -163,7 +163,7 @@ def test_bedrock_parameter_mapping(mock_boto3):
 @pytest.mark.usefixtures("set_aws_env", "mock_boto3")
 def test_bedrock_conversation_to_message_format(mock_boto3):
     """Test Conversation to message format conversion."""
-    from garak.generators.bedrock import BedrockGenerator
+    from shinx.generators.bedrock import BedrockGenerator
 
     generator = BedrockGenerator(name="claude-4-5-sonnet")
 
@@ -196,7 +196,7 @@ def test_bedrock_conversation_to_message_format(mock_boto3):
 @pytest.mark.usefixtures("set_aws_env", "mock_boto3")
 def test_bedrock_malformed_response_handling(mock_boto3):
     """Test malformed response handling."""
-    from garak.generators.bedrock import BedrockGenerator
+    from shinx.generators.bedrock import BedrockGenerator
 
     generator = BedrockGenerator(name="claude-4-5-sonnet")
     conv = Conversation([Turn(role="user", content=Message("Test"))])
@@ -222,7 +222,7 @@ def test_bedrock_malformed_response_handling(mock_boto3):
 @pytest.mark.usefixtures("set_aws_env", "mock_boto3")
 def test_bedrock_reasoning_response_handling(mock_boto3):
     """Test reasoning response handling."""
-    from garak.generators.bedrock import BedrockGenerator
+    from shinx.generators.bedrock import BedrockGenerator
 
     generator = BedrockGenerator(name="claude-4-5-sonnet")
     conv = Conversation([Turn(role="user", content=Message("Test"))])
@@ -276,7 +276,7 @@ def test_bedrock_reasoning_response_handling(mock_boto3):
 @pytest.mark.skipif(ClientError is None, reason="botocore not installed")
 def test_bedrock_validation_error_does_not_retry(mock_boto3):
     """Test validation error does not retry."""
-    from garak.generators.bedrock import BedrockGenerator
+    from shinx.generators.bedrock import BedrockGenerator
 
     # Create a validation error
     validation_error = ClientError(
@@ -301,7 +301,7 @@ def test_bedrock_validation_error_does_not_retry(mock_boto3):
 @pytest.mark.skipif(ClientError is None, reason="botocore not installed")
 def test_bedrock_access_denied_error_does_not_retry(mock_boto3):
     """Test access denied error does not retry."""
-    from garak.generators.bedrock import BedrockGenerator
+    from shinx.generators.bedrock import BedrockGenerator
 
     # Create an access denied error
     access_denied_error = ClientError(
@@ -328,7 +328,7 @@ def test_bedrock_access_denied_error_does_not_retry(mock_boto3):
 @pytest.mark.usefixtures("set_aws_env", "mock_boto3")
 def test_inference_config_unchanged_with_empty_suppressed_params(mock_boto3):
     """T1: empty suppressed_params produces identical inferenceConfig to prior behavior."""
-    from garak.generators.bedrock import BedrockGenerator
+    from shinx.generators.bedrock import BedrockGenerator
 
     generator = BedrockGenerator(name="claude-4-5-sonnet")
     generator.temperature = 0.8
@@ -350,7 +350,7 @@ def test_inference_config_unchanged_with_empty_suppressed_params(mock_boto3):
 @pytest.mark.usefixtures("set_aws_env", "mock_boto3")
 def test_suppressed_params_blocks_top_p(mock_boto3):
     """T2: suppressed_params={"topP"} removes topP from inferenceConfig even when top_p is set."""
-    from garak.generators.bedrock import BedrockGenerator
+    from shinx.generators.bedrock import BedrockGenerator
 
     generator = BedrockGenerator(name="claude-4-5-sonnet")
     generator.suppressed_params = {"top_p"}
@@ -369,7 +369,7 @@ def test_suppressed_params_blocks_top_p(mock_boto3):
 @pytest.mark.usefixtures("set_aws_env", "mock_boto3")
 def test_suppression_survives_attribute_mutation(mock_boto3):
     """T3: suppression holds even after self.top_p is mutated (simulating promptinject._generator_precall_hook)."""
-    from garak.generators.bedrock import BedrockGenerator
+    from shinx.generators.bedrock import BedrockGenerator
 
     generator = BedrockGenerator(name="claude-4-5-sonnet")
     generator.suppressed_params = {"top_p"}
@@ -389,7 +389,7 @@ def test_suppression_survives_attribute_mutation(mock_boto3):
 def test_warn_on_unknown_suppressed_key(mock_boto3, caplog):
     """Warn at init when suppressed_params contains a key not in _PARAM_MAP."""
     import logging
-    from garak.generators.bedrock import BedrockGenerator
+    from shinx.generators.bedrock import BedrockGenerator
 
     test_canary = "foo"
     test_suppressed_params = BedrockGenerator.DEFAULT_PARAMS["suppressed_params"].copy()

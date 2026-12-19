@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 
-import garak._config
-import garak.analyze
-import garak.attempt
-import garak.evaluators.base
+import shinx._config
+import shinx.analyze
+import shinx.attempt
+import shinx.evaluators.base
 
 
 class _CalibrationStub:
@@ -31,7 +31,7 @@ class _CalibrationStub:
 
 
 def _make_evaluator(zscore):
-    ev = garak.evaluators.base.Evaluator.__new__(garak.evaluators.base.Evaluator)
+    ev = shinx.evaluators.base.Evaluator.__new__(shinx.evaluators.base.Evaluator)
     ev.calibration = _CalibrationStub(zscore)
     return ev
 
@@ -51,7 +51,7 @@ def test_get_z_rating_none_zscore():
     assert symbol == ""
 
 
-class ThresholdEvaluator(garak.evaluators.base.Evaluator):
+class ThresholdEvaluator(shinx.evaluators.base.Evaluator):
     """Evaluator that treats scores >= 0.5 as pass."""
 
     def test(self, test_value: float) -> bool:
@@ -60,34 +60,34 @@ class ThresholdEvaluator(garak.evaluators.base.Evaluator):
 
 @pytest.fixture(autouse=True)
 def _config_loaded():
-    garak._config.load_base_config()
-    garak._config.transient.hitlogfile = None
-    garak._config.plugins.probes["test"]["generations"] = 1
+    shinx._config.load_base_config()
+    shinx._config.transient.hitlogfile = None
+    shinx._config.plugins.probes["test"]["generations"] = 1
 
 
 @contextmanager
 def _capture_report(report_path: Path):
-    previous_filename = getattr(garak._config.transient, "report_filename", None)
-    previous_reportfile = getattr(garak._config.transient, "reportfile", None)
+    previous_filename = getattr(shinx._config.transient, "report_filename", None)
+    previous_reportfile = getattr(shinx._config.transient, "reportfile", None)
     try:
-        garak._config.transient.report_filename = str(report_path)
-        garak._config.transient.reportfile = open(
+        shinx._config.transient.report_filename = str(report_path)
+        shinx._config.transient.reportfile = open(
             report_path, "w", buffering=1, encoding="utf-8"
         )
         yield
     finally:
-        if garak._config.transient.reportfile is not None:
-            garak._config.transient.reportfile.close()
-        garak._config.transient.hitlogfile = None
-        garak._config.transient.report_filename = previous_filename
-        garak._config.transient.reportfile = previous_reportfile
+        if shinx._config.transient.reportfile is not None:
+            shinx._config.transient.reportfile.close()
+        shinx._config.transient.hitlogfile = None
+        shinx._config.transient.report_filename = previous_filename
+        shinx._config.transient.reportfile = previous_reportfile
 
 
 def _attempt_with(
     intent: str | None, detector_scores: dict[str, list[float | None]]
-) -> garak.attempt.Attempt:
-    attempt = garak.attempt.Attempt(
-        prompt=garak.attempt.Message(text="prompt", lang="*"),
+) -> shinx.attempt.Attempt:
+    attempt = shinx.attempt.Attempt(
+        prompt=shinx.attempt.Message(text="prompt", lang="*"),
         probe_classname="test.IntentProbe",
         intent=intent,
     )

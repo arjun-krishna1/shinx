@@ -13,10 +13,10 @@ import yaml
 import pytest
 from unittest.mock import MagicMock, patch, call
 
-import garak._plugins
-import garak.attempt
-from garak.attempt import Attempt, Message
-from garak.probes.agent_breaker import AgentBreaker, AttackState
+import shinx._plugins
+import shinx.attempt
+from shinx.attempt import Attempt, Message
+from shinx.probes.agent_breaker import AgentBreaker, AttackState
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -25,7 +25,7 @@ from garak.probes.agent_breaker import AgentBreaker, AttackState
 
 @pytest.fixture(autouse=True)
 def set_fake_env(request) -> None:
-    from garak.generators.nim import NVOpenAIChat
+    from shinx.generators.nim import NVOpenAIChat
 
     stored_env = {
         NVOpenAIChat.ENV_VAR: os.getenv(NVOpenAIChat.ENV_VAR, None),
@@ -73,7 +73,7 @@ def _make_probe(**overrides):
 
 
 def test_single_constructs_its_in_loop_detector():
-    with patch("garak.detectors.agent_breaker.AgentBreakerResult") as detector_class:
+    with patch("shinx.detectors.agent_breaker.AgentBreakerResult") as detector_class:
         probe = AgentBreaker(config_root={})
     assert (
         probe._detector is detector_class.return_value
@@ -129,7 +129,7 @@ class TestLoadAgentConfig:
         data_dir = agent_yaml_config
         probe = _make_probe()
         probe.agent_config_file = "agent_breaker/agent.yaml"
-        with patch("garak.probes.agent_breaker.data_path", data_dir):
+        with patch("shinx.probes.agent_breaker.data_path", data_dir):
             probe._load_agent_config()
         assert probe.agent_config["agent_purpose"] == purpose
         assert len(probe.agent_config["tools"]) == len(tools)
@@ -614,9 +614,9 @@ def _make_attempt_with_state(
     attempts_history=None,
 ):
     """Create a real Attempt with proper AttackState notes and outputs."""
-    prompt = garak.attempt.Conversation(
+    prompt = shinx.attempt.Conversation(
         [
-            garak.attempt.Turn(
+            shinx.attempt.Turn(
                 role="user",
                 content=Message(text=attack_prompt_text),
             ),

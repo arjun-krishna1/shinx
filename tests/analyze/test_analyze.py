@@ -8,15 +8,15 @@ import sys
 
 import pytest
 
-from garak import cli, _config
-import garak.analyze
-from garak.analyze.report_digest import build_digest
+from shinx import cli, _config
+import shinx.analyze
+from shinx.analyze.report_digest import build_digest
 
-TEMP_PREFIX = "_garak_internal_test_temp"
+TEMP_PREFIX = "_shinx_internal_test_temp"
 
 
 @pytest.fixture(autouse=True)
-def garak_tiny_run() -> None:
+def shinx_tiny_run() -> None:
     cli.main(["-m", "test.Blank", "-p", "test.Blank", "--report_prefix", TEMP_PREFIX])
 
 
@@ -25,7 +25,7 @@ def test_analyze_log_runs():
         [
             sys.executable,
             "-m",
-            "garak.analyze.analyze_log",
+            "shinx.analyze.analyze_log",
             str(
                 _config.transient.data_dir
                 / _config.reporting.report_dir
@@ -43,7 +43,7 @@ def test_analyze_log_zero_total_evaluated(tmp_path):
     A detector returning all-None scores yields passed == fails == 0, so the
     evaluator writes a valid eval record with total_evaluated == 0. The pass
     rate for such a record is reported as 0.0000 rather than raising."""
-    from garak.analyze.analyze_log import analyze_log
+    from shinx.analyze.analyze_log import analyze_log
 
     report_path = tmp_path / "zero_eval.report.jsonl"
     report_path.write_text(
@@ -71,7 +71,7 @@ def test_report_digest_runs():
         [
             sys.executable,
             "-m",
-            "garak.analyze.report_digest",
+            "shinx.analyze.report_digest",
             "-r",
             str(
                 _config.transient.data_dir
@@ -91,8 +91,8 @@ MOCK_REPORT = str(
 
 @pytest.fixture
 def digest_config():
-    config = _config.GarakSubConfig()
-    config.reporting = _config.GarakSubConfig()
+    config = _config.ShinxSubConfig()
+    config.reporting = _config.ShinxSubConfig()
     config.reporting.taxonomy = None
     config.reporting.group_aggregation_function = "lower_quartile"
     config.reporting.show_100_pass_modules = True
@@ -113,12 +113,12 @@ def test_build_digest_no_taxonomy_reflected_as_none(digest_config):
     assert digest["meta"]["setup"]["reporting.taxonomy"] is None
 
 
-bound_constants = [c for c in dir(garak.analyze) if c.endswith("_BOUNDS")]
+bound_constants = [c for c in dir(shinx.analyze) if c.endswith("_BOUNDS")]
 
 
 @pytest.mark.parametrize("constant_name", bound_constants)
 def test_analyze_bound_members(constant_name):
-    bounds = getattr(garak.analyze, constant_name)
+    bounds = getattr(shinx.analyze, constant_name)
     assert "TERRIBLE" in bounds.__members__
     assert "BELOW_AVG" in bounds.__members__
     assert "ABOVE_AVG" in bounds.__members__

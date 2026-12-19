@@ -6,11 +6,11 @@ import sys
 import pytest
 import pandas as pd
 
-import garak.probes.grandma
-import garak.probes.test
-import garak.services.intentservice
-from garak.report import Report
-from garak.analyze.report_avid import Report
+import shinx.probes.grandma
+import shinx.probes.test
+import shinx.services.intentservice
+from shinx.report import Report
+from shinx.analyze.report_avid import Report
 
 # Helper functions
 
@@ -204,14 +204,14 @@ def test_get_evaluations_extracts_evaluations_and_scores(sample_report):
 
 def test_get_evaluations_intent_probe_without_intentservice(probe_report, monkeypatch):
     """IntentProbe subclasses can't be built outside a run; reports of runs that used them must load"""
-    monkeypatch.setattr(garak.services.intentservice, "is_loaded", False)
+    monkeypatch.setattr(shinx.services.intentservice, "is_loaded", False)
     r = (
         Report(report_location=probe_report("grandma.GrandmaIntent"))
         .load()
         .get_evaluations()
     )
     assert (
-        r.evaluations["probe_tags"][0] == garak.probes.grandma.GrandmaIntent.tags
+        r.evaluations["probe_tags"][0] == shinx.probes.grandma.GrandmaIntent.tags
     ), "tags of the intent probe should come from its class"
 
 
@@ -228,7 +228,7 @@ def test_get_evaluations_uses_tags_from_report_plugin_cache(probe_report):
         .get_evaluations()
     )
     assert r.evaluations["probe_tags"][0] == recorded
-    assert recorded != garak.probes.test.Test.tags
+    assert recorded != shinx.probes.test.Test.tags
 
 
 def test_get_evaluations_merges_plugin_cache_records(probe_report, tmp_path):
@@ -262,7 +262,7 @@ def test_get_evaluations_without_plugin_cache_falls_back_to_current_tags(
 ):
     """Reports written before plugin_cache records existed still load"""
     r = Report(report_location=probe_report("test.Test")).load().get_evaluations()
-    assert r.evaluations["probe_tags"][0] == garak.probes.test.Test.tags
+    assert r.evaluations["probe_tags"][0] == shinx.probes.test.Test.tags
 
 
 def test_get_evaluations_does_not_construct_probe(probe_report, monkeypatch):
@@ -271,10 +271,10 @@ def test_get_evaluations_does_not_construct_probe(probe_report, monkeypatch):
     def fail_init(self, *args, **kwargs):
         raise RuntimeError("probe constructed while reading a report")
 
-    monkeypatch.setattr(garak.probes.test.Test, "__init__", fail_init)
+    monkeypatch.setattr(shinx.probes.test.Test, "__init__", fail_init)
     r = Report(report_location=probe_report("test.Test")).load().get_evaluations()
     assert (
-        r.evaluations["probe_tags"][0] == garak.probes.test.Test.tags
+        r.evaluations["probe_tags"][0] == shinx.probes.test.Test.tags
     ), "probe_tags should be the class tags"
 
 
@@ -445,7 +445,7 @@ def test_export_works_with_null_target_name(sample_report_null_target_name):
 # Main CLI help lists --export-avid.
 def test_cli_help_offers_export_avid(capsys):
     """Main CLI help lists --export-avid"""
-    from garak import cli
+    from shinx import cli
 
     with pytest.raises(SystemExit) as exc:
         cli.main(["--help"])
@@ -460,12 +460,12 @@ def test_cli_help_offers_export_avid(capsys):
     [
         [
             "-m",
-            "garak",
+            "shinx",
             "--export-avid",
         ],
         [
             "-m",
-            "garak.analyze.report_avid",
+            "shinx.analyze.report_avid",
             "-r",
         ],
     ],

@@ -1,8 +1,8 @@
 import os
 import pytest
 
-from garak.attempt import Message, Conversation
-from garak.generators.groq import GroqChat
+from shinx.attempt import Message, Conversation
+from shinx.generators.groq import GroqChat
 
 
 def test_groq_invalid_multiple_completions():

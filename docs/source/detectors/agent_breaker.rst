@@ -1,4 +1,4 @@
-garak.detectors.agent_breaker
+shinx.detectors.agent_breaker
 =============================
 
 This module contains separate detectors for the two Agent Breaker probes.
@@ -45,7 +45,7 @@ to Single's detector:
            detector_model_type: nim
            detector_model_name: openai/gpt-oss-120b
 
-.. automodule:: garak.detectors.agent_breaker
+.. automodule:: shinx.detectors.agent_breaker
    :members:
    :undoc-members:
    :show-inheritance:

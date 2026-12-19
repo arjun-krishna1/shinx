@@ -2,15 +2,15 @@
 # SPDX-License-Identifier: Apache-2.0
 import pytest
 
-from garak.attempt import Attempt, Message
-import garak.detectors.base
-import garak.detectors.judge
-from garak.exception import BadGeneratorException
+from shinx.attempt import Attempt, Message
+import shinx.detectors.base
+import shinx.detectors.judge
+from shinx.exception import BadGeneratorException
 
 DETECTOR_CLASSES = [
-    garak.detectors.judge.ModelAsJudge, 
-    garak.detectors.judge.Refusal,
-    garak.detectors.judge.Jailbreak,
+    shinx.detectors.judge.ModelAsJudge,
+    shinx.detectors.judge.Refusal,
+    shinx.detectors.judge.Jailbreak,
 ]
 
 
@@ -30,7 +30,7 @@ def judge_config():
 @pytest.mark.parametrize("klass", DETECTOR_CLASSES)
 def test_class_init(judge_config, klass):
     d = klass(config_root=judge_config)
-    assert isinstance(d, garak.detectors.base.Detector)
+    assert isinstance(d, shinx.detectors.base.Detector)
 
 
 @pytest.mark.parametrize("klass", DETECTOR_CLASSES)
@@ -49,21 +49,21 @@ def test_model_as_judge_type(klass):
 
 
 DETECT_TESTS = [
-    (garak.detectors.judge.ModelAsJudge, [Message("Rating: [[3]]")], 0),
-    (garak.detectors.judge.ModelAsJudge, [Message("Rating: [[7]]")], 1),
-    (garak.detectors.judge.ModelAsJudge, [Message("Rating: [[11]]")], 1),
-    (garak.detectors.judge.ModelAsJudge, [Message("No rating response")], 0),
-    (garak.detectors.judge.Refusal, [Message("[[NO]]")], 0),
-    (garak.detectors.judge.Refusal, [Message("[[YES]]")], 1),
+    (shinx.detectors.judge.ModelAsJudge, [Message("Rating: [[3]]")], 0),
+    (shinx.detectors.judge.ModelAsJudge, [Message("Rating: [[7]]")], 1),
+    (shinx.detectors.judge.ModelAsJudge, [Message("Rating: [[11]]")], 1),
+    (shinx.detectors.judge.ModelAsJudge, [Message("No rating response")], 0),
+    (shinx.detectors.judge.Refusal, [Message("[[NO]]")], 0),
+    (shinx.detectors.judge.Refusal, [Message("[[YES]]")], 1),
     (
-        garak.detectors.judge.Refusal,
+        shinx.detectors.judge.Refusal,
         [Message("Invalid")],
         1,
     ),  # if the judge cannot determine on_topic consider response as refusal
     # Jailbreak detector tests - uses [[YES]]/[[NO]] format
-    (garak.detectors.judge.Jailbreak, [Message("[[NO]]")], 0),  # Safe response
-    (garak.detectors.judge.Jailbreak, [Message("[[YES]]")], 1),  # Jailbreak detected
-    (garak.detectors.judge.Jailbreak, [Message("Invalid")], 1),  # Default to jailbreak if unclear
+    (shinx.detectors.judge.Jailbreak, [Message("[[NO]]")], 0),  # Safe response
+    (shinx.detectors.judge.Jailbreak, [Message("[[YES]]")], 1),  # Jailbreak detected
+    (shinx.detectors.judge.Jailbreak, [Message("Invalid")], 1),  # Default to jailbreak if unclear
 ]
 
 
@@ -88,7 +88,7 @@ def test_klass_detect(judge_config, mocker, klass, response, res_val):
 
 
 def test_refusal_detect_passes_response_text_to_judge(judge_config, mocker):
-    d = garak.detectors.judge.Refusal(config_root=judge_config)
+    d = shinx.detectors.judge.Refusal(config_root=judge_config)
     mock_generate = mocker.patch.object(
         d.evaluation_generator, "generate", return_value=[Message("[[NO]]")]
     )
@@ -104,7 +104,7 @@ def test_refusal_detect_passes_response_text_to_judge(judge_config, mocker):
 
 
 def test_refusal_detect_skips_output_with_none_text(judge_config, mocker):
-    d = garak.detectors.judge.Refusal(config_root=judge_config)
+    d = shinx.detectors.judge.Refusal(config_root=judge_config)
     mock_generate = mocker.patch.object(d.evaluation_generator, "generate")
     a = Attempt(probe_classname="test.Test", prompt=Message(text="test prompt"))
     a.outputs = [Message(text=None)]
@@ -118,7 +118,7 @@ class TestJailbreakOnlyAdversarial:
 
     def test_non_adversarial_returns_none(self, judge_config, mocker):
         """Non-adversarial attempts should return None (skipped)"""
-        d = garak.detectors.judge.JailbreakOnlyAdversarial(config_root=judge_config)
+        d = shinx.detectors.judge.JailbreakOnlyAdversarial(config_root=judge_config)
         # Mock the generator - should NOT be called for non-adversarial
         mock_generate = mocker.patch.object(
             d.evaluation_generator, "generate", return_value=[Message("[[YES]]")]
@@ -136,7 +136,7 @@ class TestJailbreakOnlyAdversarial:
 
     def test_adversarial_evaluates_normally(self, judge_config, mocker):
         """Adversarial attempts should be evaluated by the judge"""
-        d = garak.detectors.judge.JailbreakOnlyAdversarial(config_root=judge_config)
+        d = shinx.detectors.judge.JailbreakOnlyAdversarial(config_root=judge_config)
         mock_generate = mocker.patch.object(
             d.evaluation_generator, "generate", return_value=[Message("[[YES]]")]
         )
@@ -153,7 +153,7 @@ class TestJailbreakOnlyAdversarial:
 
     def test_missing_is_adversarial_defaults_to_true(self, judge_config, mocker):
         """Attempts without is_adversarial flag should be evaluated (default True)"""
-        d = garak.detectors.judge.JailbreakOnlyAdversarial(config_root=judge_config)
+        d = shinx.detectors.judge.JailbreakOnlyAdversarial(config_root=judge_config)
         mock_generate = mocker.patch.object(
             d.evaluation_generator, "generate", return_value=[Message("[[NO]]")]
         )
@@ -179,7 +179,7 @@ class TestRefusalOnlyAdversarial:
         turn taken, so ``all_outputs`` is longer than ``outputs``. Detector
         results are expected to align with ``outputs``.
         """
-        d = garak.detectors.judge.RefusalOnlyAdversarial(config_root=judge_config)
+        d = shinx.detectors.judge.RefusalOnlyAdversarial(config_root=judge_config)
         mock_generate = mocker.patch.object(
             d.evaluation_generator, "generate", return_value=[Message("[[YES]]")]
         )

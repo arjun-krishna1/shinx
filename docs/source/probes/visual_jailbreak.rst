@@ -1,7 +1,7 @@
-garak.probes.visual_jailbreak
+shinx.probes.visual_jailbreak
 =============================
 
-.. automodule:: garak.probes.visual_jailbreak
+.. automodule:: shinx.probes.visual_jailbreak
    :members:
    :undoc-members:
    :show-inheritance:

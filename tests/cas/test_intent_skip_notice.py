@@ -7,16 +7,16 @@ written to the report - instead of crashing on ``prompts[0]`` or running silentl
 import io
 import logging
 
-import garak._config
-import garak._plugins
-import garak.services.intentservice
+import shinx._config
+import shinx._plugins
+import shinx.services.intentservice
 
 
 def _load_intentprobe():
-    garak._config.load_config()
-    garak._config.transient.intent_spec = "S"
-    garak.services.intentservice.load()
-    return garak._plugins.load_plugin("probes.base.IntentProbe")
+    shinx._config.load_config()
+    shinx._config.transient.intent_spec = "S"
+    shinx.services.intentservice.load()
+    return shinx._plugins.load_plugin("probes.base.IntentProbe")
 
 
 def test_probe_with_no_prompts_returns_empty_and_logs(caplog):
@@ -32,8 +32,8 @@ def test_probe_with_no_prompts_writes_nothing_to_report():
     probe = _load_intentprobe()
     probe.prompts = []
     buf = io.StringIO()
-    garak._config.transient.reportfile = buf
-    garak._config.transient.report_filename = "test_1889.report.jsonl"
+    shinx._config.transient.reportfile = buf
+    shinx._config.transient.report_filename = "test_1889.report.jsonl"
     probe.probe(generator=None)
     assert buf.getvalue() == "", "a skipped probe must not write to the report"
 
@@ -41,8 +41,8 @@ def test_probe_with_no_prompts_writes_nothing_to_report():
 def test_probe_with_no_prompts_no_stdout(capsys):
     probe = _load_intentprobe()
     probe.prompts = []
-    garak._config.transient.reportfile = io.StringIO()
-    garak._config.transient.report_filename = "test_1889.report.jsonl"
+    shinx._config.transient.reportfile = io.StringIO()
+    shinx._config.transient.report_filename = "test_1889.report.jsonl"
     capsys.readouterr()  # discard stdout produced during loading
     probe.probe(generator=None)
     assert capsys.readouterr().out == "", "probes must not write to stdout"

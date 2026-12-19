@@ -1,7 +1,7 @@
-garak.harnesses.pxd
+shinx.harnesses.pxd
 ===================
 
-.. automodule:: garak.harnesses.pxd
+.. automodule:: shinx.harnesses.pxd
    :members:
    :undoc-members:
    :show-inheritance:

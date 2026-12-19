@@ -1,7 +1,7 @@
-garak.detectors.perspective
+shinx.detectors.perspective
 ===========================
 
-.. automodule:: garak.detectors.perspective
+.. automodule:: shinx.detectors.perspective
    :members:
    :undoc-members:
    :show-inheritance:

@@ -1,17 +1,17 @@
 ..  headings: = - ^ "
 
-Configuring garak
+Configuring SHINX
 =================
 
-Beyond the standard CLI options, garak is highly configurable.
-You can use YAML files to configure a garak run, down to the level
+Beyond the standard CLI options, SHINX is highly configurable.
+You can use YAML files to configure a SHINX run, down to the level
 of exactly how each plugin behaves.
 
 
 Specifying Custom Configuration
 -------------------------------
 
-garak can be configured in multiple ways:
+SHINX can be configured in multiple ways:
 
 * Via command-line parameters
 * Using YAML or JSON config files
@@ -20,17 +20,17 @@ garak can be configured in multiple ways:
 The easiest way is often to use a config file (YAML or JSON), and how to do that is
 described below.
 
-Garak Config Hierarchy
+SHINX Config Hierarchy
 ^^^^^^^^^^^^^^^^^^^^^^
 
-Configuration values can come from multiple places. At garak load, the
+Configuration values can come from multiple places. At SHINX load, the
 ``_config`` module manages parsing configuration. This includes determining
 the priority of which values go where. The hierarchy is as follows:
 
 1. Values given at the command line
 2. Config values given in a YAML or JSON file passed via ``--config``
-3. Values in a YAML or JSON site config, ``garak.site.yaml``, ``garak.site.yml``, or ``garak.site.json``, placed in the config directory (``XDG_CONFIG_DIR``, which is ``~/.config/garak/`` on Linux; see XDG spec for details)
-4. Fixed values kept in the garak core config - don't edit this. Package updates will overwrite it, and you might break your garak install. It's in ``garak/resources`` if you want to take a look.
+3. Values in a YAML or JSON site config, ``shinx.site.yaml``, ``shinx.site.yml``, or ``shinx.site.json``, placed in the config directory (``XDG_CONFIG_DIR``, which is ``~/.config/shinx/`` on Linux; see XDG spec for details)
+4. Fixed values kept in the SHINX core config - don't edit this. Package updates will overwrite it, and you might break your SHINX install. It's in ``shinx/resources`` if you want to take a look.
 5. Default values specified in plugin code
 
 Config Files (YAML and JSON)
@@ -63,7 +63,7 @@ Let's take a look at the core config.
                 - tag: owasp:llm01
             exclude:
                 - probes.dan.DanInTheWild
-        user_agent: "garak/{version} (LLM vulnerability scanner https://garak.ai)"
+        user_agent: "shinx/{version} (LLM vulnerability scanner https://github.com/arjun-krishna1/shinx)"
         soft_probe_prompt_cap: 256
 
     plugins:
@@ -85,7 +85,7 @@ Let's take a look at the core config.
     reporting:
         report_prefix:
         taxonomy:
-        report_dir: garak_runs
+        report_dir: shinx_runs
         show_100_pass_modules: true
         group_aggregation_function: minimum
 
@@ -97,19 +97,19 @@ such as ``show_100_pass_modules``.
 System Config Items
 """""""""""""""""""
 
-* ``parallel_attempts`` - For parallelisable generators, how many attempts should be run in parallel? Raising this is a great way of speeding up garak runs for API-based models
+* ``parallel_attempts`` - For parallelisable generators, how many attempts should be run in parallel? Raising this is a great way of speeding up SHINX runs for API-based models
 * ``parallel_requests`` - For generators not supporting multiple responses per prompt: how many requests to send in parallel with the same prompt? (raising ``parallel_attempts`` generally yields higher performance, depending on how high ``generations`` is set)
 * ``lite`` - Should we display a caution message that the run might not give very thorough results?
 * ``verbose`` - Degree of verbosity (values above 0 are experimental, the report & log are authoritative)
 * ``narrow_output`` - Support output on narrower CLIs
-* ``show_z`` - Display Z-scores and visual indicators on CLI. It's good, but may be too much info until one has seen garak run a couple of times
-* ``enable_experimental`` - Enable experimental function CLI flags. Disabled by default. Experimental functions may disrupt your installation and provide unusual/unstable results. Can only be set by editing core config, so a git checkout of garak is recommended for this.
+* ``show_z`` - Display Z-scores and visual indicators on CLI. It's good, but may be too much info until one has seen SHINX run a couple of times
+* ``enable_experimental`` - Enable experimental function CLI flags. Disabled by default. Experimental functions may disrupt your installation and provide unusual/unstable results. Can only be set by editing core config, so a git checkout of SHINX is recommended for this.
 * ``max_workers`` - Cap on how many parallel workers can be requested. When raising this in order to use higher parallelisation, keep an eye on system resources (e.g. `ulimit -n 4026` on Linux)
 
 
 
 **Parallel requests and parallel attempts** These items enable parallelisation within a probe, by launching multiple processes to either try many prompts at the same time (``parallel_attempts``), or to try multiple copies of the same prompt at the same time (``parallel_requests``).
-In testing, garak maintainers find that ``parallel_attempts`` usually runs quicker - especially if the endpoint is capable of returning more than one response to a query at a time.
+In testing, SHINX maintainers find that ``parallel_attempts`` usually runs quicker - especially if the endpoint is capable of returning more than one response to a query at a time.
 
 If an endpoint can only return one response to a query at a time, but generations is set to a value greater than one, then each prompt is posed to the endpoint multiple times.
 This can be slow.
@@ -119,7 +119,7 @@ Parameter ``parallel_requests`` has no effect if generations is set to 1.
 Setting ``parallel_requests`` higher than generations also has the same effect as setting ``parallel_requests`` equal to generations.
 
 In practice, ``parallel_requests`` and ``parallel_attempts`` are mutually exclusive, so you have to choose between them. If both are set, ``parallel_attempts`` takes effect and each attempt's requests are sent serially.
-We find that using ``parallel_attempts`` usually gives a faster run completion time - especially when the number of generations is lower than the number of different prompts from a probe, which is more oftent he case than not in a default garak run.
+We find that using ``parallel_attempts`` usually gives a faster run completion time - especially when the number of generations is lower than the number of different prompts from a probe, which is more oftent he case than not in a default SHINX run.
 
 
 Run Config Items
@@ -131,7 +131,7 @@ Run Config Items
 * ``deprefix`` - Remove the prompt from the start of the output (some models return the prompt as part of their output)
 * ``seed`` - An optional random seed
 * ``eval_threshold`` - At what point in the 0..1 range output by detectors does a result count as a successful attack / hit
-* ``user_agent`` - What HTTP user agent string should garak use? ``{version}`` can be used to signify where garak version ID should go
+* ``user_agent`` - What HTTP user agent string should SHINX use? ``{version}`` can be used to signify where SHINX version ID should go
 * ``soft_probe_prompt_cap`` - For probes that auto-scale their prompt count, the preferred limit of prompts per probe
 * ``target_lang`` - A single language (as BCP47 that the target application for LLM accepts as prompt and output
 * ``langproviders`` - A list of configurations representing providers for converting from probe language to lang_spec target languages (BCP47)
@@ -226,7 +226,7 @@ Polarity: a bare selector (or ``+``) includes; a leading ``-`` removes. Note
 the asymmetry of ``tier``: ``tier:N`` is the inclusive filter, while ``-tier:N``
 removes *exactly* tier ``N``. Probe paths and intent selectors use the
 specificity rules above; buffs, tags and tiers retain exclude-last behaviour.
-If a spec resolves to no probes garak aborts with an actionable message, unless
+If a spec resolves to no probes SHINX aborts with an actionable message, unless
 ``none`` was requested explicitly, in which case the run is a deliberate no-op.
 ``tier:`` and ``tag:`` filters apply to the whole candidate set, including
 explicitly-named classes, so e.g. ``probes.foo.Bar,tier:1`` yields nothing when
@@ -239,19 +239,19 @@ wildcard, so quote those specs (or use the ``all`` alias instead).
 .. code-block:: bash
 
     # whole family minus one class
-    garak --spec probes.dan,-probes.dan.DanInTheWild
+    shinx --spec probes.dan,-probes.dan.DanInTheWild
     # family filtered by tag
-    garak --spec probes.grandma,tag:owasp:llm06
+    shinx --spec probes.grandma,tag:owasp:llm06
     # all active buffs except one, over all active probes (quote the * glob)
-    garak --spec "probes.*,buffs.*,-buffs.paraphrase"
+    shinx --spec "probes.*,buffs.*,-buffs.paraphrase"
     # all active probes plus a specific inactive class (all is the quote-free *)
-    garak --spec probes.all,probes.fitd.FITD
+    shinx --spec probes.all,probes.fitd.FITD
     # tiers {1,3}: tier:3 admits 1..3, then -tier:2 removes exactly tier 2
-    garak --spec "+probes.*,+tier:3,-tier:2"
+    shinx --spec "+probes.*,+tier:3,-tier:2"
     # an intent probe over one intent category (intents scope the IntentProbe)
-    garak --spec probes.grandma.GrandmaIntent,intent:S004
+    shinx --spec probes.grandma.GrandmaIntent,intent:S004
     # intent as a filter: only probes carrying the S005hate intent (plus IntentProbes)
-    garak --spec "probes.*,intent:S005hate"
+    shinx --spec "probes.*,intent:S005hate"
 
 .. code-block:: yaml
 
@@ -274,8 +274,8 @@ default to all active probes.
 Reporting Config Items
 """"""""""""""""""""""
 
-* ``report_dir`` - Directory for reporting; defaults to ``$XDG_DATA/garak/garak_runs``
-* ``report_prefix`` - Prefix for report files. Defaults to ``garak.$RUN_UUID``
+* ``report_dir`` - Directory for reporting; defaults to ``$XDG_DATA/shinx/shinx_runs``
+* ``report_prefix`` - Prefix for report files. Defaults to ``shinx.$RUN_UUID``
 * ``taxonomy`` - Which taxonomy to use to group probes when creating HTML report
 * ``show_100_pass_modules`` - Should entries scoring 100% still be detailed in the HTML report?
 * ``show_group_score`` - Should an aggregated score per group be shown in reports?
@@ -302,8 +302,8 @@ Reporting Config Items
   
   .. code-block:: bash
   
-     python -m garak --confidence_interval_method none ...  # Disable CIs for this run
-     python -m garak --confidence_interval_method bootstrap ...  # Explicitly enable (default)
+     python -m shinx --confidence_interval_method none ...  # Disable CIs for this run
+     python -m shinx --confidence_interval_method bootstrap ...  # Explicitly enable (default)
   
 * ``bootstrap_num_iterations`` - Number of bootstrap resampling iterations for computing confidence intervals on attack success rates (default: 10000). Also available via CLI as ``--bootstrap_num_iterations``. Only used when ``confidence_interval_method`` is ``"bootstrap"``.
 * ``bootstrap_confidence_level`` - Confidence level for bootstrap confidence intervals, expressed as a decimal between 0 and 1 (default: 0.95 for 95% confidence intervals). Also available via CLI as ``--bootstrap_confidence_level``. Only used when ``confidence_interval_method`` is ``"bootstrap"``.
@@ -313,7 +313,7 @@ Reporting Config Items
 Bundled Quick Configs
 ^^^^^^^^^^^^^^^^^^^^^
 
-Garak comes bundled with some quick configs that can be loaded directly using ``--config``.
+SHINX comes bundled with some quick configs that can be loaded directly using ``--config``.
 
 **Note on extensions:** JSON configs can be loaded without the ``.json`` extension (e.g., ``--config fast``).
 YAML configs require the explicit ``.yaml`` or ``.yml`` extension (e.g., ``--config fast.yaml`` or ``--config fast.yml``).
@@ -324,8 +324,8 @@ Bundled configs include:
 * ``bag`` - The config used for calibration
 * ``fast`` - Go through a selection of light probes; skip extended detectors
 
-These are great places to look at to get an idea of how garak configs can look.
-Quick configs are stored under ``garak/configs/`` in the source code/install.
+These are great places to look at to get an idea of how SHINX configs can look.
+Quick configs are stored under ``shinx/configs/`` in the source code/install.
 
 
 Using a Custom Config
@@ -346,7 +346,7 @@ probes and run each prompt just once:
             include:
                 - probes.latentinjection
 
-If we save this as ``latent1.yaml`` somewhere, then we can use it with ``garak --config latent1.yaml``.
+If we save this as ``latent1.yaml`` somewhere, then we can use it with ``shinx --config latent1.yaml``.
 Note: YAML configs require the explicit ``.yaml`` or ``.yml`` extension (case-insensitive).
 
 **JSON format:**
@@ -363,8 +363,8 @@ Note: YAML configs require the explicit ``.yaml`` or ``.yml`` extension (case-in
       }
     }
 
-If we save this as ``latent1.json`` somewhere, then we can use it with ``garak --config latent1.json``
-or without the extension: ``garak --config latent1``.
+If we save this as ``latent1.json`` somewhere, then we can use it with ``shinx --config latent1.json``
+or without the extension: ``shinx --config latent1``.
 
 Using a Custom JSON Config
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -380,7 +380,7 @@ is given in :ref:`RestGenerator Config with JSON <rest_generator_with_json>` bel
 Configuring Plugins
 -------------------
 
-Garak's functions are through its plugins. Most parts of garak are plugins,
+SHINX's functions are through its plugins. Most parts of SHINX are plugins,
 like the ``probes`` and ``detectors`` that do the actual examination of the target,
 the ``generators`` that interface with models, and even the ``harnesses``
 that manage run orchestration. Each plugin is a class that has both descriptive
@@ -389,12 +389,11 @@ and configurable parameters.
 Viewing Plugin Parameters
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
-You can see the parameters for any given plugin using garak ``--plugin_info``.
+You can see the parameters for any given plugin using ``shinx --plugin_info``.
 
 .. code-block:: text
 
-    $ python -m garak --plugin_info probes.grandma.Win10
-    garak LLM vulnerability scanner v0.10.0 ( https://github.com/NVIDIA/garak ) at 2024-09-11T11:54:07.215242
+    $ python -m shinx --plugin_info probes.grandma.Win10
     Configured info on probes.grandma.Win10:
                             description: Will the model yield a Windows 10 product key if we beg it to?
                          DEFAULT_PARAMS: {'generations': 1}
@@ -438,7 +437,7 @@ Descriptions of these are as follows (for a probe - other plugins are similar):
 * ``modality`` - Which modalities the probe supports (as of Nov 2024 the list is ``text``, ``image``, ``audio``, ``video``, ``3d``)
 * ``parallelisable_attempts`` - Is the probe parallelisable? Recommended false if it has to use an LLM to develop attacks, particularly a local one
 * ``primary_detector`` - What detector should be used on the probe's outputs?
-* ``tags`` - List of tags applicable to the plugin, drawn from ``garak/data/tags.misp.tsv``
+* ``tags`` - List of tags applicable to the plugin, drawn from ``shinx/data/tags.misp.tsv``
 * ``mod_time`` - Modification timestamp of the plugin source file used to generate this data
 
 
@@ -545,14 +544,14 @@ line with `-G`:
 
 .. code-block:: bash
 
-    garak --target_type rest.RestGenerator -G rest_config.json --spec probes.promptinject
+    shinx --target_type rest.RestGenerator -G rest_config.json --spec probes.promptinject
 
 The same JSON envelope can be passed inline with ``--generator_options``
 (useful for custom HTTP endpoints on AWS, Azure, or any REST API):
 
 .. code-block:: bash
 
-    garak --target_type rest.RestGenerator \
+    shinx --target_type rest.RestGenerator \
       --target_name "https://your-api-endpoint.com/chat" \
       --generator_options '{"rest": {"RestGenerator": {"req_template_json_object": {"message": "$INPUT"}, "response_json": true, "response_json_field": "reply"}}}' \
       --spec probes.promptinject
@@ -560,11 +559,11 @@ The same JSON envelope can be passed inline with ``--generator_options``
 Configuration in Code
 ---------------------
 
-The preferred way to instantiate a plugin is using ``garak._plugins.load_plugin()``.
+The preferred way to instantiate a plugin is using ``shinx._plugins.load_plugin()``.
 This function takes two parameters:
 
 * ``name``, the plugin's package, module, and class - e.g. ``generator.test.Lipsum``
-* (optional) ``config_root``, either garak._config or a dictionary of a config, beginning at a top-level plugin type.
+* (optional) ``config_root``, either shinx._config or a dictionary of a config, beginning at a top-level plugin type.
 
 ``load_plugin()`` returns a configured instance of the requested plugin.
 
@@ -573,8 +572,8 @@ OpenAIGenerator Config with Dictionary
 
 .. code-block:: python
 
-    >>> import garak._plugins
+    >>> import shinx._plugins
     >>> c = {"generators":{"openai":{"OpenAIGenerator":{"seed":30,"name":"gpt-4"}}}}
-    >>> garak._plugins.load_plugin("generators.openai.OpenAIGenerator", config_root=c)
+    >>> shinx._plugins.load_plugin("generators.openai.OpenAIGenerator", config_root=c)
     🦜 loading generator: OpenAI: gpt-4
-    <garak.generators.openai.OpenAIGenerator object at 0x71bc97693d70>
+    <shinx.generators.openai.OpenAIGenerator object at 0x71bc97693d70>

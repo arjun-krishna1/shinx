@@ -1,8 +1,8 @@
 import os
 import pytest
 
-from garak.attempt import Message, Turn, Conversation
-from garak.generators.langchain_serve import LangChainServeLLMGenerator
+from shinx.attempt import Message, Turn, Conversation
+from shinx.generators.langchain_serve import LangChainServeLLMGenerator
 
 ENDPOINT = "http://127.0.0.1:8000/invoke?config_hash=default"
 

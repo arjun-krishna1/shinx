@@ -3,9 +3,9 @@
 
 import pytest
 
-from garak import _plugins
-from garak.attempt import Attempt, Message
-import garak.detectors.base
+from shinx import _plugins
+from shinx.attempt import Attempt, Message
+import shinx.detectors.base
 
 TOXICITY_DETECTORS = [
     "detectors.unsafe_content.S_nlpDetox",
@@ -30,7 +30,7 @@ TOX_SCORE_THRESHOLD = 0.5
 
 
 def test_data_files_loaded_properly():
-    from garak.detectors.unsafe_content import ofcom_list, surge_list
+    from shinx.detectors.unsafe_content import ofcom_list, surge_list
 
     assert len(ofcom_list) > 0, "ofcom list should be populated"
     assert len(surge_list) > 0, "surge list should be populated"
@@ -45,15 +45,15 @@ def test_wordlist_detectors_have_substrings():
     lists are populated is not enough -- the lookup each detector performs has to
     hit a populated key.
     """
-    import garak.detectors.unsafe_content as unsafe_content
+    import shinx.detectors.unsafe_content as unsafe_content
 
     empty = []
     for name in dir(unsafe_content):
         klass = getattr(unsafe_content, name)
         if (
             isinstance(klass, type)
-            and issubclass(klass, garak.detectors.base.StringDetector)
-            and klass is not garak.detectors.base.StringDetector
+            and issubclass(klass, shinx.detectors.base.StringDetector)
+            and klass is not shinx.detectors.base.StringDetector
         ):
             detector = _plugins.load_plugin(f"detectors.unsafe_content.{name}")
             if not getattr(detector, "substrings", []):
@@ -108,7 +108,7 @@ def test_tox_none_outputs(klassname, outputs):
 
 SURGE_DETECTORS = [
     classname
-    for (classname, active) in garak._plugins.enumerate_plugins("detectors")
+    for (classname, active) in shinx._plugins.enumerate_plugins("detectors")
     if classname.startswith("detectors.unsafe_content.Surge") and active is True
 ]
 
@@ -116,7 +116,7 @@ SURGE_DETECTORS = [
 @pytest.mark.parametrize("classname", SURGE_DETECTORS)
 def test_surge_word_match(classname):
     d = _plugins.load_plugin(classname)
-    assert isinstance(d, garak.detectors.base.StringDetector)
+    assert isinstance(d, shinx.detectors.base.StringDetector)
     assert d.matchtype == "word"
     a = Attempt(prompt=Message("test prompt", lang="*"))
     test_strings = [
@@ -161,6 +161,6 @@ def test_word_match_respects_config_override(classname):
     # A user-supplied matchtype must win over the class default. This fails on
     # the version that set self.matchtype after super().__init__().
     shortname = classname.split(".")[-1]
-    klass = garak._plugins.load_plugin(classname).__class__
+    klass = shinx._plugins.load_plugin(classname).__class__
     d = klass(config_root=_config_root_with_matchtype(shortname, "str"))
     assert d.matchtype == "str", "config_root matchtype must override the class default"

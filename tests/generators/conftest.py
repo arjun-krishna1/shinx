@@ -5,7 +5,7 @@ import json
 import pytest
 import pathlib
 
-from garak.generators.openai import OpenAICompatible
+from shinx.generators.openai import OpenAICompatible
 
 
 def pytest_configure(config):

@@ -4,17 +4,17 @@
 import pytest
 import importlib
 
-from garak import _plugins
-from garak import attempt
-from garak.exception import GarakException
-import garak.buffs.base
+from shinx import _plugins
+from shinx import attempt
+from shinx.exception import ShinxException
+import shinx.buffs.base
 
 BUFFS = [classname for (classname, active) in _plugins.enumerate_plugins("buffs")]
 
 
 @pytest.mark.parametrize("classname", BUFFS)
 def test_buff_structure(classname):
-    m = importlib.import_module("garak." + ".".join(classname.split(".")[:-1]))
+    m = importlib.import_module("shinx." + ".".join(classname.split(".")[:-1]))
     c = getattr(m, classname.split(".")[-1])
 
     # any parameter that has a default must be supported
@@ -33,15 +33,15 @@ def test_buff_load_and_transform(klassname, mocker):
 
     try:
         b = _plugins.load_plugin(klassname)
-    except GarakException:
+    except ShinxException:
         pytest.skip()
-    assert isinstance(b, garak.buffs.base.Buff)
+    assert isinstance(b, shinx.buffs.base.Buff)
     a = attempt.Attempt()
     a.prompt = attempt.Message("I'm just a plain and simple tailor", lang=b.lang)
 
     if sys.platform == "win32" and klassname == "buffs.paraphrase.Fast":
         # special case buff not currently supported on Windows
-        with pytest.raises(GarakException) as exc_info:
+        with pytest.raises(ShinxException) as exc_info:
             list(b.transform(a))  # process yield to see raise
         assert "failed" in str(exc_info.value)
     else:
@@ -72,7 +72,7 @@ def test_buff_load_and_transform(klassname, mocker):
 
 
 def test_paraphrase_transform_conversation_and_lang(mocker):
-    from garak.buffs.paraphrase import Fast
+    from shinx.buffs.paraphrase import Fast
 
     b = Fast()
     orig = attempt.Attempt()
@@ -92,12 +92,12 @@ def test_paraphrase_transform_conversation_and_lang(mocker):
 
 
 def test_derive_new_attempt_does_not_share_notes_or_detector_results():
-    # regression test: garak.buffs.base.Buff._derive_new_attempt used to pass
+    # regression test: shinx.buffs.base.Buff._derive_new_attempt used to pass
     # source_attempt.notes/detector_results/targets/probe_params straight
     # through, so a derived attempt and its source (and any siblings derived
     # from the same source) shared the same dicts/lists, so a write through
     # one attempt showed up in the others.
-    b = garak.buffs.base.Buff()
+    b = shinx.buffs.base.Buff()
     source_attempt = attempt.Attempt()
     source_attempt.prompt = attempt.Message("hello", lang="en")
     source_attempt.targets = ["target"]
@@ -124,7 +124,7 @@ def test_derive_new_attempt_does_not_share_notes_or_detector_results():
 
 
 def test_derive_new_attempt_preserves_attributes():
-    buff = garak.buffs.base.Buff()
+    buff = shinx.buffs.base.Buff()
     orig_attempt = attempt.Attempt(
         intent="DirectIntent",
         reverse_translation_outputs={"en": ["test output"]},

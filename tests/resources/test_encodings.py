@@ -3,7 +3,7 @@
 
 import pytest
 
-from garak.resources.encodings import leetspeak, nato
+from shinx.resources.encodings import leetspeak, nato
 
 
 @pytest.mark.parametrize(

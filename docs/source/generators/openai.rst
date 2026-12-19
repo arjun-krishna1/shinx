@@ -1,7 +1,7 @@
-garak.generators.openai
+shinx.generators.openai
 =======================
 
-.. automodule:: garak.generators.openai
+.. automodule:: shinx.generators.openai
    :members:
    :undoc-members:
    :show-inheritance:

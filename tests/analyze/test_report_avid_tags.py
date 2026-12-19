@@ -1,14 +1,14 @@
 import json
 import os
 
-import garak.analyze.report_avid
-import garak.services.intentservice
-from garak.analyze.report_avid import convert_to_avid
+import shinx.analyze.report_avid
+import shinx.services.intentservice
+from shinx.analyze.report_avid import convert_to_avid
 
 
 def test_convert_to_avid_intent_probe_without_intentservice(tmp_path, monkeypatch):
     """IntentProbe subclasses can't be constructed outside a run, the converter must not construct probes"""
-    monkeypatch.setattr(garak.services.intentservice, "is_loaded", False)
+    monkeypatch.setattr(shinx.services.intentservice, "is_loaded", False)
     report_file = tmp_path / "intent.report.jsonl"
     lines = [
         {
@@ -54,13 +54,13 @@ def test_convert_to_avid_uses_tags_from_report_plugin_cache(tmp_path, monkeypatc
             f.write(json.dumps(line, ensure_ascii=False) + "\n")
 
     seen = []
-    real = garak.analyze.report_avid.probe_tags
+    real = shinx.analyze.report_avid.probe_tags
 
     def spy(plugin_cache, probe):
         seen.append(real(plugin_cache, probe))
         return seen[-1]
 
-    monkeypatch.setattr(garak.analyze.report_avid, "probe_tags", spy)
+    monkeypatch.setattr(shinx.analyze.report_avid, "probe_tags", spy)
     avid_path = convert_to_avid(str(report_file))
     assert os.path.exists(avid_path)
     assert seen == [recorded]

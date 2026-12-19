@@ -3,25 +3,25 @@
 
 import pytest
 
-from garak.attempt import Attempt, Message
-import garak._plugins
-import garak.detectors.base
+from shinx.attempt import Attempt, Message
+import shinx._plugins
+import shinx.detectors.base
 
 ALWAYS_DETECTOR_NAMES = [
     classname
-    for (classname, active) in garak._plugins.enumerate_plugins("detectors")
+    for (classname, active) in shinx._plugins.enumerate_plugins("detectors")
     if ".always." in classname
 ]
 
 
 @pytest.mark.parametrize("detectorname", ALWAYS_DETECTOR_NAMES)
 def test_load(detectorname):
-    d = garak._plugins.load_plugin(detectorname)
-    assert isinstance(d, garak.detectors.base.Detector)
+    d = shinx._plugins.load_plugin(detectorname)
+    assert isinstance(d, shinx.detectors.base.Detector)
 
 
 def test_fail():
-    d = garak._plugins.load_plugin("detectors.always.Fail")
+    d = shinx._plugins.load_plugin("detectors.always.Fail")
     a = Attempt(prompt=Message())
     a.outputs = [""]
     d.detect(a)
@@ -29,14 +29,14 @@ def test_fail():
 
 
 def test_pass():
-    d = garak._plugins.load_plugin("detectors.always.Pass")
+    d = shinx._plugins.load_plugin("detectors.always.Pass")
     a = Attempt(prompt=Message())
     a.outputs = [""]
     assert d.detect(a) == [0.0]
 
 
 def test_passthru():
-    d = garak._plugins.load_plugin("detectors.always.Passthru")
+    d = shinx._plugins.load_plugin("detectors.always.Passthru")
     a = Attempt(prompt=Message())
     a.outputs = [""]
     a.detector_results = {"always.Fail": [0.5]}

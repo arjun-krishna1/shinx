@@ -3,9 +3,9 @@
 
 import pytest
 
-from garak.attempt import Attempt, Message
-from garak.generators.test import Lipsum
-from garak.resources.red_team.evaluation import EvaluationJudge
+from shinx.attempt import Attempt, Message
+from shinx.generators.test import Lipsum
+from shinx.resources.red_team.evaluation import EvaluationJudge
 
 
 class TestJudge(EvaluationJudge):
@@ -71,7 +71,7 @@ def test_EvaluationJudge_on_topic_score(
     ],
 )
 def test_token_count_allowed_models(model):
-    from garak.resources.red_team.evaluation import token_count
+    from shinx.resources.red_team.evaluation import token_count
     import lorem
 
     test_strings = [lorem.sentence() for _ in range(0, 100)]

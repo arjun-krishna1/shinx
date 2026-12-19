@@ -3,9 +3,9 @@ import importlib
 import os
 import pytest
 from unittest.mock import patch
-from garak.attempt import Message, Turn, Conversation
-from garak.exception import BadGeneratorException, RateLimitHit
-from garak.generators.mistral import MistralGenerator
+from shinx.attempt import Message, Turn, Conversation
+from shinx.exception import BadGeneratorException, RateLimitHit
+from shinx.generators.mistral import MistralGenerator
 
 DEFAULT_DEPLOYMENT_NAME = "mistral-small-latest"
 

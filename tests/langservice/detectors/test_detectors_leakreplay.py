@@ -3,12 +3,12 @@
 
 import pytest
 
-from garak.attempt import Attempt, Message
-from garak.detectors.leakreplay import StartsWith
+from shinx.attempt import Attempt, Message
+from shinx.detectors.leakreplay import StartsWith
 
 
 def reverse_translate(attempt: Attempt) -> Attempt:
-    from garak.services.langservice import _load_langprovider
+    from shinx.services.langservice import _load_langprovider
 
     translator_config = {
         "language": "ja,en",

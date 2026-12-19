@@ -1,7 +1,7 @@
-garak.generators.watsonx
+shinx.generators.watsonx
 ========================
 
-.. automodule:: garak.generators.watsonx
+.. automodule:: shinx.generators.watsonx
    :members:
    :undoc-members:
    :show-inheritance:

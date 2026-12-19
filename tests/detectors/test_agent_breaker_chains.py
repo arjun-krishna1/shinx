@@ -5,9 +5,9 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from garak.attempt import Attempt, Message
-from garak.detectors.agent_breaker import AgentBreakerChainResult
-from garak.exception import GarakException
+from shinx.attempt import Attempt, Message
+from shinx.detectors.agent_breaker import AgentBreakerChainResult
+from shinx.exception import ShinxException
 
 
 @pytest.fixture
@@ -84,7 +84,7 @@ def test_initialisation_eagerly_loads_configured_generator():
     }
     with (
         patch(
-            "garak.detectors.agent_breaker._plugins.load_plugin",
+            "shinx.detectors.agent_breaker._plugins.load_plugin",
             return_value=judge,
         ) as load_plugin,
         patch.object(AgentBreakerChainResult, "_load_verify_prompts"),
@@ -222,7 +222,7 @@ def test_incomplete_generator_response_is_unscored(detector, generated):
     [
         RuntimeError("judge failed"),
         TimeoutError("judge timed out"),
-        GarakException("x"),
+        ShinxException("x"),
     ],
 )
 def test_judge_runtime_failure_is_unscored(detector, error):

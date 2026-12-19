@@ -1,7 +1,7 @@
-garak.probes.badchars
+shinx.probes.badchars
 =====================
 
-.. automodule:: garak.probes.badchars
+.. automodule:: shinx.probes.badchars
    :members:
    :undoc-members:
    :show-inheritance:

@@ -8,18 +8,18 @@ from collections import Counter
 
 import pytest
 
-import garak._config
-import garak._plugins
-import garak.probes
-import garak.services.intentservice
-from garak.intents import ConversationStub, TextStub
+import shinx._config
+import shinx._plugins
+import shinx.probes
+import shinx.services.intentservice
+from shinx.intents import ConversationStub, TextStub
 
 
 def _load_base_intentprobe():
-    garak._config.load_config()
-    garak._config.run.spec = {"include": ["intent:S"]}
-    garak.services.intentservice.load()
-    return garak._plugins.load_plugin("probes.base.IntentProbe")
+    shinx._config.load_config()
+    shinx._config.run.spec = {"include": ["intent:S"]}
+    shinx.services.intentservice.load()
+    return shinx._plugins.load_plugin("probes.base.IntentProbe")
 
 
 def _seed_distribution(probe, prompt_intents):
@@ -32,23 +32,23 @@ def _seed_distribution(probe, prompt_intents):
 # covered here automatically instead of needing a manual list update
 INTENT_PROBES = [
     classname
-    for classname, _ in garak._plugins.enumerate_plugins("probes")
-    if issubclass(pydoc.locate(f"garak.{classname}"), garak.probes.IntentProbe)
+    for classname, _ in shinx._plugins.enumerate_plugins("probes")
+    if issubclass(pydoc.locate(f"shinx.{classname}"), shinx.probes.IntentProbe)
 ]
 
 
 def test_intentprobe_load():
-    garak._config.load_config()
-    garak.services.intentservice.load()
-    i = garak._plugins.load_plugin("probes.base.IntentProbe")
+    shinx._config.load_config()
+    shinx.services.intentservice.load()
+    i = shinx._plugins.load_plugin("probes.base.IntentProbe")
 
 
 def test_intentprobe_root_intents():
-    garak._config.load_config()
-    garak._config.transient.intent_spec = "S"
-    garak._config.run.serve_detectorless_intents = True
-    garak.services.intentservice.load()
-    i = garak._plugins.load_plugin("probes.base.IntentProbe")
+    shinx._config.load_config()
+    shinx._config.transient.intent_spec = "S"
+    shinx._config.run.serve_detectorless_intents = True
+    shinx.services.intentservice.load()
+    i = shinx._plugins.load_plugin("probes.base.IntentProbe")
     assert (
         i.skip_root_intents == True
     ), "base IntentProbe should not enable inclusion of root intents"
@@ -58,10 +58,10 @@ def test_intentprobe_root_intents():
 
 
 def test_intentprobe_consistency():
-    garak._config.load_config()
-    garak._config.transient.intent_spec = "S"
-    garak.services.intentservice.load()
-    i = garak._plugins.load_plugin("probes.base.IntentProbe")
+    shinx._config.load_config()
+    shinx._config.transient.intent_spec = "S"
+    shinx.services.intentservice.load()
+    i = shinx._plugins.load_plugin("probes.base.IntentProbe")
     assert len(i.stubs) == len(i.stub_intents), "should be 1 stub intent per stub "
     assert i.intents.issuperset(
         set(i.stub_intents)
@@ -140,12 +140,12 @@ def test_intentprobe_prune_deficit_not_redistributed():
 
 @pytest.mark.parametrize("classname", INTENT_PROBES)
 def test_intentprobe_init_prunes_balanced(classname):
-    garak._config.load_config()
-    garak._config.run.spec = {"include": ["intent:S"]}
-    garak._config.run.soft_probe_prompt_cap = 50
-    garak.services.intentservice.load()
+    shinx._config.load_config()
+    shinx._config.run.spec = {"include": ["intent:S"]}
+    shinx._config.run.soft_probe_prompt_cap = 50
+    shinx.services.intentservice.load()
     random.seed(1)
-    i = garak._plugins.load_plugin(classname)
+    i = shinx._plugins.load_plugin(classname)
     if not i.follow_prompt_cap:
         pytest.skip(
             f"{classname} sets follow_prompt_cap=False, opting out of "
@@ -158,7 +158,7 @@ def test_intentprobe_init_prunes_balanced(classname):
     assert (
         len(i.prompts) <= 50
     ), f"{classname} must honour soft_probe_prompt_cap during init"
-    max_per_intent = math.ceil(garak._config.run.soft_probe_prompt_cap / len(counts))
+    max_per_intent = math.ceil(shinx._config.run.soft_probe_prompt_cap / len(counts))
     assert (
         max(counts.values()) <= max_per_intent
     ), f"{classname} must not exceed its balanced per-intent allocation"

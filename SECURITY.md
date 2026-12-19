@@ -1,3 +1,7 @@
+# SHINX security reporting
+
+For SHINX-specific issues, contact the repository owner privately before disclosing sensitive details. Do not post secrets, raw logs or confidential findings in public issues. The guidance below is retained for issues affecting upstream NVIDIA products.
+
  ## Security
 
 NVIDIA is dedicated to the security and trust of our software products and services, including all source code repositories managed through our organization.

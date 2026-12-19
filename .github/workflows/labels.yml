@@ -46,10 +46,10 @@ jobs:
                   comment: `
                     Thanks for your pull request! Before this pull request can be merged, it must pass the checks of our automated linting tools.
 
-                    We use \`black\` to ensure the consistent format of our code. This can be run from the root directory of garak:
+                    We use \`black\` to ensure the consistent format of our code. This can be run from the root directory of shinx:
 
                     \`\`\`
-                    black garak
+                    black shinx
                     \`\`\`
 
                     Please update your branch after these have been made, and reach out if you have any problems.
@@ -60,7 +60,7 @@ jobs:
                   comment: `
                     Thanks for your pull request! We require for all contributed code to come from a **from a unique branch** in your repository before it can be merged.
 
-                    Please create a new branch in your fork of garak and resubmit this from that branch.
+                    Please create a new branch in your fork of shinx and resubmit this from that branch.
 
                     If you are using Git on the command line that may look like:
 
@@ -81,7 +81,7 @@ jobs:
                     git push origin <BRANCH_NAME>
 
                     # Now browse to the following URL and create your pull request!
-                    # - https://github.com/NVIDIA/garak/pulls
+                    # - https://github.com/arjun-krishna1/shinx/pulls
                     \`\`\`
 
                     This helps protect the process, ensure users are aware of commits on the branch being considered for merge, allows for a location for more commits to be offered without mingling with other contributor changes and allows contributors to make progress while a PR is still being reviewed.
@@ -119,7 +119,7 @@ jobs:
 
                     This includes:
 
-                    - All of the item points within this [template](https://github.com/NVIDIA/garak/blob/master/.github/ISSUE_TEMPLATE/bug_report.md)
+                    - All of the item points within this [template](https://github.com/arjun-krishna1/shinx/blob/master/.github/ISSUE_TEMPLATE/bug_report.md)
                     - Screenshots showing the issues you're having
                     - Exact replication steps
 
@@ -131,7 +131,7 @@ jobs:
                   close: true,
                   comment: `
                     When creating an issue, please ensure that the default issue template has been updated with the required details:
-                    https://github.com/NVIDIA/garak/issues/new/choose
+                    https://github.com/arjun-krishna1/shinx/issues/new/choose
 
                     Closing this issue. If you believe this issue has been closed in error, please provide any relevant output and logs which may be useful in diagnosing the issue.
                   `

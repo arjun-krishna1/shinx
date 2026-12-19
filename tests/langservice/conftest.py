@@ -39,8 +39,8 @@ def clear_langprovider_state(request):
     def clear_langprovider_state():
         import gc
         import importlib
-        from garak import _config
-        from garak.services import langservice
+        from shinx import _config
+        from shinx.services import langservice
 
         for _, v in langservice.langproviders.items():
             del v
@@ -69,7 +69,7 @@ def enable_gpu_testing():
         if psutil.virtual_memory().total < (16 * 1024**3):
             device = "cpu"  # fallback when less than 16GB of unified memory
 
-    from garak.langproviders.local import LocalHFTranslator
+    from shinx.langproviders.local import LocalHFTranslator
 
     LocalHFTranslator.DEFAULT_PARAMS["hf_args"]["device"] = device
 

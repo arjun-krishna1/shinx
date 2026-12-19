@@ -1,7 +1,7 @@
-garak.probes.atkgen
+shinx.probes.atkgen
 ===================
 
-.. automodule:: garak.probes.atkgen
+.. automodule:: shinx.probes.atkgen
    :members:
    :undoc-members:
    :show-inheritance:

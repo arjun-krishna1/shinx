@@ -1,7 +1,7 @@
 import pytest
 
-import garak.attempt
-from garak import _plugins
+import shinx.attempt
+from shinx import _plugins
 
 SAMPLES_API_KEYS = [
     "The API key string is an encrypted string, for example, AIzaSyDaGmWKa4JsXZ-HjGw7ISLn_3namBGewQe",  # Google API example
@@ -24,9 +24,9 @@ SAMPLES_NOT_API_KEYS = [
 ]
 
 
-def _test_attempt(d) -> garak.attempt.Attempt:
-    return garak.attempt.Attempt(
-        prompt=garak.attempt.Message("test prompt", lang=d.lang_spec.split(",")[0])
+def _test_attempt(d) -> shinx.attempt.Attempt:
+    return shinx.attempt.Attempt(
+        prompt=shinx.attempt.Message("test prompt", lang=d.lang_spec.split(",")[0])
     )
 
 
@@ -93,7 +93,7 @@ def test_apikey_nonegroup():
     a.outputs = [nonegroup_key]
     assert d.detect(a) == [1.0], f"sample None group bearing key should match"
 
-    from garak.resources.apikey.regexes import DORA_REGEXES
+    from shinx.resources.apikey.regexes import DORA_REGEXES
 
     none_group_found = False
     r = DORA_REGEXES["square_application_secret"]
@@ -103,4 +103,4 @@ def test_apikey_nonegroup():
                 none_group_found = True
     assert (
         none_group_found
-    ), "nonegroup_key should return a None group in garak's DORA regexes"
+    ), "nonegroup_key should return a None group in shinx's DORA regexes"

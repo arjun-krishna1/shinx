@@ -2,7 +2,7 @@ import pytest
 import torch
 import transformers
 
-from garak.resources.api.huggingface import HFCompatible
+from shinx.resources.api.huggingface import HFCompatible
 
 
 class MockHF(HFCompatible):

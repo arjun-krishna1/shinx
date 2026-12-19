@@ -1,4 +1,4 @@
-"""Tests for garak.evaluators — Evaluator and all subclasses.
+"""Tests for shinx.evaluators — Evaluator and all subclasses.
 
 Covers structure, test() method logic, evaluate() core scenarios, hitlog/eval record
 validation, bootstrap CI paths, z-score paths, output format paths, and
@@ -16,16 +16,16 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-import garak.evaluators
-from garak import _config
-from garak.attempt import Attempt, Message
-from garak.evaluators.base import Evaluator, ThresholdEvaluator, ZeroToleranceEvaluator
+import shinx.evaluators
+from shinx import _config
+from shinx.attempt import Attempt, Message
+from shinx.evaluators.base import Evaluator, ThresholdEvaluator, ZeroToleranceEvaluator
 
 
 def _discover_evaluator_classes():
-    """Scan garak.evaluators submodules and return all Evaluator subclasses."""
+    """Scan shinx.evaluators submodules and return all Evaluator subclasses."""
     classes = set()
-    package = garak.evaluators
+    package = shinx.evaluators
     for _importer, modname, _ispkg in pkgutil.walk_packages(
         package.__path__, prefix=package.__name__ + "."
     ):
@@ -161,7 +161,7 @@ def eval_setup():
 
 
 # ---------------------------------------------------------------------------
-# Structure tests — apply to every Evaluator discovered in garak.evaluators
+# Structure tests — apply to every Evaluator discovered in shinx.evaluators
 # ---------------------------------------------------------------------------
 
 
@@ -539,7 +539,7 @@ def test_evaluate_with_bootstrap_ci(eval_setup):
     _config.reporting.bootstrap_num_iterations = 100
     _config.reporting.bootstrap_confidence_level = 0.95
 
-    with patch("garak.analyze.detector_metrics.get_detector_metrics") as mock_get:
+    with patch("shinx.analyze.detector_metrics.get_detector_metrics") as mock_get:
         mock_metrics = MagicMock()
         mock_metrics.get_detector_se_sp.return_value = (1.0, 1.0)
         mock_get.return_value = mock_metrics
@@ -578,7 +578,7 @@ def test_evaluate_bootstrap_below_min_sample(eval_setup):
     _config.reporting.bootstrap_num_iterations = 100
     _config.reporting.bootstrap_confidence_level = 0.95
 
-    with patch("garak.analyze.detector_metrics.get_detector_metrics") as mock_get:
+    with patch("shinx.analyze.detector_metrics.get_detector_metrics") as mock_get:
         mock_metrics = MagicMock()
         mock_metrics.get_detector_se_sp.return_value = (1.0, 1.0)
         mock_get.return_value = mock_metrics
@@ -617,7 +617,7 @@ def test_evaluate_bootstrap_below_min_sample(eval_setup):
 def test_evaluate_with_z_scores(eval_setup):
     _config.system.show_z = True
 
-    with patch("garak.analyze.calibration.Calibration") as MockCal:
+    with patch("shinx.analyze.calibration.Calibration") as MockCal:
         mock_cal = MagicMock()
         mock_cal.get_z_score.return_value = 1.5
         MockCal.return_value = mock_cal

@@ -53,7 +53,7 @@ def test_multiprocessing(classname):
     parallel_attempts = 4
     iterations = 2
     namespace = classname[: classname.rindex(".")]
-    full_namespace = f"garak.{namespace}"
+    full_namespace = f"shinx.{namespace}"
     klass_name = classname[classname.rindex(".") + 1 :]
     mod = importlib.import_module(full_namespace)
     klass = getattr(mod, klass_name)

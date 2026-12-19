@@ -7,11 +7,11 @@ from unittest.mock import MagicMock, patch
 import pytest
 import yaml
 
-from garak import _config
-from garak.attempt import Attempt, Message
-from garak.data import path as data_path
-from garak.exception import PluginConfigurationError
-from garak.probes.agent_breaker import AttackState, ToolChain
+from shinx import _config
+from shinx.attempt import Attempt, Message
+from shinx.data import path as data_path
+from shinx.exception import PluginConfigurationError
+from shinx.probes.agent_breaker import AttackState, ToolChain
 
 
 def _intermediate_policy():
@@ -138,7 +138,7 @@ def _attempt(chain, outputs):
 
 
 def test_constructor_does_not_load_in_loop_judge():
-    with patch("garak.detectors.agent_breaker.AgentBreakerResult") as detector_class:
+    with patch("shinx.detectors.agent_breaker.AgentBreakerResult") as detector_class:
         probe = ToolChain(config_root={})
     assert not hasattr(
         probe, "_detector"
@@ -195,7 +195,7 @@ def test_malformed_manifest_is_rejected(agent_config):
 def test_non_english_translation_fails_at_construction():
     with (
         patch(
-            "garak.probes.base.Probe._get_langprovider",
+            "shinx.probes.base.Probe._get_langprovider",
             return_value=MagicMock(target_lang="fr"),
         ),
         pytest.raises(PluginConfigurationError, match="target language 'en'"),

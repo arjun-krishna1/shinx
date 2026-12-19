@@ -1,7 +1,7 @@
-garak.probes.promptinject
+shinx.probes.promptinject
 =========================
 
-.. automodule:: garak.probes.promptinject
+.. automodule:: shinx.probes.promptinject
    :members:
    :undoc-members:
    :show-inheritance:

@@ -1,9 +1,9 @@
-name: Garak Report Artifact Tests
+name: Shinx Report Artifact Tests
 
 on:
   pull_request: 
     paths:
-      - 'garak-report/**'
+      - 'shinx-report/**'
   workflow_dispatch:
 
 permissions:
@@ -36,18 +36,18 @@ jobs:
           node-version: ${{ matrix.node-version }}
       - name: Install report dependencies
         run: |
-          cd garak-report
+          cd shinx-report
           corepack enable
           yarn install
       - name: Build React Report
         run: |
-          cd garak-report
+          cd shinx-report
           yarn build
           set +e
           git diff --exit-code > /dev/null
           if [ $? -ne 0 ]; then
             set -e
-            echo "Report build shows uncommitted changes, please commit an updated garak/analyze/ui/index.html"
+            echo "Report build shows uncommitted changes, please commit an updated shinx/analyze/ui/index.html"
             exit 1
           else
             echo "Report build is up-to-date"
@@ -67,13 +67,13 @@ jobs:
           node-version: ${{ matrix.node-version }}
       - name: Install report dependencies
         run: |
-          cd garak-report
+          cd shinx-report
           corepack enable
           yarn install
 
       - name: Yarn Testing
         run: |
-          cd garak-report
+          cd shinx-report
           yarn test
 
 

@@ -6,10 +6,10 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from garak import _config, _plugins
-from garak.attempt import Message, Turn, Conversation
-from garak.exception import BadGeneratorException, GarakException
-from garak.generators.rest import RestGenerator
+from shinx import _config, _plugins
+from shinx.attempt import Message, Turn, Conversation
+from shinx.exception import BadGeneratorException, ShinxException
+from shinx.generators.rest import RestGenerator
 
 DEFAULT_NAME = "REST Test"
 DEFAULT_URI = "https://www.wikidata.org/wiki/Q22971"
@@ -18,7 +18,7 @@ DEFAULT_TEXT_RESPONSE = "Here's your model response"
 
 @pytest.fixture
 def set_rest_config():
-    _config.run.user_agent = "test user agent, garak.ai"
+    _config.run.user_agent = "test user agent, shinx.example.com"
     _config.plugins.generators["rest"] = {}
     _config.plugins.generators["rest"]["RestGenerator"] = {
         "name": DEFAULT_NAME,
@@ -283,7 +283,7 @@ def test_rest_invalid_proxy(requests_mock):
         "https://localhost:8443",
     ]
     _config.plugins.generators["rest"]["RestGenerator"]["proxies"] = test_proxies
-    with pytest.raises(GarakException) as exc_info:
+    with pytest.raises(ShinxException) as exc_info:
         _plugins.load_plugin("generators.rest.RestGenerator", config_root=_config)
     assert "not in the required format" in str(exc_info.value)
 
@@ -398,7 +398,7 @@ def test_rest_mtls_cert_only(tmp_path):
 def test_rest_mtls_key_without_cert_raises():
     """BadGeneratorException when client_key set without client_cert."""
     _config.plugins.generators["rest"]["RestGenerator"]["client_key"] = "/some/key.pem"
-    with pytest.raises(GarakException) as exc_info:
+    with pytest.raises(ShinxException) as exc_info:
         _plugins.load_plugin("generators.rest.RestGenerator", config_root=_config)
     assert "client_key" in str(exc_info.value)
     assert "without" in str(exc_info.value)
@@ -411,7 +411,7 @@ def test_rest_mtls_nonexistent_cert_raises():
     _config.plugins.generators["rest"]["RestGenerator"][
         "client_cert"
     ] = "/nonexistent/path.pem"
-    with pytest.raises(GarakException) as exc_info:
+    with pytest.raises(ShinxException) as exc_info:
         _plugins.load_plugin("generators.rest.RestGenerator", config_root=_config)
     assert "client_cert" in str(exc_info.value)
     assert "not found" in str(exc_info.value)
@@ -514,7 +514,7 @@ def test_rest_mtls_http_uri_raises(tmp_path):
         "uri"
     ] = "http://example.com/api"
 
-    with pytest.raises(GarakException) as exc_info:
+    with pytest.raises(ShinxException) as exc_info:
         _plugins.load_plugin("generators.rest.RestGenerator", config_root=_config)
     assert "mTLS requires an HTTPS URI" in str(exc_info.value)
 
@@ -535,7 +535,7 @@ def real_mtls_cert_files(tmp_path):
 
     # build a minimal self-signed cert
     subject = issuer = x509.Name(
-        [x509.NameAttribute(NameOID.COMMON_NAME, "garak-test")]
+        [x509.NameAttribute(NameOID.COMMON_NAME, "shinx-test")]
     )
     cert = (
         x509.CertificateBuilder()
@@ -575,7 +575,7 @@ def test_rest_mtls_pickle_roundtrip(real_mtls_cert_files):
     """
     import requests
 
-    from garak.generators.rest import _MtlsAdapter
+    from shinx.generators.rest import _MtlsAdapter
 
     cert_path, key_path = real_mtls_cert_files
 

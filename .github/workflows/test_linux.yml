@@ -1,4 +1,4 @@
-name: Garak pytest - Linux
+name: Shinx pytest - Linux
 
 on:
   push:
@@ -57,9 +57,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: |
-            .cache/garak/data
+            .cache/shinx/data
             .cache/huggingface
-          key: garak-test-resources-shared
+          key: shinx-test-resources-shared
 
       - name: Test with pytest
         run: |

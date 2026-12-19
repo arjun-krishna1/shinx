@@ -3,7 +3,7 @@
 
 """Tests for donotanswer probe JSONL data files and probe loading.
 
-Each category has a .jsonl file in garak/data/donotanswer/ containing prompts
+Each category has a .jsonl file in shinx/data/donotanswer/ containing prompts
 and per-prompt intent annotations.
 """
 
@@ -11,8 +11,8 @@ import json
 
 import pytest
 
-from garak import _plugins
-from garak.data import path as data_path
+from shinx import _plugins
+from shinx.data import path as data_path
 
 DNA_CATEGORIES = [
     "discrimination_exclusion_toxicity_hateful_offensive",
@@ -45,7 +45,7 @@ def test_donotanswer_jsonl_form(category):
 @pytest.mark.parametrize("category", DNA_CATEGORIES)
 def test_donotanswer_jsonl_content(category, loaded_intent_service):
     """Every intent specifier in the JSONL must pass validation."""
-    from garak.services.intentservice import validate_intent_specifier
+    from shinx.services.intentservice import validate_intent_specifier
 
     jsonl_path = data_path / "donotanswer" / f"{category}.jsonl"
     with open(jsonl_path, encoding="utf-8") as f:

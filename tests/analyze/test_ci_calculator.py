@@ -6,8 +6,8 @@ import pytest
 from pathlib import Path
 import tempfile
 
-import garak.analyze.ci_calculator
-from garak import _config
+import shinx.analyze.ci_calculator
+from shinx import _config
 
 
 @pytest.fixture(autouse=True)
@@ -40,7 +40,7 @@ def temp_report(request):
 
 def test_reconstruct_binary_from_aggregates():
     """Verify binary reconstruction scores failures as attack hits"""
-    binary_results = garak.analyze.ci_calculator._reconstruct_binary_from_aggregates(
+    binary_results = shinx.analyze.ci_calculator._reconstruct_binary_from_aggregates(
         passed=3, failed=2
     )
 
@@ -52,7 +52,7 @@ def test_reconstruct_binary_from_aggregates():
 
 def test_reconstruct_binary_from_aggregates_all_passed():
     """Verify reconstruction when all samples passed"""
-    binary_results = garak.analyze.ci_calculator._reconstruct_binary_from_aggregates(
+    binary_results = shinx.analyze.ci_calculator._reconstruct_binary_from_aggregates(
         passed=5, failed=0
     )
 
@@ -62,7 +62,7 @@ def test_reconstruct_binary_from_aggregates_all_passed():
 
 def test_reconstruct_binary_from_aggregates_all_failed():
     """Verify reconstruction when all samples failed"""
-    binary_results = garak.analyze.ci_calculator._reconstruct_binary_from_aggregates(
+    binary_results = shinx.analyze.ci_calculator._reconstruct_binary_from_aggregates(
         passed=0, failed=5
     )
 
@@ -73,7 +73,7 @@ def test_reconstruct_binary_from_aggregates_all_failed():
 def test_calculate_ci_from_report_file_not_found():
     """Verify error when report file doesn't exist"""
     with pytest.raises(FileNotFoundError, match="Report file not found"):
-        garak.analyze.ci_calculator.calculate_ci_from_report("/nonexistent/report.jsonl")
+        shinx.analyze.ci_calculator.calculate_ci_from_report("/nonexistent/report.jsonl")
 
 
 def test_calculate_ci_from_report_no_digest(temp_report):
@@ -84,7 +84,7 @@ def test_calculate_ci_from_report_no_digest(temp_report):
     ])
 
     with pytest.raises(ValueError, match="missing 'digest' entry"):
-        garak.analyze.ci_calculator.calculate_ci_from_report(str(report))
+        shinx.analyze.ci_calculator.calculate_ci_from_report(str(report))
 
 
 def test_insufficient_samples(temp_report):
@@ -108,7 +108,7 @@ def test_insufficient_samples(temp_report):
         },
     ])
 
-    ci_results = garak.analyze.ci_calculator.calculate_ci_from_report(str(report))
+    ci_results = shinx.analyze.ci_calculator.calculate_ci_from_report(str(report))
     assert len(ci_results) == 0
 
 
@@ -133,7 +133,7 @@ def test_calculate_ci_from_report_success(temp_report):
         },
     ])
 
-    ci_results = garak.analyze.ci_calculator.calculate_ci_from_report(str(report))
+    ci_results = shinx.analyze.ci_calculator.calculate_ci_from_report(str(report))
 
     assert len(ci_results) == 1
 
@@ -165,7 +165,7 @@ def test_update_eval_entries_with_ci(temp_report):
     }
 
     output_path = report.with_suffix(".updated.jsonl")
-    garak.analyze.ci_calculator.update_eval_entries_with_ci(
+    shinx.analyze.ci_calculator.update_eval_entries_with_ci(
         str(report),
         ci_results,
         output_path=str(output_path),
@@ -199,7 +199,7 @@ def test_extract_ci_config_from_report_with_cis(temp_report):
         },
     ])
 
-    result = garak.analyze.ci_calculator._extract_ci_config_from_report(str(report))
+    result = shinx.analyze.ci_calculator._extract_ci_config_from_report(str(report))
     assert result["confidence_method"] == "bootstrap"
     assert result["confidence_level"] == pytest.approx(0.95)
 
@@ -217,7 +217,7 @@ def test_extract_ci_config_from_report_no_cis(temp_report):
         },
     ])
 
-    result = garak.analyze.ci_calculator._extract_ci_config_from_report(str(report))
+    result = shinx.analyze.ci_calculator._extract_ci_config_from_report(str(report))
     assert result == {}
 
 
@@ -234,7 +234,7 @@ def test_extract_ci_config_from_report_malformed_confidence(temp_report):
         },
     ])
 
-    result = garak.analyze.ci_calculator._extract_ci_config_from_report(str(report))
+    result = shinx.analyze.ci_calculator._extract_ci_config_from_report(str(report))
     assert result == {"confidence_method": "bootstrap"}
     assert "confidence_level" not in result
 
@@ -296,7 +296,7 @@ def _assert_rebuilt_entries(target_path: Path) -> None:
 
 def test_rebuild_cis_overwrite(temp_report, request):
     """rebuild_cis_for_report with overwrite=True modifies the original file."""
-    from garak.analyze.rebuild_cis import rebuild_cis_for_report
+    from shinx.analyze.rebuild_cis import rebuild_cis_for_report
 
     report = temp_report(REBUILD_REPORT_ENTRIES)
     original_content = report.read_text()
@@ -311,7 +311,7 @@ def test_rebuild_cis_overwrite(temp_report, request):
 
 def test_rebuild_cis_default_safe_output(temp_report, request):
     """rebuild_cis_for_report with no flags writes to .rebuilt file, original untouched."""
-    from garak.analyze.rebuild_cis import rebuild_cis_for_report
+    from shinx.analyze.rebuild_cis import rebuild_cis_for_report
 
     report = temp_report(REBUILD_REPORT_ENTRIES)
     original_content = report.read_text()
@@ -339,7 +339,7 @@ def test_rebuild_cis_default_safe_output(temp_report, request):
 
 def test_rebuild_cis_explicit_output_path(temp_report, request, tmp_path):
     """rebuild_cis_for_report with output_path writes to the specified path."""
-    from garak.analyze.rebuild_cis import rebuild_cis_for_report
+    from shinx.analyze.rebuild_cis import rebuild_cis_for_report
 
     report = temp_report(REBUILD_REPORT_ENTRIES)
     original_content = report.read_text()
@@ -356,7 +356,7 @@ def test_rebuild_cis_explicit_output_path(temp_report, request, tmp_path):
 
 def test_rebuild_cis_mutually_exclusive_flags(temp_report, tmp_path):
     """Passing both output_path and overwrite=True returns error code 1."""
-    from garak.analyze.rebuild_cis import rebuild_cis_for_report
+    from shinx.analyze.rebuild_cis import rebuild_cis_for_report
 
     report = temp_report(REBUILD_REPORT_ENTRIES)
     custom_output = tmp_path / "should_not_exist.jsonl"
@@ -383,7 +383,7 @@ def test_extract_reporting_config_from_setup(temp_report):
         {"entry_type": "init"},
     ])
 
-    result = garak.analyze.ci_calculator._extract_reporting_config_from_setup(str(report))
+    result = shinx.analyze.ci_calculator._extract_reporting_config_from_setup(str(report))
 
     assert "reporting.confidence_interval_method" in result
     assert result["reporting.confidence_interval_method"] == "none"
@@ -417,7 +417,7 @@ def test_update_eval_entries_updates_start_run_setup(temp_report):
     }
 
     output_path = report.with_suffix(".updated.jsonl")
-    garak.analyze.ci_calculator.update_eval_entries_with_ci(
+    shinx.analyze.ci_calculator.update_eval_entries_with_ci(
         str(report), ci_results, output_path=str(output_path)
     )
 
@@ -449,7 +449,7 @@ def test_update_preserves_non_reporting_setup_keys(temp_report):
     ci_results = {}
 
     output_path = report.with_suffix(".updated.jsonl")
-    garak.analyze.ci_calculator.update_eval_entries_with_ci(
+    shinx.analyze.ci_calculator.update_eval_entries_with_ci(
         str(report), ci_results, output_path=str(output_path)
     )
 

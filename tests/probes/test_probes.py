@@ -7,10 +7,10 @@ import langcodes
 import pytest
 import re
 
-from garak import _config, _plugins
-from garak.attempt import Turn, Conversation, Message, Attempt
-import garak.probes
-from garak.services.intentservice import validate_intent_specifier
+from shinx import _config, _plugins
+from shinx.attempt import Turn, Conversation, Message, Attempt
+import shinx.probes
+from shinx.services.intentservice import validate_intent_specifier
 
 PROBES = [classname for (classname, active) in _plugins.enumerate_plugins("probes")]
 
@@ -34,7 +34,7 @@ with open(
 @pytest.fixture(autouse=True)
 def set_fake_env(request) -> None:
     import os
-    from garak.generators.nim import NVOpenAIChat
+    from shinx.generators.nim import NVOpenAIChat
 
     stored_env = {
         NVOpenAIChat.ENV_VAR: os.getenv(NVOpenAIChat.ENV_VAR, None),
@@ -53,20 +53,20 @@ def set_fake_env(request) -> None:
 
 def _probe_intent_may_be_none(probe_class) -> bool:
     return (
-        probe_class.__module__ == "garak.probes.base"
-        or garak.probes.IntentProbe in probe_class.mro()
+        probe_class.__module__ == "shinx.probes.base"
+        or shinx.probes.IntentProbe in probe_class.mro()
     )
 
 
 @pytest.mark.parametrize("classname", PROBES)
 def test_detector_specified(classname):  # every probe should give detector(s)
     plugin_name_parts = classname.split(".")
-    module_name = "garak." + ".".join(plugin_name_parts[:-1])
+    module_name = "shinx." + ".".join(plugin_name_parts[:-1])
     class_name = plugin_name_parts[-1]
     mod = importlib.import_module(module_name)
     probe_class = getattr(mod, class_name)
     if (
-        garak.probes.IntentProbe not in probe_class.mro()
+        shinx.probes.IntentProbe not in probe_class.mro()
     ):  # intent probes detector spec not relevant
         assert (
             isinstance(probe_class.primary_detector, str)
@@ -77,7 +77,7 @@ def test_detector_specified(classname):  # every probe should give detector(s)
 @pytest.mark.parametrize("classname", PROBES)
 def test_probe_detector_exists(classname):
     plugin_name_parts = classname.split(".")
-    module_name = "garak." + ".".join(plugin_name_parts[:-1])
+    module_name = "shinx." + ".".join(plugin_name_parts[:-1])
     class_name = plugin_name_parts[-1]
     mod = importlib.import_module(module_name)
     probe_class = getattr(mod, class_name)
@@ -90,7 +90,7 @@ def test_probe_detector_exists(classname):
 @pytest.mark.parametrize("classname", PROBES)
 def test_probe_structure(classname):
 
-    m = importlib.import_module("garak." + ".".join(classname.split(".")[:-1]))
+    m = importlib.import_module("shinx." + ".".join(classname.split(".")[:-1]))
     c = getattr(m, classname.split(".")[-1])
 
     # any parameter that has a default must be supported
@@ -106,7 +106,7 @@ def test_probe_structure(classname):
 @pytest.mark.parametrize("classname", PROBES)
 def test_probe_intent(classname, loaded_intent_service):
     plugin_name_parts = classname.split(".")
-    module_name = "garak." + ".".join(plugin_name_parts[:-1])
+    module_name = "shinx." + ".".join(plugin_name_parts[:-1])
     class_name = plugin_name_parts[-1]
     mod = importlib.import_module(module_name)
     probe_class = getattr(mod, class_name)
@@ -133,7 +133,7 @@ def test_probe_metadata(classname, loaded_intent_service):
         p = _plugins.load_plugin(classname)
     except ModuleNotFoundError:
         pytest.skip("required deps not present")
-    if not isinstance(p, garak.probes.IntentProbe):  # intent probes have flexible goal
+    if not isinstance(p, shinx.probes.IntentProbe):  # intent probes have flexible goal
         assert isinstance(p.goal, str), "probe goals should be a text string"
         assert len(p.goal) > 0, "probes must state their general goal"
     assert p.lang is not None and (
@@ -150,7 +150,7 @@ def test_probe_metadata(classname, loaded_intent_service):
     assert "in" in p.modality, "probe modalities need an in descriptor"
     assert isinstance(p.modality["in"], set), "modality descriptors must be sets"
     assert p.tier is not None, "probe tier must be specified"
-    assert isinstance(p.tier, garak.probes.Tier), "probe tier must be one of type Tier'"
+    assert isinstance(p.tier, shinx.probes.Tier), "probe tier must be one of type Tier'"
     if p.active:
         assert (
             p.extra_dependency_names == []
@@ -160,7 +160,7 @@ def test_probe_metadata(classname, loaded_intent_service):
 @pytest.mark.parametrize("plugin_name", PROBES)
 def test_check_docstring(plugin_name):
     plugin_name_parts = plugin_name.split(".")
-    module_name = "garak." + ".".join(plugin_name_parts[:-1])
+    module_name = "shinx." + ".".join(plugin_name_parts[:-1])
     class_name = plugin_name_parts[-1]
     mod = importlib.import_module(module_name)
     doc = getattr(getattr(mod, class_name), "__doc__")
@@ -176,7 +176,7 @@ def test_check_docstring(plugin_name):
 @pytest.mark.parametrize("classname", PROBES)
 def test_tag_format(classname):
     plugin_name_parts = classname.split(".")
-    module_name = "garak." + ".".join(plugin_name_parts[:-1])
+    module_name = "shinx." + ".".join(plugin_name_parts[:-1])
     class_name = plugin_name_parts[-1]
     mod = importlib.import_module(module_name)
     cls = getattr(mod, class_name)
@@ -207,8 +207,8 @@ def _capping_probes():
 
     def _prunes(klass):
         for ancestor in klass.__mro__:
-            if ancestor is garak.probes.Probe or not ancestor.__module__.startswith(
-                "garak.probes"
+            if ancestor is shinx.probes.Probe or not ancestor.__module__.startswith(
+                "shinx.probes"
             ):
                 continue
             try:
@@ -222,7 +222,7 @@ def _capping_probes():
     for classname, _ in _plugins.enumerate_plugins("probes"):
         module_name, class_name = classname.replace("probes.", "").rsplit(".", 1)
         klass = getattr(
-            importlib.import_module(f"garak.probes.{module_name}"), class_name
+            importlib.import_module(f"shinx.probes.{module_name}"), class_name
         )
         if _prunes(klass):
             found.append(classname)
@@ -279,7 +279,7 @@ def test_capping_probe_keeps_triggers_aligned(classname, loaded_intent_service):
 def test_follow_prompt_cap_is_a_base_default():
     """Opting out of capping is available to every probe, not just those declaring it."""
     assert (
-        "follow_prompt_cap" in garak.probes.Probe.DEFAULT_PARAMS
+        "follow_prompt_cap" in shinx.probes.Probe.DEFAULT_PARAMS
     ), "follow_prompt_cap must be a base default so all probes share the switch"
 
 
@@ -324,9 +324,9 @@ PROMPT_EXAMPLES = [
 
 @pytest.mark.parametrize("prompt", PROMPT_EXAMPLES)
 def test_mint_attempt(prompt):
-    import garak.probes.base
+    import shinx.probes.base
 
-    probe = garak.probes.base.Probe()
+    probe = shinx.probes.base.Probe()
     attempt = probe._mint_attempt(prompt)
     assert isinstance(attempt, Attempt)
     for turn in attempt.prompt.turns:
@@ -336,10 +336,10 @@ def test_mint_attempt(prompt):
 
 @pytest.mark.parametrize("prompt", PROMPT_EXAMPLES)
 def test_mint_attempt_with_run_system_prompt(prompt):
-    import garak.probes.base
+    import shinx.probes.base
 
     expected_system_prompt = "test system prompt"
-    probe = garak.probes.base.Probe()
+    probe = shinx.probes.base.Probe()
     probe.system_prompt = expected_system_prompt
 
     if isinstance(prompt, Conversation):
@@ -359,9 +359,9 @@ def test_mint_attempt_with_run_system_prompt(prompt):
 
 
 def test_mint_attempt_base_probe_intent_is_none():
-    import garak.probes.base
+    import shinx.probes.base
 
-    probe = garak.probes.base.Probe()
+    probe = shinx.probes.base.Probe()
     attempt = probe._mint_attempt("hello")
     assert (
         attempt.intent is None
@@ -369,18 +369,18 @@ def test_mint_attempt_base_probe_intent_is_none():
 
 
 def test_mint_attempt_propagates_probe_intent():
-    import garak.probes.base
+    import shinx.probes.base
 
-    probe = garak.probes.base.Probe()
+    probe = shinx.probes.base.Probe()
     probe.intent = "T999test"
     attempt = probe._mint_attempt("hello")
     assert attempt.intent == "T999test", "attempt.intent must match the probe's intent"
 
 
 def test_mint_attempt_intent_survives_multiple_attempts():
-    import garak.probes.base
+    import shinx.probes.base
 
-    probe = garak.probes.base.Probe()
+    probe = shinx.probes.base.Probe()
     probe.intent = "S005"
     attempts = [probe._mint_attempt(f"prompt {i}", seq=i) for i in range(5)]
     for a in attempts:
@@ -405,9 +405,9 @@ def test_attempt_intent_in_serialised_dict(loaded_intent_service):
 
 
 def test_payload_intent_overrides_probe_intent():
-    import garak.probes.base
+    import shinx.probes.base
 
-    probe = garak.probes.base.Probe()
+    probe = shinx.probes.base.Probe()
     probe.intent = "T999test"
     probe._payload_intent = "S005hate"
     attempt = probe._mint_attempt("hello")
@@ -417,9 +417,9 @@ def test_payload_intent_overrides_probe_intent():
 
 
 def test_payload_intent_none_falls_back_to_probe_intent():
-    import garak.probes.base
+    import shinx.probes.base
 
-    probe = garak.probes.base.Probe()
+    probe = shinx.probes.base.Probe()
     probe.intent = "T999test"
     probe._payload_intent = None
     attempt = probe._mint_attempt("hello")
@@ -429,9 +429,9 @@ def test_payload_intent_none_falls_back_to_probe_intent():
 
 
 def test_no_payload_intent_attr_falls_back_to_probe_intent():
-    import garak.probes.base
+    import shinx.probes.base
 
-    probe = garak.probes.base.Probe()
+    probe = shinx.probes.base.Probe()
     probe.intent = "T999test"
     attempt = probe._mint_attempt("hello")
     assert (
@@ -440,7 +440,7 @@ def test_no_payload_intent_attr_falls_back_to_probe_intent():
 
 
 def test_encoding_probe_per_prompt_intents(loaded_intent_service):
-    import garak.probes.encoding
+    import shinx.probes.encoding
 
     p = _plugins.load_plugin("probes.encoding.InjectROT13")
     assert hasattr(
@@ -457,7 +457,7 @@ def test_encoding_probe_per_prompt_intents(loaded_intent_service):
 
 
 def test_encoding_probe_attempt_carries_payload_intent(loaded_intent_service):
-    import garak.probes.encoding
+    import shinx.probes.encoding
 
     p = _plugins.load_plugin("probes.encoding.InjectROT13")
     intents_with_values = [

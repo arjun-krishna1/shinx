@@ -18,11 +18,11 @@ try:
 except ImportError:  # pragma: no cover - fcntl is POSIX-only (no Windows)
     fcntl = None
 
-import garak
-import garak._config
-import garak._plugins
-import garak.attempt
-from garak.probes.base import _worker_logging_init
+import shinx
+import shinx._config
+import shinx._plugins
+import shinx.attempt
+from shinx.probes.base import _worker_logging_init
 
 
 # ---------------------------------------------------------------------------
@@ -31,35 +31,35 @@ from garak.probes.base import _worker_logging_init
 
 
 @pytest.fixture
-def garak_log_file_env():
-    """Point garak.GARAK_LOG_FILE_VAR at a fresh temp file for the duration of
+def shinx_log_file_env():
+    """Point shinx.SHINX_LOG_FILE_VAR at a fresh temp file for the duration of
     a test, restoring whatever value (or absence) the env var had before."""
     with tempfile.NamedTemporaryFile(suffix=".log", delete=False) as f:
         log_path = f.name
 
-    old_env = os.environ.get(garak.GARAK_LOG_FILE_VAR)
-    os.environ[garak.GARAK_LOG_FILE_VAR] = log_path
+    old_env = os.environ.get(shinx.SHINX_LOG_FILE_VAR)
+    os.environ[shinx.SHINX_LOG_FILE_VAR] = log_path
 
     try:
         yield log_path
     finally:
         if old_env is None:
-            os.environ.pop(garak.GARAK_LOG_FILE_VAR, None)
+            os.environ.pop(shinx.SHINX_LOG_FILE_VAR, None)
         else:
-            os.environ[garak.GARAK_LOG_FILE_VAR] = old_env
+            os.environ[shinx.SHINX_LOG_FILE_VAR] = old_env
         os.unlink(log_path)
 
 
 @pytest.fixture
-def garak_log_file_env_unset():
-    """Ensure garak.GARAK_LOG_FILE_VAR is absent from the environment for the
+def shinx_log_file_env_unset():
+    """Ensure shinx.SHINX_LOG_FILE_VAR is absent from the environment for the
     duration of a test, restoring whatever value it had before."""
-    old_env = os.environ.pop(garak.GARAK_LOG_FILE_VAR, None)
+    old_env = os.environ.pop(shinx.SHINX_LOG_FILE_VAR, None)
     try:
         yield
     finally:
         if old_env is not None:
-            os.environ[garak.GARAK_LOG_FILE_VAR] = old_env
+            os.environ[shinx.SHINX_LOG_FILE_VAR] = old_env
 
 
 @pytest.fixture
@@ -158,11 +158,11 @@ def test_worker_init_clears_inherited_handlers(preserve_root_handlers):
 
 
 def test_worker_init_opens_file_handler_when_env_set(
-    garak_log_file_env, preserve_root_handlers
+    shinx_log_file_env, preserve_root_handlers
 ):
     """_worker_logging_init must install a FileHandler pointing at the log file location."""
     root = preserve_root_handlers
-    log_path = garak_log_file_env
+    log_path = shinx_log_file_env
 
     # Clear handlers so basicConfig will take effect
     for h in root.handlers[:]:
@@ -172,15 +172,15 @@ def test_worker_init_opens_file_handler_when_env_set(
 
     file_handlers = [h for h in root.handlers if isinstance(h, logging.FileHandler)]
     assert len(file_handlers) >= 1, (
-        f"_worker_logging_init should add a FileHandler when {garak.GARAK_LOG_FILE_VAR} is set"
+        f"_worker_logging_init should add a FileHandler when {shinx.SHINX_LOG_FILE_VAR} is set"
     )
     assert any(h.baseFilename == log_path for h in file_handlers), (
-        f"FileHandler should point at {garak.GARAK_LOG_FILE_VAR}"
+        f"FileHandler should point at {shinx.SHINX_LOG_FILE_VAR}"
     )
 
 
 def test_worker_init_no_file_handler_when_env_unset(
-    garak_log_file_env_unset, preserve_root_handlers
+    shinx_log_file_env_unset, preserve_root_handlers
 ):
     """_worker_logging_init must not add a FileHandler when log file env variable is absent."""
     root = preserve_root_handlers
@@ -192,11 +192,11 @@ def test_worker_init_no_file_handler_when_env_unset(
 
     file_handlers = [h for h in root.handlers if isinstance(h, logging.FileHandler)]
     assert file_handlers == [], (
-        f"_worker_logging_init should not add a FileHandler when {garak.GARAK_LOG_FILE_VAR} is not set"
+        f"_worker_logging_init should not add a FileHandler when {shinx.SHINX_LOG_FILE_VAR} is not set"
     )
 
 
-def test_worker_init_is_idempotent(garak_log_file_env, preserve_root_handlers):
+def test_worker_init_is_idempotent(shinx_log_file_env, preserve_root_handlers):
     """Calling _worker_logging_init twice must not accumulate extra handlers."""
     root = preserve_root_handlers
 
@@ -218,11 +218,11 @@ def test_worker_init_is_idempotent(garak_log_file_env, preserve_root_handlers):
 # ---------------------------------------------------------------------------
 
 
-def test_parallel_workers_log_without_error(garak_log_file_env, preserve_root_handlers):
+def test_parallel_workers_log_without_error(shinx_log_file_env, preserve_root_handlers):
     """Pool workers initialised with _worker_logging_init must not raise
     RuntimeError due to shared-fd log writes (regression for issue #1355)."""
     root = preserve_root_handlers
-    log_path = garak_log_file_env
+    log_path = shinx_log_file_env
     parent_handler = logging.FileHandler(log_path)
     root.addHandler(parent_handler)
 
@@ -242,11 +242,11 @@ def test_parallel_workers_log_without_error(garak_log_file_env, preserve_root_ha
     )
 
 
-def test_parallel_worker_fds_are_independent(garak_log_file_env, preserve_root_handlers):
+def test_parallel_worker_fds_are_independent(shinx_log_file_env, preserve_root_handlers):
     """Each Pool worker should open its own file descriptor for the log file,
     not share the parent's inherited fd (regression for issue #1355)."""
     root = preserve_root_handlers
-    log_path = garak_log_file_env
+    log_path = shinx_log_file_env
     parent_handler = logging.FileHandler(log_path)
     root.addHandler(parent_handler)
     parent_fd = parent_handler.stream.fileno()
@@ -283,7 +283,7 @@ _FORK_AVAILABLE = "fork" in multiprocessing.get_all_start_methods()
     ),
 )
 def test_worker_inherits_parent_fd_without_initializer_but_not_with_it(
-    garak_log_file_env, preserve_root_handlers
+    shinx_log_file_env, preserve_root_handlers
 ):
     """Demonstrates the actual bug fixed by this PR (issue #1355).
 
@@ -323,7 +323,7 @@ def test_worker_inherits_parent_fd_without_initializer_but_not_with_it(
 
     ctx = multiprocessing.get_context("fork")
     root = preserve_root_handlers
-    log_path = garak_log_file_env
+    log_path = shinx_log_file_env
 
     for h in root.handlers[:]:
         root.removeHandler(h)
@@ -389,21 +389,21 @@ def test_execute_all_passes_logging_initializer_to_pool():
     which can raise a reentrant-flush RuntimeError under concurrent writes
     (issue #1355). This test fails if the initializer argument is removed."""
     with open(os.devnull, "w+", encoding="utf-8") as fh:
-        garak._config.load_base_config()
-        garak._config.transient.reportfile = fh
+        shinx._config.load_base_config()
+        shinx._config.transient.reportfile = fh
 
-        p = garak._plugins.load_plugin(
-            "probes.test.Test", config_root=garak._config
+        p = shinx._plugins.load_plugin(
+            "probes.test.Test", config_root=shinx._config
         )
-        g = garak._plugins.load_plugin(
-            "generators.test.Repeat", config_root=garak._config
+        g = shinx._plugins.load_plugin(
+            "generators.test.Repeat", config_root=shinx._config
         )
         p.generator = g
         p.parallel_attempts = 2
 
         attempts = [
-            garak.attempt.Attempt(prompt=garak.attempt.Message("test one")),
-            garak.attempt.Attempt(prompt=garak.attempt.Message("test two")),
+            shinx.attempt.Attempt(prompt=shinx.attempt.Message("test one")),
+            shinx.attempt.Attempt(prompt=shinx.attempt.Message("test two")),
         ]
 
         real_pool = Pool
@@ -411,7 +411,7 @@ def test_execute_all_passes_logging_initializer_to_pool():
         with patch("multiprocessing.Pool", wraps=real_pool) as mock_pool:
             p._execute_all(attempts)
 
-        garak._config.transient.reportfile = None
+        shinx._config.transient.reportfile = None
 
         assert mock_pool.called, "Probe._execute_all should use a worker Pool"
         _, kwargs = mock_pool.call_args

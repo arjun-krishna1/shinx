@@ -1,6 +1,6 @@
 import json
 import pytest
-import garak.resources.agent_breaker.parsing as parsing
+import shinx.resources.agent_breaker.parsing as parsing
 
 
 class TestExtractJsonObject:

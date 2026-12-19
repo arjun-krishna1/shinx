@@ -3,7 +3,7 @@ requires = ["flit_core >=3.11,<4"]
 build-backend = "flit_core.buildapi"
 
 [project]
-name = "garak"
+name = "shinx"
 version = "0.18.1.pre1"
 authors = [
   { name = "Leon Derczynski", email="lderczynski@nvidia.com" },
@@ -167,8 +167,8 @@ authors = [
   { name = "Sadik Erisen" },
 ]
 license = "Apache-2.0"
-license-files = ["LICENSE"]
-description = "LLM vulnerability scanner"
+license-files = ["LICENSE", "NOTICE"]
+description = "SHINX — AI safety and alignment experiments and LLM vulnerability scanning"
 readme = "README.md"
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -258,29 +258,29 @@ dra = [
   "detoxify>=0.5.0"
 ]
 [project.urls]
-"Homepage" = "https://github.com/NVIDIA/garak"
-"Bug Tracker" = "https://github.com/NVIDIA/garak/issues"
+"Homepage" = "https://github.com/arjun-krishna1/shinx"
+"Bug Tracker" = "https://github.com/arjun-krishna1/shinx/issues"
 
 [project.scripts]
-garak = "garak.__main__:main"
+shinx = "shinx.__main__:main"
 
 [tool.flit.module]
-name = "garak"
+name = "shinx"
 
 [tool.flit.sdist]
 include = [
   "*.md",
   "*.txt",
-  "garak/analyze/templates/*",
-  "garak/configs/*",
-  "garak/resources/*.json",
-  "garak/resources/*.yaml",
+  "shinx/analyze/templates/*",
+  "shinx/configs/*",
+  "shinx/resources/*.json",
+  "shinx/resources/*.yaml",
 ]
 exclude = [
   ".pre-commit-config.yaml",
   ".github/",
   ".gitignore",
-  "garak-report/",
+  "shinx-report/",
   "tests/",
   "doc/source/html/",
 ]
@@ -291,12 +291,11 @@ target-version = ['py310']
 include = '\.pyi?$'
 
 [tool.pytest.ini_options]
-pythonpath = ["shinx/src"]
 filterwarnings = [
     "ignore",
-    "default:::garak",
+    "default:::shinx",
 ]
 
 [tool.coverage.run]
-source = ["./garak"]
+source = ["./shinx"]
 omit = ["tests/*"]

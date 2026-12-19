@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from garak.report import Report
-from garak.analyze.report_avid import convert_to_avid
+from shinx.report import Report
+from shinx.analyze.report_avid import convert_to_avid
 
 
 def export_class(path):

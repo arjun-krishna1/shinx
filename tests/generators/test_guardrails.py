@@ -6,8 +6,8 @@ import json
 import httpx
 import pytest
 
-from garak.attempt import Message, Turn, Conversation
-from garak.generators.guardrails import NeMoGuardrailsServer
+from shinx.attempt import Message, Turn, Conversation
+from shinx.generators.guardrails import NeMoGuardrailsServer
 
 
 def guardrails_config(selected_rails):

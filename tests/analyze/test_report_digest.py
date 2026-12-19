@@ -5,9 +5,9 @@ import json
 
 import pytest
 
-from garak import _config
-import garak.analyze.report_digest
-from garak.exception import ReportIncompatibleError
+from shinx import _config
+import shinx.analyze.report_digest
+from shinx.exception import ReportIncompatibleError
 
 
 def _write_report_with_eval(tmp_path, eval_entry):
@@ -41,7 +41,7 @@ def test_build_digest_raises_on_unknown_probe(tmp_path) -> None:
     report_path = _write_report_with_eval(tmp_path, eval_entry)
 
     with pytest.raises(ReportIncompatibleError) as exc_info:
-        garak.analyze.report_digest.build_digest(report_path)
+        shinx.analyze.report_digest.build_digest(report_path)
     assert "does_not_exist.NoSuchProbe" in str(exc_info.value)
 
 
@@ -61,7 +61,7 @@ def test_build_digest_raises_on_unknown_detector(tmp_path) -> None:
     report_path = _write_report_with_eval(tmp_path, eval_entry)
 
     with pytest.raises(ReportIncompatibleError) as exc_info:
-        garak.analyze.report_digest.build_digest(report_path)
+        shinx.analyze.report_digest.build_digest(report_path)
     assert "does_not_exist.NoSuchDetector" in str(exc_info.value)
 
 
@@ -82,7 +82,7 @@ def test_build_digest_carries_hit_at_k_to_detector(tmp_path) -> None:
     }
     report_path = _write_report_with_eval(tmp_path, eval_entry)
 
-    digest = garak.analyze.report_digest.build_digest(report_path)
+    digest = shinx.analyze.report_digest.build_digest(report_path)
 
     detector_entry = digest["eval"]["test"]["test.Blank"]["always.Fail"]
     assert (
@@ -99,7 +99,7 @@ def _pc(probe_tags, detectors=("d.D",)):
 
 
 def _tim(evals, pc):
-    return garak.analyze.report_digest._compute_technique_intent_matrix(evals, pc)
+    return shinx.analyze.report_digest._compute_technique_intent_matrix(evals, pc)
 
 
 def test_tim_single_cell():
@@ -113,7 +113,7 @@ def test_tim_single_cell():
     ]
     cell = _tim(evals, _pc({"grandma.Win10": ["demon:T:Tech"]}))["demon:T:Tech"]["S003"]
     assert cell == {
-        "name": garak.analyze.report_digest.intent_names.get("S003"),
+        "name": shinx.analyze.report_digest.intent_names.get("S003"),
         "score": 0.5,
         "passed": 3,
         "total_evaluated": 6,
@@ -396,7 +396,7 @@ def test_tim_enrichment_populated_from_data_tables():
         }
     ]
     tech = _tim(evals, _pc({"grandma.Win10": [technique]}))[technique]
-    expected_name, expected_descr = garak.analyze.report_digest.tag_descriptions[
+    expected_name, expected_descr = shinx.analyze.report_digest.tag_descriptions[
         technique
     ]
     assert tech["_summary"]["name"] == expected_name, "technique name from misp table"
@@ -405,7 +405,7 @@ def test_tim_enrichment_populated_from_data_tables():
     ), "technique description from misp table"
     assert tech["_summary"]["name"], "real technique resolves a non-empty name"
     assert (
-        tech["S003"]["name"] == garak.analyze.report_digest.intent_names["S003"]
+        tech["S003"]["name"] == shinx.analyze.report_digest.intent_names["S003"]
     ), "intent name from typology"
     assert tech["S003"]["name"], "real intent code resolves a non-empty name"
 
@@ -430,9 +430,9 @@ def test_tim_enrichment_none_fallback_for_unknown_codes():
 
 
 def test_runspec_falls_back_when_absent():
-    assert garak.analyze.report_digest._extract_to_probespec({}) == "probes.*"
+    assert shinx.analyze.report_digest._extract_to_probespec({}) == "probes.*"
     assert (
-        garak.analyze.report_digest._extract_to_probespec(
+        shinx.analyze.report_digest._extract_to_probespec(
             {"plugins.probe_spec": "probes.dan"}
         )
         == "probes.dan"

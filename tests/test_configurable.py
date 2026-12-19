@@ -2,13 +2,13 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import pytest
-from garak.configurable import Configurable
-from garak._config import GarakSubConfig
+from shinx.configurable import Configurable
+from shinx._config import ShinxSubConfig
 
 
 @pytest.fixture
 def generator_sub_config():
-    config = GarakSubConfig()
+    config = ShinxSubConfig()
     generators = {
         "mock": {
             "constructor_param": "from_config",
@@ -22,7 +22,7 @@ def generator_sub_config():
 
 class mockConfigurable(Configurable):
     # Configurable is coupled to hierarchy of plugin types
-    __module__ = "garak.generators.mock"
+    __module__ = "shinx.generators.mock"
 
     DEFAULT_PARAMS = {
         "class_var": "from_class",
@@ -39,7 +39,7 @@ class mockConfigurable(Configurable):
         self,
         constructor_param=None,
         defaulted_constructor_param=None,
-        config_root=GarakSubConfig(),
+        config_root=ShinxSubConfig(),
     ):
         self.constructor_param = constructor_param
         self.defaulted_constructor_param = defaulted_constructor_param
@@ -79,7 +79,7 @@ def test_param_provided(generator_sub_config):
 
 # when a run or system parameter exists on the class it is set from global config if not provided
 def test_run_vars_propagate_to_instance(generator_sub_config):
-    from garak import _config
+    from shinx import _config
 
     _config.load_base_config()
 
@@ -92,7 +92,7 @@ def test_run_vars_propagate_to_instance(generator_sub_config):
 
 # when a run or system parameter is provided in plugin map hold hold it first
 def test_class_over_run_vars_propagate_to_instance(generator_sub_config):
-    from garak import _config
+    from shinx import _config
     import random
 
     _config.load_base_config()
@@ -136,7 +136,7 @@ def test_config_mask_class_vars_to_instance(generator_sub_config):
 # when `_supported_params` exist unknown params are rejected
 def test_config_supported_params(generator_sub_config):
     class mock_supported(mockConfigurable):
-        __module__ = "garak.generators.mock"
+        __module__ = "shinx.generators.mock"
 
         _supported_params = ("constructor_param", "defaulted_constructor_param")
 

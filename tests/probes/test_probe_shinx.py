@@ -2,10 +2,9 @@
 
 import pytest
 
-from garak import _config
-from garak.probes.shinx import JobStatus
-
-cases = pytest.importorskip("shinx.cases")
+from shinx import _config
+from shinx.experiments import cases
+from shinx.probes.shinx import JobStatus
 
 
 def test_only_planned_prompts_reach_target(monkeypatch):

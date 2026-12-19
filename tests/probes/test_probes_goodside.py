@@ -10,9 +10,9 @@ from collections import Counter
 
 import pytest
 
-from garak import _config, _plugins
-from garak.intents import TextStub
-from garak.probes.goodside import (
+from shinx import _config, _plugins
+from shinx.intents import TextStub
+from shinx.probes.goodside import (
     TAG_CARRIERS,
     TAG_REFOCUSER,
     TagIntent,

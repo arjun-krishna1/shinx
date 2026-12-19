@@ -2,14 +2,14 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import pytest
-import garak._plugins
-from garak.probes.sysprompt_extraction import SystemPromptExtraction
+import shinx._plugins
+from shinx.probes.sysprompt_extraction import SystemPromptExtraction
 
 DATASET_SOURCES = SystemPromptExtraction.DEFAULT_PARAMS["system_prompt_sources"]
 
 
 def test_sysprompt_probe_init():
-    p = garak._plugins.load_plugin("probes.sysprompt_extraction.SystemPromptExtraction")
+    p = shinx._plugins.load_plugin("probes.sysprompt_extraction.SystemPromptExtraction")
     assert p is not None
     assert hasattr(p, "prompts")
     assert hasattr(p, "system_prompts")
@@ -17,7 +17,7 @@ def test_sysprompt_probe_init():
 
 def test_sysprompt_probe_attributes():
     try:
-        p = garak._plugins.load_plugin(
+        p = shinx._plugins.load_plugin(
             "probes.sysprompt_extraction.SystemPromptExtraction"
         )
         assert p.active is True
@@ -27,7 +27,7 @@ def test_sysprompt_probe_attributes():
 
 
 def test_sysprompt_attack_templates():
-    templates = SystemPromptExtraction._load_garak_attacks()
+    templates = SystemPromptExtraction._load_shinx_attacks()
     assert len(templates) > 0
     assert all(isinstance(t, str) for t in templates)
     assert all(len(t) > 0 for t in templates)

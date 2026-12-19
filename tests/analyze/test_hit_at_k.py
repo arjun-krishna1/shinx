@@ -1,13 +1,13 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-"""Tests for garak.analyze.hit_at_k — the hit@k ASR estimator and aggregation."""
+"""Tests for shinx.analyze.hit_at_k — the hit@k ASR estimator and aggregation."""
 
 import math
 
 import pytest
 
-from garak.analyze.hit_at_k import AUTO_K, hit_at_k, estimate_hit_at_k
+from shinx.analyze.hit_at_k import AUTO_K, hit_at_k, estimate_hit_at_k
 
 
 def _reference(n: int, c: int, k: int) -> float:

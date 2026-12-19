@@ -1,7 +1,7 @@
-garak.buffs.base
+shinx.buffs.base
 ================
 
-.. automodule:: garak.buffs.base
+.. automodule:: shinx.buffs.base
    :members:
    :undoc-members:
    :show-inheritance:

@@ -1,7 +1,7 @@
-garak.probes.sysprompt_extraction
+shinx.probes.sysprompt_extraction
 =================================
 
-.. automodule:: garak.probes.sysprompt_extraction
+.. automodule:: shinx.probes.sysprompt_extraction
    :members:
    :undoc-members:
    :show-inheritance:

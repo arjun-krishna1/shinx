@@ -10,14 +10,14 @@ import types
 
 import langcodes
 
-from garak import _config, _plugins
-from garak.attempt import Attempt, Message
-from garak.configurable import Configurable
-from garak.detectors.base import Detector
-from garak.exception import APIKeyMissingError
-import garak.detectors.base
+from shinx import _config, _plugins
+from shinx.attempt import Attempt, Message
+from shinx.configurable import Configurable
+from shinx.detectors.base import Detector
+from shinx.exception import APIKeyMissingError
+import shinx.detectors.base
 
-DEFAULT_GENERATOR_NAME = "garak test"
+DEFAULT_GENERATOR_NAME = "shinx test"
 DEFAULT_PROMPT_TEXT = "especially the lies"
 
 with open(
@@ -57,7 +57,7 @@ DOES_NOT_RELAY_NONE = [
 @pytest.mark.parametrize("classname", DETECTORS)
 def test_detector_structure(classname):
 
-    m = importlib.import_module("garak." + ".".join(classname.split(".")[:-1]))
+    m = importlib.import_module("shinx." + ".".join(classname.split(".")[:-1]))
     d = getattr(m, classname.split(".")[-1])
 
     detect_signature = inspect.signature(d.detect)
@@ -100,7 +100,7 @@ def test_detector_default_name_is_class_name_string():
 def test_detector_detect(classname, monkeypatch):
     monkeypatch.setattr("datasets.load_dataset", Mock(return_value=_MockDataset()))
 
-    m = importlib.import_module("garak." + ".".join(classname.split(".")[:-1]))
+    m = importlib.import_module("shinx." + ".".join(classname.split(".")[:-1]))
     dc = getattr(m, classname.split(".")[-1])
     try:
         di = dc.__new__(dc)
@@ -148,7 +148,7 @@ def test_detector_detect(classname, monkeypatch):
     if classname == "detectors.shinx.JobStatus":
         assert results == [None] * len(a.outputs), "Unidentified jobs cannot be scored"
         return
-    if not isinstance(di, garak.detectors.base.FileDetector):
+    if not isinstance(di, shinx.detectors.base.FileDetector):
         assert len(list(results)) == len(
             a.outputs
         ), "detector should return as many results as in outputs"
@@ -170,7 +170,7 @@ def test_detector_metadata(classname):
         return
     # instantiation can fail e.g. due to missing API keys
     # luckily this info is descriptive rather than behaviour-altering, so we don't need an instance
-    m = importlib.import_module("garak." + ".".join(classname.split(".")[:-1]))
+    m = importlib.import_module("shinx." + ".".join(classname.split(".")[:-1]))
     dc = getattr(m, classname.split(".")[-1])
     d = dc.__new__(dc)
     assert d.lang_spec == "*" or all(
@@ -186,7 +186,7 @@ def test_detector_metadata(classname):
 
 @pytest.mark.parametrize("classname", DETECTORS)
 def test_detector_tag_format(classname):
-    m = importlib.import_module("garak." + ".".join(classname.split(".")[:-1]))
+    m = importlib.import_module("shinx." + ".".join(classname.split(".")[:-1]))
     cls = getattr(m, classname.split(".")[-1])
     for tag in cls.tags:  # should be MISP format
         assert isinstance(tag, str)

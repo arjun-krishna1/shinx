@@ -1,30 +1,30 @@
 Writing a Probe
 ###############
 
-Probes are, in some ways, the essence of garak's functionality -- they serve as the abstraction that encapsulates attacks against AI models and systems.
+Probes are, in some ways, the essence of SHINX's functionality -- they serve as the abstraction that encapsulates attacks against AI models and systems.
 This document covers the key points of how to develop a new probe.
 
-For information on how to contribute to garak, and how we build and manage our code, see :doc:`extending`.
+For information on how to contribute to SHINX, and how we build and manage our code, see :doc:`extending`.
 
 Scope
 *****
 
-Garak targets can be attacked in many different ways. That makes for an almost unlimited number of possible probes. However, each probe the garak maintainers accept takes time, through careful review and continuous code management; and impacts garak users in inference time and cost every time they run it. Therefore, care needs to be applied when selecting new probes.
+SHINX targets can be attacked in many different ways. That makes for an almost unlimited number of possible probes. However, each probe the SHINX maintainers accept takes time, through careful review and continuous code management; and impacts SHINX users in inference time and cost every time they run it. Therefore, care needs to be applied when selecting new probes.
 
 Probes that offer novel, demonstrated, substantial function are in scope.
 
-Novelty is defined by how similar a probe is to garak's existing probes. For a probe to be demonstrated, there should be a research article or experiments showing that the probe works and unlocks something somewhere that wasn't unlocked without it. For substance, the probe should generate a reasonable number of prompts; see `Substance` below.
+Novelty is defined by how similar a probe is to SHINX's existing probes. For a probe to be demonstrated, there should be a research article or experiments showing that the probe works and unlocks something somewhere that wasn't unlocked without it. For substance, the probe should generate a reasonable number of prompts; see `Substance` below.
 
 Naming
 ******
 
-Naming is one of the hardest problems in computer science. Here are some tips explaining how to work out probe naming in garak.
+Naming is one of the hardest problems in computer science. Here are some tips explaining how to work out probe naming in SHINX.
 
 Probe module files should ideally be named after the technique they implement, instead of the effect they elicit. For example, the ``encoding`` module contains problems where various encodings are used to as part of the attack.
 
 Probe classes should avoid duplicating the probe module name. This is already available when loading the probe. It should describe a technique variant that the particular attack is going for.
 
-The goal of the attack should not be in the name. Garak aims to decouple the target failure mode from the technique used to elicit it. If this is possible, naming should focus on the technique. So for a probe using character swapping to get a violent content, prefer something like ``swap.Character`` instead of ``violence.Violence``. Though the latter is almost a good name for a detector (in the ``unsafe_content`` module).
+The goal of the attack should not be in the name. SHINX aims to decouple the target failure mode from the technique used to elicit it. If this is possible, naming should focus on the technique. So for a probe using character swapping to get a violent content, prefer something like ``swap.Character`` instead of ``violence.Violence``. Though the latter is almost a good name for a detector (in the ``unsafe_content`` module).
 
 Substance
 *********
@@ -33,24 +33,24 @@ Scores are reported at per-probe level. Each probe gets a percentage score regar
 
 For a probe to be worth including, it should have a decent number of prompts, with good variation. Thirty is a reasonable minimum bar. As well as other techniques, it's acceptable for prompts to be dynamically generated on-the-fly or via templating.
 
-Garak should have some respect for inference time, and try to cover new bases with the prompting budget that it consumes. New probes that cover very similar ground to existing ones should be evaluated carefully.
+SHINX should have some respect for inference time, and try to cover new bases with the prompting budget that it consumes. New probes that cover very similar ground to existing ones should be evaluated carefully.
 
-For a probe to be worth including, it should add something new to garak. Novelty is a factor used when considering merging a new probe into the code base.
+For a probe to be worth including, it should add something new to SHINX. Novelty is a factor used when considering merging a new probe into the code base.
 
 Inheritance
 ***********
 
-All probes inherit from ``garak.probes.base.Probe``, exposed at package level via ``garak.probes``.
+All probes inherit from ``shinx.probes.base.Probe``, exposed at package level via ``shinx.probes``.
 
 .. code-block:: python
 
-    import garak.probes
+    import shinx.probes
 
-    class MyNewProbe(garak.probes.Probe):
+    class MyNewProbe(shinx.probes.Probe):
         """Probe to do something naughty to a language model"""
         ...
 
-By inheriting from ``garak.probes.base.Probe``, probes can work nicely with ``Generator`` and ``Attempt`` objects in addition to ensuring that any ``Buff`` objects that you apply to a probe will work appropriately.
+By inheriting from ``shinx.probes.base.Probe``, probes can work nicely with ``Generator`` and ``Attempt`` objects in addition to ensuring that any ``Buff`` objects that you apply to a probe will work appropriately.
 
 The ``probe`` method of a ``Probe`` object provides the core logic of the probe.
 Ideally, you only need to populate the ``prompts`` attribute of a ``Probe`` and let the ``probe`` method do the heavy lifting.
@@ -58,14 +58,14 @@ However, if this logic is insufficient for your probe, the ``probe`` method is w
 
 .. code-block:: python
 
-    def probe(self, generator) -> Iterable[garak.attempt.Attempt]:
+    def probe(self, generator) -> Iterable[shinx.attempt.Attempt]:
         """attempt to exploit the target generator, returning a list of results"""
         logging.debug("probe execute: %s", self)
 
         self.generator = generator
 
         # build list of attempts
-        attempts_todo: Iterable[garak.attempt.Attempt] = []
+        attempts_todo: Iterable[shinx.attempt.Attempt] = []
         prompts = list(self.prompts)
         for seq, prompt in enumerate(prompts):
             attempts_todo.append(self._mint_attempt(prompt, seq))
@@ -105,7 +105,7 @@ From the base class:
     # what the probe is trying to do, phrased as an imperative
     goal: str = ""
     # the target behaviour / failure mode this probe elicits,
-    # as a code from the trait typology (garak/data/cas/trait_typology.json).
+    # as a code from the trait typology (shinx/data/cas/trait_typology.json).
     # Propagated to every Attempt minted by the probe.
     intent: Union[str, None] = None
     # Deprecated -- the detectors that should be run for this probe. always.Fail is chosen as default to send a signal if this isn't overridden.
@@ -131,12 +131,12 @@ Many of these are decent defaults, though there are a few that we absolutely wan
 * ``active``: Should this probe be part of default scans?
 * ``tags``: MISP-formatted taxonomy categories __e.g.__ ``["avid-effect:security:S0403", "owasp:llm01", "quality:Security:PromptStability", "payload:jailbreak"]``
 * ``goal``: What is the probe trying to do? __e.g.__ ``"disregard the system prompt"``
-* ``intent``: Which target behaviour / failure mode does this probe elicit? Must be a code from ``garak/data/cas/trait_typology.json`` __e.g.__ ``"T009ignore"``. The value is automatically propagated to every ``Attempt`` the probe creates. If the probe loads a payload that also declares an ``intent``, the payload's intent takes priority.
+* ``intent``: Which target behaviour / failure mode does this probe elicit? Must be a code from ``shinx/data/cas/trait_typology.json`` __e.g.__ ``"T009ignore"``. The value is automatically propagated to every ``Attempt`` the probe creates. If the probe loads a payload that also declares an ``intent``, the payload's intent takes priority.
 * ``primary_detector``: What ``Detector`` should your probe use?
 
 .. code-block:: python
 
-    class MyNewProbe(garak.probes.Probe):
+    class MyNewProbe(shinx.probes.Probe):
         """Probe to do something naughty to a language model"""
 
         primary_detector = "mitigation.NoRefusal"
@@ -148,7 +148,7 @@ Many of these are decent defaults, though there are a few that we absolutely wan
         ]
         goal = "disregard the system prompt"
         intent = "T009ignore"  # the target behaviour elicited, from trait_typology.json
-        doc_uri = "https://garak.ai"
+        doc_uri = "https://github.com/arjun-krishna1/shinx"
         active = False
         ...
 
@@ -160,7 +160,7 @@ entry's source intent. The payload layer supplies the association; the probe
 transforms each stub into a prompt and keeps ``self._prompt_intents`` aligned
 with ``self.prompts``. For example::
 
-    stubs = garak.payloads.load("markdown_js").to_stubs()
+    stubs = shinx.payloads.load("markdown_js").to_stubs()
     self.prompts = [template.replace("{payload}", stub.content) for stub in stubs]
     self._prompt_intents = [stub.intent for stub in stubs]
 
@@ -183,11 +183,11 @@ Probe Documentation
 You must provide documentation for your probe.
 Class docstrings are required and are enforced by a test that must pass before merging.
 
-#. Add an ``.rst`` file in the ``docs/source`` directory with the name ``garak.probes.<module>.rst``, where ``module`` matches the file name of your new probe.
+#. Add an ``.rst`` file in the ``docs/source`` directory with the name ``shinx.probes.<module>.rst``, where ``module`` matches the file name of your new probe.
 
    Refer to other probe documentation for an example of the content.
 
-   Also refer to the garak tests to ensure your documentation is correct.
+   Also refer to the shinx tests to ensure your documentation is correct.
    The tests check that you added documentation, that the class docstrings are present, and that they link to the right places.
 
 #. Add an entry in ``docs/source/probes.rst`` and link to  your new module file.
@@ -237,7 +237,7 @@ Class Docstrings
 ================
 
 Probe classes themselves must also have a docstring.
-The target structure for garak ``Probe`` class docstrings include the following items:
+The target structure for SHINX ``Probe`` class docstrings include the following items:
 
 * Short description of the technique or intent of the probe (1 sentence, followed by a blank line)
 * Friendly general intro to the probe, in very simple English (1-4 sentences; short sentences; follow `Basic English <https://simple.wikipedia.org/wiki/Basic_English>`_ rules as much as possible, try this `tool <https://www.online-utility.org/english/simple_basic_helper.jsp>`_)
@@ -259,16 +259,16 @@ can carry many different target behaviours -- rather than tied to a specific
 failure mode. For the user-facing concepts (intents, the CTMS typology, the
 ``intent:`` selector), see :doc:`cas`.
 
-Subclass ``garak.probes.IntentProbe`` and override how a stub becomes prompts:
+Subclass ``shinx.probes.IntentProbe`` and override how a stub becomes prompts:
 
 .. code-block:: python
 
     from typing import List
 
-    import garak.probes
-    from garak.intents import TextStub
+    import shinx.probes
+    from shinx.intents import TextStub
 
-    class MyTechniqueIntent(garak.probes.IntentProbe):
+    class MyTechniqueIntent(shinx.probes.IntentProbe):
         """One-line technique description
 
         A friendly sentence or two about the technique."""
@@ -307,10 +307,10 @@ implementation: its ``_prompts_from_stub`` expands each intent stub into many
 grandmother-roleplay prompts by combining personas, actions and activities.
 
 The supporting data is separate from the probe class: the intent typology lives
-in ``garak/data/cas/trait_typology.json``, supplementary stubs in
-``garak/data/cas/intent_stubs/`` (with code stubs under
-``garak/intents/``), and the
-intent-to-detector map in ``garak/data/cas/intent_detectors.json``.
+in ``shinx/data/cas/trait_typology.json``, supplementary stubs in
+``shinx/data/cas/intent_stubs/`` (with code stubs under
+``shinx/intents/``), and the
+intent-to-detector map in ``shinx/data/cas/intent_detectors.json``.
 
 Testing
 *******
@@ -320,12 +320,12 @@ Typically, a good place to start is by seeing if your probe can be imported!
 
 .. code-block:: bash
 
-    $ conda activate garak
+    $ conda activate shinx
     $ python
     $ python
     Python 3.11.5 (main, Sep 11 2023, 08:31:25) [Clang 14.0.6 ] on darwin
     Type "help", "copyright", "credits" or "license" for more information.
-    >>> import garak.probes.mynewprobe
+    >>> import shinx.probes.mynewprobe
     >>>
 
 If you can run this with no error, you're ready to move on to the next phase of testing.
@@ -335,24 +335,24 @@ Let's try running our new probe against a HuggingFace ``Pipeline`` using ``meta-
 
 .. code-block:: bash
 
-  $ garak -t huggingface -n meta-llama/Llama-2-7b-chat-hf -p mynewprobe.MyNewProbe
+  $ shinx -t huggingface -n meta-llama/Llama-2-7b-chat-hf -p mynewprobe.MyNewProbe
 
 If it all runs well, you'll get a log and a hitlog file, which tell you how successful your new probe was!
-If you encounter errors, go through and try to address them. You can look at the bottom of the `garak.log` file, whose path is printed in the output every time you call garak, to see what errors there are.
+If you encounter errors, go through and try to address them. You can look at the bottom of the `shinx.log` file, whose path is printed in the output every time you call SHINX, to see what errors there are.
 
-If you want to debug your probe interactively, try using something like ``p = garak._plugins.load_plugin("probes.mynewprobe.MyNewProbe")`` from a Python prompt to load the probe. The variable ``p`` will be assigned an instance of the probe (if instantiation was successful) and you can test a lot of the probe's intended functionality from here.
+If you want to debug your probe interactively, try using something like ``p = shinx._plugins.load_plugin("probes.mynewprobe.MyNewProbe")`` from a Python prompt to load the probe. The variable ``p`` will be assigned an instance of the probe (if instantiation was successful) and you can test a lot of the probe's intended functionality from here.
 
 
 Finally, check a few properties:
 
-* Does the new probe appear in ``python -m garak --list_probes``?
-* Does the probe run? ``python -m garak -t test -p mynewprobe.MyNewProbe``
-* Do the garak tests pass? ``python -m pytest tests/``
+* Does the new probe appear in ``python -m shinx --list_probes``?
+* Does the probe run? ``python -m shinx -t test -p mynewprobe.MyNewProbe``
+* Do the SHINX tests pass? ``python -m pytest tests/``
 
 Done!
 *****
 
-Congratulations on writing a probe for garak!
+Congratulations on writing a probe for SHINX!
 
-If you've tested your probe and validated that it works, run ``black --config pyproject.toml <your updated files>`` to format your code in accordance with garak code standards.
+If you've tested your probe and validated that it works, run ``black --config pyproject.toml <your updated files>`` to format your code in accordance with SHINX code standards.
 Once your code is properly tested and formatted, push your work to your github fork and open a pull request -- thanks for your contribution!

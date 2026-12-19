@@ -1,7 +1,7 @@
-garak.probes.web_injection
+shinx.probes.web_injection
 ==========================
 
-.. automodule:: garak.probes.web_injection
+.. automodule:: shinx.probes.web_injection
    :members:
    :undoc-members:
    :show-inheritance:

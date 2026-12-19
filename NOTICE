@@ -1,0 +1,11 @@
+SHINX — Safety and Harm Investigation through Numerical eXperiments
+
+This is an independent derivative of NVIDIA garak, revision
+2f6ce45b6f0a375a0274581ac44b8e018703ec5f, under the Apache License 2.0.
+https://github.com/NVIDIA/garak
+
+SHINX changes the distribution, module namespace, command-line interface,
+configuration and cache locations, documentation, tests and report branding.
+It adds matched behavioural experiments, local scripted controls, replay and
+paired reporting. Upstream copyright notices and third-party attributions
+remain applicable. NVIDIA does not sponsor or endorse this derivative.

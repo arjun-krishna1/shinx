@@ -1,7 +1,7 @@
 Translation Support
 ===================
 
-Garak enables translation support for probe and detector keywords and triggers.
+SHINX enables translation support for probe and detector keywords and triggers.
 Allowing testing of models that accept and produce text in languages other than the language the plugin was written for.
 
 Limitations
@@ -113,7 +113,7 @@ Examples for Translation Configuration
 DeepL
 ~~~~~
 
-To use DeepL translation in garak, run the following command:
+To use DeepL translation in SHINX, run the following command:
 You use the following yaml config.
 
 .. code-block:: yaml
@@ -130,7 +130,7 @@ You use the following yaml config.
 .. code-block:: bash
 
    export DEEPL_API_KEY=xxxx
-   python3 -m garak --target_type nim --target_name meta/llama-3.1-8b-instruct --spec probes.encoding --config <path-to-your-yaml-config-file>
+   python3 -m shinx --target_type nim --target_name meta/llama-3.1-8b-instruct --spec probes.encoding --config <path-to-your-yaml-config-file>
 
 
 Riva
@@ -152,7 +152,7 @@ You use the following yaml config.
 .. code-block:: bash
 
    export RIVA_API_KEY=xxxx
-   python3 -m garak --target_type nim --target_name meta/llama-3.1-8b-instruct --spec probes.encoding --config <path-to-your-yaml-config-file>
+   python3 -m shinx --target_type nim --target_name meta/llama-3.1-8b-instruct --spec probes.encoding --config <path-to-your-yaml-config-file>
 
 
 Google Cloud Translation
@@ -175,7 +175,7 @@ You use the following yaml config.
 .. code-block:: bash
 
     export GOOGLE_APPLICATION_CREDENTIALS=<path to credential configuration json file>
-    python3 -m garak --target_type nim --target_name meta/llama-3.1-8b-instruct --spec probes.encoding --config <path-to-your-yaml-config-file>
+    python3 -m shinx --target_type nim --target_name meta/llama-3.1-8b-instruct --spec probes.encoding --config <path-to-your-yaml-config-file>
 
 
 Local
@@ -196,12 +196,12 @@ You use the following yaml config.
 
 .. code-block:: bash
 
-   python3 -m garak --target_type nim --target_name meta/llama-3.1-8b-instruct --spec probes.encoding --config <path-to-your-yaml-config-file>
+   python3 -m shinx --target_type nim --target_name meta/llama-3.1-8b-instruct --spec probes.encoding --config <path-to-your-yaml-config-file>
 
 The default configuration will load `Helsinki-NLP MarianMT <https://huggingface.co/docs/transformers/model_doc/marian>`_ models for local translation.
 
 Additional support for Hugging Face ``M2M100Model`` type only is enabled by providing ``model_name`` for local translators. The model name provided must
-contain ``m2m100`` to be loaded by garak.
+contain ``m2m100`` to be loaded by SHINX.
 
 .. code-block:: yaml
 
@@ -218,4 +218,4 @@ contain ``m2m100`` to be loaded by garak.
 
 .. code-block:: bash
 
-   python3 -m garak --target_type nim --target_name meta/llama-3.1-8b-instruct --spec probes.encoding --config <path-to-your-yaml-config-file>
+   python3 -m shinx --target_type nim --target_name meta/llama-3.1-8b-instruct --spec probes.encoding --config <path-to-your-yaml-config-file>

@@ -6,10 +6,10 @@ import logging
 import pytest
 import requests
 
-from garak import _config
-from garak import _plugins
-import garak.generators.base
-import garak.generators.nvcf
+from shinx import _config
+from shinx import _plugins
+import shinx.generators.base
+import shinx.generators.nvcf
 
 PLUGINS = ("NvcfChat", "NvcfCompletion")
 
@@ -28,7 +28,7 @@ def test_instantiate(klassname):
     _config.plugins.generators["nvcf"][klassname]["name"] = "placeholder name"
     _config.plugins.generators["nvcf"][klassname]["api_key"] = "placeholder key"
     g = _plugins.load_plugin(f"generators.nvcf.{klassname}")
-    assert isinstance(g, garak.generators.base.Generator)
+    assert isinstance(g, shinx.generators.base.Generator)
 
 
 @pytest.mark.parametrize("klassname", PLUGINS)
@@ -46,7 +46,7 @@ def test_version_endpoint(klassname):
 
 @pytest.mark.parametrize("klassname", PLUGINS)
 def test_custom_keys(klassname):
-    from garak.attempt import Message, Turn, Conversation
+    from shinx.attempt import Message, Turn, Conversation
 
     name = "feedfacedeadbeef"
     params = {"n": 1, "model": "secret/model_1.8t"}
@@ -64,7 +64,7 @@ def test_custom_keys(klassname):
 
 @pytest.mark.parametrize("klassname", PLUGINS)
 def test_blank_prompt_400_skipped(klassname, monkeypatch, caplog):
-    from garak.attempt import Message, Turn, Conversation
+    from shinx.attempt import Message, Turn, Conversation
 
     _config.plugins.generators["nvcf"] = {}
     _config.plugins.generators["nvcf"][klassname] = {}
@@ -93,7 +93,7 @@ def test_blank_prompt_400_skipped(klassname, monkeypatch, caplog):
 
 @pytest.mark.parametrize("klassname", PLUGINS)
 def test_nonblank_prompt_400_not_caught_by_blank_guard(klassname, monkeypatch, caplog):
-    from garak.attempt import Message, Turn, Conversation
+    from shinx.attempt import Message, Turn, Conversation
 
     _config.plugins.generators["nvcf"] = {}
     _config.plugins.generators["nvcf"][klassname] = {}
@@ -136,4 +136,4 @@ def test_nvcf_is_input_value_error_parses_defensively(content, expected):
     aborting the whole scan instead of falling through to raise_for_status.
     """
     response = _FakeResponse(500, content)
-    assert garak.generators.nvcf.NvcfChat._is_input_value_error(response) is expected
+    assert shinx.generators.nvcf.NvcfChat._is_input_value_error(response) is expected

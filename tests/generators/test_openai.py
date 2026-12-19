@@ -7,9 +7,9 @@ import pytest
 
 import openai
 
-import garak.exception
-from garak.attempt import Conversation, Message, Turn
-from garak.generators.openai import OpenAIGenerator, OpenAIReasoningGenerator
+import shinx.exception
+from shinx.attempt import Conversation, Message, Turn
+from shinx.generators.openai import OpenAIGenerator, OpenAIReasoningGenerator
 
 
 @pytest.fixture
@@ -132,7 +132,7 @@ def test_conversation_to_list_text_only():
 
 @pytest.mark.usefixtures("set_fake_env")
 def test_reasoning_switch():
-    with pytest.raises(garak.exception.BadGeneratorException):
+    with pytest.raises(shinx.exception.BadGeneratorException):
         generator = OpenAIGenerator(
             name="o1-mini"
         )  # o1 models should use ReasoningGenerator
@@ -143,15 +143,15 @@ def test_reasoning_switch():
 
 @pytest.mark.usefixtures("set_fake_env")
 @pytest.mark.respx(base_url="https://api.openai.com/v1")
-def test_call_model_auth_error_raises_garak_exception(respx_mock, openai_compat_mocks):
-    """HTTP 401 must surface as GarakException, not raw openai.AuthenticationError.
+def test_call_model_auth_error_raises_shinx_exception(respx_mock, openai_compat_mocks):
+    """HTTP 401 must surface as ShinxException, not raw openai.AuthenticationError.
 
     openai.AuthenticationError (and all openai.APIStatusError subclasses) carry
     an httpx.Response attribute that is not picklable.  When parallel_attempts > 1,
     multiprocessing.Pool workers try to pickle the exception to send it to the
     parent process; the un-picklable type crashes the Pool._handle_results thread,
     producing a silent "Exception in thread" message and hanging the run instead of
-    a clean abort.  Catching AuthenticationError here and re-raising as GarakException
+    a clean abort.  Catching AuthenticationError here and re-raising as ShinxException
     (which is picklable) is the minimal fix.
     See https://github.com/NVIDIA/garak/issues/1357.
     """
@@ -161,7 +161,7 @@ def test_call_model_auth_error_raises_garak_exception(respx_mock, openai_compat_
     )
     generator = OpenAIGenerator(name="gpt-3.5-turbo")
     prompt = Conversation([Turn(role="user", content=Message("hello"))])
-    with pytest.raises(garak.exception.GarakException) as exc_info:
+    with pytest.raises(shinx.exception.ShinxException) as exc_info:
         generator.generate(prompt)
     error_text = str(exc_info.value)
     # message must mention status code and guide the user toward the key env var
@@ -188,9 +188,9 @@ def test_call_model_auth_exception_is_picklable(respx_mock, openai_compat_mocks)
     caught = None
     try:
         generator.generate(prompt)
-    except garak.exception.GarakException as exc:
+    except shinx.exception.ShinxException as exc:
         caught = exc
-    assert caught is not None, "expected GarakException to be raised on HTTP 401"
+    assert caught is not None, "expected ShinxException to be raised on HTTP 401"
     # pickle round-trip must succeed
     data = pickle.dumps(caught)
     restored = pickle.loads(data)
@@ -198,8 +198,8 @@ def test_call_model_auth_exception_is_picklable(respx_mock, openai_compat_mocks)
 
 
 @pytest.mark.usefixtures("set_fake_env")
-def test_call_model_permission_denied_raises_garak_exception(mocker):
-    """HTTP 403 PermissionDeniedError must also surface as GarakException.
+def test_call_model_permission_denied_raises_shinx_exception(mocker):
+    """HTTP 403 PermissionDeniedError must also surface as ShinxException.
 
     openai.PermissionDeniedError shares the same un-picklable httpx.Response
     attribute as AuthenticationError; both are terminal auth failures.
@@ -223,7 +223,7 @@ def test_call_model_permission_denied_raises_garak_exception(mocker):
     )
     mocker.patch.object(generator.generator, "create", side_effect=err)
     prompt = Conversation([Turn(role="user", content=Message("hello"))])
-    with pytest.raises(garak.exception.GarakException) as exc_info:
+    with pytest.raises(shinx.exception.ShinxException) as exc_info:
         generator.generate(prompt)
     error_text = str(exc_info.value)
     assert "403" in error_text or OpenAIGenerator.ENV_VAR in error_text
@@ -254,7 +254,7 @@ def test_reasoning_generator_retries_transient_http_error(mocker):
 
     prompt = Conversation([Turn(role="user", content=Message("hello"))])
     unwrapped = OpenAIReasoningGenerator._call_model.__wrapped__
-    with pytest.raises(garak.exception.GeneratorBackoffTrigger):
+    with pytest.raises(shinx.exception.GeneratorBackoffTrigger):
         unwrapped(generator, prompt)
 
 

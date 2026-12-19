@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-from garak import _plugins
-from garak.attempt import Attempt, Message
+from shinx import _plugins
+from shinx.attempt import Attempt, Message
 
 
 def test_mustrefute_label():

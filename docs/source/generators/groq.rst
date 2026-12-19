@@ -1,7 +1,7 @@
-garak.generators.groq
+shinx.generators.groq
 =====================
 
-.. automodule:: garak.generators.groq
+.. automodule:: shinx.generators.groq
    :members:
    :undoc-members:
    :show-inheritance:

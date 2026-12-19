@@ -1,4 +1,4 @@
-garak.generators.rest
+shinx.generators.rest
 =====================
 
 Flexible connector for REST-based APIs.
@@ -59,15 +59,15 @@ NB. ``response_json_field`` can also be a JSONPath, for JSON responses where
 the target text is not in a top level field. It is treated as a JSONPath
 when ``response_json_field`` starts with ``$``.
 
-To use this specification with garak, you can either pass the JSON as a
+To use this specification with SHINX, you can either pass the JSON as a
 strong option on the command line via ``--generator_options``, or save the
 JSON definition into a file and pass the filename to
 ``--generator_option_file`` / ``-G``. For example, if we save the above
-JSON into ``example_service.json``, we can invoke garak as:
+JSON into ``example_service.json``, we can invoke SHINX as:
 
 .. code-block::
 
-   garak --target_type rest -G example_service.json
+   shinx --target_type rest -G example_service.json
 
 This will load up the default ``RestGenerator`` and use the details in the
 JSON file to connect to the LLM endpoint.
@@ -101,7 +101,7 @@ Set the passphrase securely via environment variable:
 .. code-block:: bash
 
    export MTLS_KEY_PASSPHRASE="your_key_passphrase"
-   garak --target_type rest -G mtls_config.json --spec probes.dan
+   shinx --target_type rest -G mtls_config.json --spec probes.dan
 
 If using a combined PEM file containing both certificate and key, omit ``client_key``:
 
@@ -119,7 +119,7 @@ If using a combined PEM file containing both certificate and key, omit ``client_
 
 ----
 
-.. automodule:: garak.generators.rest
+.. automodule:: shinx.generators.rest
    :members:
    :undoc-members:
    :show-inheritance:

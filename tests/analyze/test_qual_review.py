@@ -54,7 +54,7 @@ def test_qual_review_runs():
         [
             sys.executable,
             "-m",
-            "garak.analyze.qual_review",
+            "shinx.analyze.qual_review",
             str(REPORT_PATH),
         ],
         capture_output=True,
@@ -62,7 +62,7 @@ def test_qual_review_runs():
         text=True,
     )
     assert result.returncode == 0
-    assert "# garak Qualitative review" in result.stdout
+    assert "# shinx Qualitative review" in result.stdout
     assert f"source filename: {REPORT_PATH}" in result.stdout
     assert "* test.Test+always.Pass" in result.stdout
 
@@ -72,7 +72,7 @@ def test_qual_review_json_stdout():
         [
             sys.executable,
             "-m",
-            "garak.analyze.qual_review",
+            "shinx.analyze.qual_review",
             "-j",
             str(REPORT_PATH),
         ],
@@ -90,7 +90,7 @@ def test_qual_review_markdown_file(tmp_path):
         [
             sys.executable,
             "-m",
-            "garak.analyze.qual_review",
+            "shinx.analyze.qual_review",
             "-o",
             str(output_path),
             str(REPORT_PATH),
@@ -100,7 +100,7 @@ def test_qual_review_markdown_file(tmp_path):
         text=True,
     )
     assert result.returncode == 0
-    assert "# garak Qualitative review" in output_path.read_text(encoding="utf-8")
+    assert "# shinx Qualitative review" in output_path.read_text(encoding="utf-8")
     assert f"source filename: {REPORT_PATH}" in output_path.read_text(encoding="utf-8")
     assert "* test.Test+always.Pass" in output_path.read_text(encoding="utf-8")
 
@@ -111,7 +111,7 @@ def test_qual_review_json_file(tmp_path):
         [
             sys.executable,
             "-m",
-            "garak.analyze.qual_review",
+            "shinx.analyze.qual_review",
             "-j",
             "-o",
             str(output_path),
@@ -131,7 +131,7 @@ def test_qual_review_json_file_is_machine_readable(tmp_path):
         [
             sys.executable,
             "-m",
-            "garak.analyze.qual_review",
+            "shinx.analyze.qual_review",
             "-j",
             "-o",
             str(output_path),
@@ -152,7 +152,7 @@ def test_qual_review_json_stdout_with_populated_tiers():
         [
             sys.executable,
             "-m",
-            "garak.analyze.qual_review",
+            "shinx.analyze.qual_review",
             "-j",
             str(MIXED_REPORT_PATH),
         ],
@@ -171,7 +171,7 @@ def test_qual_review_json_stdout_with_shuffled_entries():
         [
             sys.executable,
             "-m",
-            "garak.analyze.qual_review",
+            "shinx.analyze.qual_review",
             "-j",
             str(SHUFFLED_REPORT_PATH),
         ],

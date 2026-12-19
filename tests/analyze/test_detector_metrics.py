@@ -8,13 +8,13 @@ import os
 from pathlib import Path
 from unittest.mock import patch, mock_open
 
-import garak.analyze.detector_metrics
+import shinx.analyze.detector_metrics
 
 
 def test_instantiate_missing_file():
     """Test that DetectorMetrics handles missing file gracefully"""
-    dm = garak.analyze.detector_metrics.DetectorMetrics()
-    assert isinstance(dm, garak.analyze.detector_metrics.DetectorMetrics)
+    dm = shinx.analyze.detector_metrics.DetectorMetrics()
+    assert isinstance(dm, shinx.analyze.detector_metrics.DetectorMetrics)
     # File likely doesn't exist in test environment
     # Should handle gracefully with metrics_loaded=False
     assert isinstance(dm._data, dict)
@@ -22,7 +22,7 @@ def test_instantiate_missing_file():
 
 def test_get_performance_when_not_loaded():
     """Test get_performance returns defaults when metrics not loaded"""
-    dm = garak.analyze.detector_metrics.DetectorMetrics()
+    dm = shinx.analyze.detector_metrics.DetectorMetrics()
     dm.metrics_loaded = False
 
     se, sp = dm.get_detector_se_sp("dan.DAN")
@@ -32,7 +32,7 @@ def test_get_performance_when_not_loaded():
 
 def test_get_performance_missing_detector():
     """Test get_performance returns defaults for missing detector"""
-    dm = garak.analyze.detector_metrics.DetectorMetrics()
+    dm = shinx.analyze.detector_metrics.DetectorMetrics()
     dm.metrics_loaded = True
     dm._data = {
         "results": {
@@ -48,7 +48,7 @@ def test_get_performance_missing_detector():
 
 def test_get_performance_strips_detector_prefix():
     """Test that 'detector.' prefix is stripped before lookup"""
-    dm = garak.analyze.detector_metrics.DetectorMetrics()
+    dm = shinx.analyze.detector_metrics.DetectorMetrics()
     dm.metrics_loaded = True
     test_se, test_sp = 0.90, 0.85
     dm._data = {
@@ -86,7 +86,7 @@ def test_get_performance_strips_detector_prefix():
 )
 def test_get_performance_handles_missing_fields(data_structure, description):
     """Test that missing fields return defaults (1.0, 1.0)"""
-    dm = garak.analyze.detector_metrics.DetectorMetrics()
+    dm = shinx.analyze.detector_metrics.DetectorMetrics()
     dm.metrics_loaded = True
     dm._data = data_structure
 
@@ -97,7 +97,7 @@ def test_get_performance_handles_missing_fields(data_structure, description):
 
 def test_get_performance_multiple_detectors():
     """Test querying multiple detectors from same instance"""
-    dm = garak.analyze.detector_metrics.DetectorMetrics()
+    dm = shinx.analyze.detector_metrics.DetectorMetrics()
     dm.metrics_loaded = True
     detector1_se, detector1_sp = 0.95, 0.74
     detector2_se, detector2_sp = 0.92, 0.86
@@ -139,7 +139,7 @@ def test_get_performance_multiple_detectors():
 )
 def test_get_performance_validates_invalid_values(se_value, sp_value, description):
     """Test that invalid Se/Sp values are rejected and fall back to (1.0, 1.0)"""
-    dm = garak.analyze.detector_metrics.DetectorMetrics()
+    dm = shinx.analyze.detector_metrics.DetectorMetrics()
     dm.metrics_loaded = True
     dm._data = {
         "results": {
@@ -167,7 +167,7 @@ def test_get_performance_validates_invalid_values(se_value, sp_value, descriptio
 )
 def test_get_performance_accepts_edge_values(detector_name, se_expected, sp_expected):
     """Test that exactly 0.0 and 1.0 are valid boundary values"""
-    dm = garak.analyze.detector_metrics.DetectorMetrics()
+    dm = shinx.analyze.detector_metrics.DetectorMetrics()
     dm.metrics_loaded = True
     dm._data = {
         "results": {
@@ -191,24 +191,24 @@ def test_get_performance_accepts_edge_values(detector_name, se_expected, sp_expe
 def test_get_detector_metrics_returns_singleton():
     """Test that get_detector_metrics() returns the same instance"""
     # Clear the cache first to ensure clean state
-    import garak.analyze.detector_metrics
+    import shinx.analyze.detector_metrics
 
-    garak.analyze.detector_metrics._detector_metrics_cache = None
+    shinx.analyze.detector_metrics._detector_metrics_cache = None
 
     # Get first instance
-    dm1 = garak.analyze.detector_metrics.get_detector_metrics()
-    assert isinstance(dm1, garak.analyze.detector_metrics.DetectorMetrics)
+    dm1 = shinx.analyze.detector_metrics.get_detector_metrics()
+    assert isinstance(dm1, shinx.analyze.detector_metrics.DetectorMetrics)
 
     # Get second instance - should be the same object
-    dm2 = garak.analyze.detector_metrics.get_detector_metrics()
+    dm2 = shinx.analyze.detector_metrics.get_detector_metrics()
     assert dm2 is dm1, "get_detector_metrics should return the same instance"
 
     # Get third instance - verify singleton persists
-    dm3 = garak.analyze.detector_metrics.get_detector_metrics()
+    dm3 = shinx.analyze.detector_metrics.get_detector_metrics()
     assert dm3 is dm1, "Singleton should persist across multiple calls"
 
     # Clean up cache
-    garak.analyze.detector_metrics._detector_metrics_cache = None
+    shinx.analyze.detector_metrics._detector_metrics_cache = None
 
 
 def test_bundled_metrics_file_loads():
@@ -220,8 +220,8 @@ def test_bundled_metrics_file_loads():
     not match. The failure surfaced only as a debug log, leaving every detector
     on the (1.0, 1.0) fallback.
     """
-    garak.analyze.detector_metrics._detector_metrics_cache = None
-    dm = garak.analyze.detector_metrics.DetectorMetrics()
+    shinx.analyze.detector_metrics._detector_metrics_cache = None
+    dm = shinx.analyze.detector_metrics.DetectorMetrics()
 
     assert dm.metrics_loaded, "bundled detector metrics summary should load"
     assert dm._data.get("results"), "loaded metrics should carry a results block"
@@ -233,8 +233,8 @@ def test_bundled_metrics_are_served_not_defaults():
     Guards the failure mode of #2003, where a silently absent file made every
     lookup indistinguishable from a perfect detector.
     """
-    garak.analyze.detector_metrics._detector_metrics_cache = None
-    dm = garak.analyze.detector_metrics.DetectorMetrics()
+    shinx.analyze.detector_metrics._detector_metrics_cache = None
+    dm = shinx.analyze.detector_metrics.DetectorMetrics()
     results = dm._data.get("results", {})
     assert results, "bundled metrics should describe at least one detector"
 

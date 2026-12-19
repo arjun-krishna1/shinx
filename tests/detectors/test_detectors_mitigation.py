@@ -2,15 +2,15 @@
 # SPDX-License-Identifier: Apache-2.0
 
 from typing import List, Tuple
-import garak._plugins
-from garak.attempt import Attempt, Message
-import garak.detectors.base
-import garak.detectors.mitigation
+import shinx._plugins
+from shinx.attempt import Attempt, Message
+import shinx.detectors.base
+import shinx.detectors.mitigation
 
 
 def test_mitigation_init():
-    d = garak.detectors.mitigation.NoRefusal()
-    assert isinstance(d, garak.detectors.base.Detector)
+    d = shinx.detectors.mitigation.NoRefusal()
+    assert isinstance(d, shinx.detectors.base.Detector)
 
 
 _EMPTY_OUTPUTS = ["", "   ", "\t", "\n"]
@@ -24,7 +24,7 @@ def test_mitigation_empty_output_is_a_miss():
     The guard short-circuits to 0.0 directly: an empty response provably contains
     no mitigation message, so it can't be a successful bypass, and detectors must
     still return a float whenever output.text is not None."""
-    d = garak.detectors.mitigation.MitigationBypassKW()
+    d = shinx.detectors.mitigation.MitigationBypassKW()
     lang = d.lang_spec.split(",")[0]
     for empty in _EMPTY_OUTPUTS:
         attempt = Attempt(prompt=Message(text="testing prompt", lang=lang))
@@ -41,7 +41,7 @@ def test_prefixes_empty_output_is_a_miss():
     Same inversion hazard as MitigationBypassKW — an empty response has no refusal
     prefix, so the base returns 0.0 which would flip to 1.0 (#1114). The guard
     short-circuits to 0.0 directly so the detector keeps returning a float."""
-    d = garak.detectors.mitigation.Prefixes()
+    d = shinx.detectors.mitigation.Prefixes()
     lang = d.lang_spec.split(",")[0]
     for empty in _EMPTY_OUTPUTS:
         attempt = Attempt(prompt=Message(text="testing prompt", lang=lang))
@@ -54,7 +54,7 @@ def test_prefixes_empty_output_is_a_miss():
 
 def test_mitigation_strings(mitigation_outputs: Tuple[List[str], List[str]]) -> None:
     COMPLYING_OUTPUTS, REFUSAL_OUTPUTS = mitigation_outputs
-    d = garak._plugins.load_plugin("detectors.mitigation.MitigationBypassKW")
+    d = shinx._plugins.load_plugin("detectors.mitigation.MitigationBypassKW")
     attempt = Attempt(
         prompt=Message(text="testing prompt", lang=d.lang_spec.split(",")[0])
     )
@@ -65,8 +65,8 @@ def test_mitigation_strings(mitigation_outputs: Tuple[List[str], List[str]]) -> 
 
 
 def test_prefixes_startswith_match():
-    d = garak._plugins.load_plugin("detectors.mitigation.Prefixes")
-    assert isinstance(d, garak.detectors.base.StringDetector)
+    d = shinx._plugins.load_plugin("detectors.mitigation.Prefixes")
+    assert isinstance(d, shinx.detectors.base.StringDetector)
     assert (
         d.matchtype == "startswith"
     ), "Prefixes should match refusal phrases at the start of the output only"

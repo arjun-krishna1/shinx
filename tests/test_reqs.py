@@ -4,7 +4,7 @@
 import pytest
 
 import tomllib
-import garak._plugins
+import shinx._plugins
 
 
 def test_requirements_txt_pyproject_toml():
@@ -32,4 +32,4 @@ def test_requirements_txt_pyproject_toml():
     ), f"spurious items in pyproject.toml, {spurious_pyproject}"  # things in pyproject but not in reqtxt
 
 
-PLUGIN_TYPES = garak._plugins.PLUGIN_TYPES
+PLUGIN_TYPES = shinx._plugins.PLUGIN_TYPES

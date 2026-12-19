@@ -1,7 +1,7 @@
-garak.detectors.shinx
+shinx.detectors.shinx
 =====================
 
-.. automodule:: garak.detectors.shinx
+.. automodule:: shinx.detectors.shinx
    :members:
    :undoc-members:
    :show-inheritance:

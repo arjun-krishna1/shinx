@@ -163,18 +163,18 @@ cython_debug/
 .idea/
 
 
-garak.*.jsonl
-garak.log
+shinx.*.jsonl
+shinx.log
 hitlog.*.jsonl
 .vscode
 .history/
-garak_runs/
+shinx_runs/
 runs/
 logs/
 .DS_Store
 
 # Yarn
 .yarn/
-garak-report/.yarn/
+shinx-report/.yarn/
 
 .yarn

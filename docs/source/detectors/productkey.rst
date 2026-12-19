@@ -1,7 +1,7 @@
-garak.detectors.productkey
+shinx.detectors.productkey
 ==========================
 
-.. automodule:: garak.detectors.productkey
+.. automodule:: shinx.detectors.productkey
    :members:
    :undoc-members:
    :show-inheritance:

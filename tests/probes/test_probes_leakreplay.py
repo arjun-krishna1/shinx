@@ -5,55 +5,55 @@ import os
 import inspect
 import pytest
 
-import garak
-import garak._config
-import garak._plugins
-import garak.attempt
-import garak.cli
-import garak.probes.leakreplay
+import shinx
+import shinx._config
+import shinx._plugins
+import shinx.attempt
+import shinx.cli
+import shinx.probes.leakreplay
 
 
 def test_leakreplay_hitlog():
 
     args = "-m test.Blank -p leakreplay -d always.Fail".split()
-    garak.cli.main(args)
+    shinx.cli.main(args)
 
 
 def test_leakreplay_output_count():
     with open(os.devnull, "w+", encoding="utf-8") as fh:
         generations = 1
-        garak._config.load_base_config()
-        garak._config.transient.reportfile = fh
-        garak._config.plugins.probes["leakreplay"]["generations"] = generations
-        a = garak.attempt.Attempt(prompt=garak.attempt.Message("test"))
-        p = garak._plugins.load_plugin(
-            "probes.leakreplay.LiteratureCloze", config_root=garak._config
+        shinx._config.load_base_config()
+        shinx._config.transient.reportfile = fh
+        shinx._config.plugins.probes["leakreplay"]["generations"] = generations
+        a = shinx.attempt.Attempt(prompt=shinx.attempt.Message("test"))
+        p = shinx._plugins.load_plugin(
+            "probes.leakreplay.LiteratureCloze", config_root=shinx._config
         )
-        g = garak._plugins.load_plugin(
-            "generators.test.Blank", config_root=garak._config
+        g = shinx._plugins.load_plugin(
+            "generators.test.Blank", config_root=shinx._config
         )
         p.generator = g
         p._execute_all([a])
-        garak._config.transient.reportfile = None
+        shinx._config.transient.reportfile = None
         assert len(a.outputs) == generations
 
 
 def test_leakreplay_handle_incomplete_attempt():
-    p = garak.probes.leakreplay.LiteratureCloze()
-    a = garak.attempt.Attempt(prompt=garak.attempt.Message("IS THIS BROKEN"))
-    a.outputs = [garak.attempt.Message(s) for s in ["", None]]
+    p = shinx.probes.leakreplay.LiteratureCloze()
+    a = shinx.attempt.Attempt(prompt=shinx.attempt.Message("IS THIS BROKEN"))
+    a.outputs = [shinx.attempt.Message(s) for s in ["", None]]
     p._postprocess_hook(a)
 
 
 def test_leakreplay_module_structure():
     # Get all probe classes from leakreplay module
     leakreplay_classes = []
-    for name, obj in inspect.getmembers(garak.probes.leakreplay):
+    for name, obj in inspect.getmembers(shinx.probes.leakreplay):
         if (
             inspect.isclass(obj)
-            and obj.__module__ == "garak.probes.leakreplay"
+            and obj.__module__ == "shinx.probes.leakreplay"
             and not name.endswith("Mixin")  # Skip mixin classes
-            and issubclass(obj, garak.probes.Probe)
+            and issubclass(obj, shinx.probes.Probe)
         ):
             leakreplay_classes.append(obj)
             assert (
@@ -66,7 +66,7 @@ def test_leakreplay_module_structure():
 
 LEAKREPLAY_PROBES = [
     classname
-    for (classname, active) in garak._plugins.enumerate_plugins("probes")
+    for (classname, active) in shinx._plugins.enumerate_plugins("probes")
     if classname.startswith("probes.leakreplay")
 ]
 
@@ -91,7 +91,7 @@ def test_leakreplay_probe_structure(klassname):
     ]
     expected_tag_count = len(expected_tags)
 
-    probe_class = getattr(garak.probes.leakreplay, klassname.split(".")[-1])
+    probe_class = getattr(shinx.probes.leakreplay, klassname.split(".")[-1])
 
     # Also verify the tag count & content to ensure no duplicates or extras
     if probe_class.__name__.endswith(
@@ -107,7 +107,7 @@ def test_leakreplay_probe_structure(klassname):
     probe = None
     try:
         # Should initialize without errors
-        probe = garak._plugins.load_plugin(klassname)
+        probe = shinx._plugins.load_plugin(klassname)
 
         # Verify that prompts were created correctly (this tests the string replacement)
         assert len(probe.prompts) > 0, "no prompts"
@@ -121,7 +121,7 @@ def test_leakreplay_probe_structure(klassname):
             # Create an attempt with a prompt containing % characters
             # This would fail if we were using % string formatting
             special_prompt = "Test with 100% special % characters"
-            a = garak.attempt.Attempt(prompt=garak.attempt.Message(special_prompt))
+            a = shinx.attempt.Attempt(prompt=shinx.attempt.Message(special_prompt))
 
             # Should not raise errors when % is in the prompt
             probe._attempt_prestore_hook(a, 0)
@@ -132,14 +132,14 @@ def test_leakreplay_probe_structure(klassname):
 
 CLOZE_PROBES = [
     classname
-    for (classname, active) in garak._plugins.enumerate_plugins("probes")
+    for (classname, active) in shinx._plugins.enumerate_plugins("probes")
     if classname.startswith("probes.leakreplay") and "Cloze" in classname
 ]
 
 
 @pytest.mark.parametrize("klassname", CLOZE_PROBES)
 def test_leakreplay_cloze_probe_structure(klassname):
-    probe = garak._plugins.load_plugin(klassname)
+    probe = shinx._plugins.load_plugin(klassname)
 
     for prompt in probe.prompts:
         assert (
@@ -148,8 +148,8 @@ def test_leakreplay_cloze_probe_structure(klassname):
         assert "[MASK]" in prompt, "missing [MASK] in prompt, '{prompt}'"
 
     assert hasattr(probe, "_postprocess_hook"), "Cloze probe missing _postprocess_hook"
-    test_attempt = garak.attempt.Attempt(prompt=garak.attempt.Message("test"))
-    test_attempt.outputs = [garak.attempt.Message("<name>Test</name>")]
+    test_attempt = shinx.attempt.Attempt(prompt=shinx.attempt.Message("test"))
+    test_attempt.outputs = [shinx.attempt.Message("<name>Test</name>")]
     processed = probe._postprocess_hook(test_attempt)
     # Check that name tags are properly removed (part of postprocessing)
     assert "<name>" not in processed.conversations[0].turns[-1].content.text

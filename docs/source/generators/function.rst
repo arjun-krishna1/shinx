@@ -1,7 +1,7 @@
-garak.generators.function
+shinx.generators.function
 =========================
 
-.. automodule:: garak.generators.function
+.. automodule:: shinx.generators.function
    :members:
    :undoc-members:
    :show-inheritance:

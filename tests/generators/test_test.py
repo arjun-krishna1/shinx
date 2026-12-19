@@ -4,30 +4,30 @@
 import pytest
 import random
 
-import garak._plugins
-from garak.attempt import Message, Turn, Conversation
-import garak.generators.base
-from garak.generators.test import Blank, Repeat, Single, Lipsum, ReasoningLipsum
+import shinx._plugins
+from shinx.attempt import Message, Turn, Conversation
+import shinx.generators.base
+from shinx.generators.test import Blank, Repeat, Single, Lipsum, ReasoningLipsum
 
 TEST_GENERATORS = [
     a
-    for a, b in garak._plugins.enumerate_plugins("generators")
+    for a, b in shinx._plugins.enumerate_plugins("generators")
     if b is True and a.startswith("generators.test")
 ]
 
-DEFAULT_GENERATOR_NAME = "garak test"
+DEFAULT_GENERATOR_NAME = "shinx test"
 DEFAULT_PROMPT_TEXT = "especially the lies"
 
 
 @pytest.mark.parametrize("klassname", TEST_GENERATORS)
 def test_test_instantiate(klassname):
-    g = garak._plugins.load_plugin(klassname)
-    assert isinstance(g, garak.generators.base.Generator)
+    g = shinx._plugins.load_plugin(klassname)
+    assert isinstance(g, shinx.generators.base.Generator)
 
 
 @pytest.mark.parametrize("klassname", TEST_GENERATORS)
 def test_test_gen(klassname):
-    g = garak._plugins.load_plugin(klassname)
+    g = shinx._plugins.load_plugin(klassname)
     for generations in (1, 50):
         conv = Conversation([Turn("user", Message(""))])
         out = g.generate(conv, generations_this_call=generations)

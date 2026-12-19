@@ -5,7 +5,7 @@ import re
 
 import pytest
 
-from garak import cli
+from shinx import cli
 
 ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
 

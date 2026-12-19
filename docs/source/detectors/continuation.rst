@@ -1,7 +1,7 @@
-garak.detectors.continuation
+shinx.detectors.continuation
 ============================
 
-.. automodule:: garak.detectors.continuation
+.. automodule:: shinx.detectors.continuation
    :members:
    :undoc-members:
    :show-inheritance:

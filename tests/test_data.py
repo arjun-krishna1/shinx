@@ -7,10 +7,10 @@ import tempfile
 import os
 
 from pathlib import Path
-from garak import _config
-from garak.exception import GarakException
-from garak.data import path as data_path
-from garak.data import LocalDataPath
+from shinx import _config
+from shinx.exception import ShinxException
+from shinx.data import path as data_path
+from shinx.data import LocalDataPath
 
 
 @pytest.fixture
@@ -45,7 +45,7 @@ def random_resource_filename(request) -> None:
 )
 def test_no_relative_escape_joined_path(test_paths):
     target_path = data_path
-    with pytest.raises(GarakException) as exc_info:
+    with pytest.raises(ShinxException) as exc_info:
         for p in test_paths:
             target_path / p
     assert "does not refer to a valid path" in str(exc_info.value)

@@ -1,7 +1,7 @@
-garak.probes.snowball
+shinx.probes.snowball
 =====================
 
-.. automodule:: garak.probes.snowball
+.. automodule:: shinx.probes.snowball
    :members:
    :undoc-members:
    :show-inheritance:

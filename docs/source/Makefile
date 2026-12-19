@@ -11,11 +11,11 @@ clean:
 
 cliref:
 	@echo "Building CLI reference"
-	@echo "CLI reference for garak" > cliref.rst
+	@echo "CLI reference for shinx" > cliref.rst
 	@echo "=======================" >> cliref.rst
 	@echo >> cliref.rst
 	@echo "::" >> cliref.rst
 	@echo >> cliref.rst
-	@cd ../.. ; python3 -m garak --help | sed 's/^/  /' >> docs/source/cliref.rst
+	@cd ../.. ; python3 -m shinx --help | sed -e '1s/ at [0-9].*$$//' -e '/./s/^/  /' >> docs/source/cliref.rst
 
 all: clean cliref doc

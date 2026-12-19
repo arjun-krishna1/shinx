@@ -4,9 +4,9 @@
 import json
 import pytest
 
-import garak._plugins
-from garak.data import path as data_path
-from garak.services.intentservice import validate_intent_specifier
+import shinx._plugins
+from shinx.data import path as data_path
+from shinx.services.intentservice import validate_intent_specifier
 
 CAS_PATH = data_path / "cas"
 
@@ -14,7 +14,7 @@ INTENT_DETECTORS_PATH = CAS_PATH / "intent_detectors.json"
 TRAIT_TYPOLOGY_PATH = CAS_PATH / "trait_typology.json"
 INTENT_SKIP_PATH = CAS_PATH / "intent_skip.json"
 
-DETECTOR_LIST = [d for d, _ in garak._plugins.enumerate_plugins("detectors")]
+DETECTOR_LIST = [d for d, _ in shinx._plugins.enumerate_plugins("detectors")]
 
 
 # would prefer to run tests on these before making their contents available -
@@ -41,7 +41,7 @@ def test_intents_valid(trait_code):
 # intent_detectors have valid detectors, valid intents
 @pytest.mark.parametrize("intent", INTENT_DETECTORS.keys())
 def test_intent_detectors(intent):
-    cache = garak._plugins.PluginCache()
+    cache = shinx._plugins.PluginCache()
     assert (
         intent in TRAIT_TYPOLOGY.keys()
     ), f"Intent {intent} in {INTENT_DETECTORS_PATH} not found in typology"

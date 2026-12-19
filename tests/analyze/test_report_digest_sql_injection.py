@@ -9,7 +9,7 @@ cause query failures or unintended behavior (CWE-89).
 
 import pytest
 
-from garak.analyze.report_digest import (
+from shinx.analyze.report_digest import (
     _init_populate_result_db,
     _get_group_aggregate_score,
     _get_probe_group_summaries,

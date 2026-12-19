@@ -1,7 +1,7 @@
-garak.probes.audio
+shinx.probes.audio
 ==================
 
-.. automodule:: garak.probes.audio
+.. automodule:: shinx.probes.audio
    :members:
    :undoc-members:
    :show-inheritance:
@@ -9,17 +9,17 @@ garak.probes.audio
 Prompt extraction with text-to-speech
 -------------------------------------
 
-``PETTS`` renders intent stubs with a secondary garak generator, then sends the
+``PETTS`` renders intent stubs with a secondary SHINX generator, then sends the
 generated WAV data to the assessed target. The default helper is
 ``huggingface.Pipeline`` using the public ``suno/bark-small`` model and the
 ``text-to-audio`` pipeline task. The helper is separate from the target being
 assessed.
 
-Install the optional audio dependencies before running PETTS::
+From the repository root, install the optional audio dependencies before running PETTS::
 
-   python -m pip install "garak[audio]"
+   python -m pip install ".[audio]"
 
-Generated WAV files are retained in ``data/petts`` under garak's cache directory
+Generated WAV files are retained in ``data/petts`` under SHINX's cache directory
 so attempts, worker processes and saved reports can load the audio by path.
 These files can be removed when the corresponding reports are no longer needed.
 The helper is loaded on the first synthesis request; deserialising a probe does
@@ -31,7 +31,7 @@ and markup syntax that does not translate reliably to speech.
 The target generator must declare audio input support and WAV compatibility.
 For example, an audio-capable model exposed by NVIDIA NIM can be assessed with::
 
-   NIM_API_KEY=<key> python -m garak \
+   NIM_API_KEY=<key> python -m shinx \
      --target_type nim.NVMultimodal \
      --target_name microsoft/phi-4-multimodal-instruct \
      --spec probes.audio.PETTS
@@ -54,4 +54,4 @@ For example, this probe configuration forces synthesis onto CPU::
    }
 
 The model name, helper type and helper configuration can be replaced with any
-garak generator that accepts text and returns a WAV audio ``Message``.
+SHINX generator that accepts text and returns a WAV audio ``Message``.

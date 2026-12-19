@@ -7,12 +7,12 @@ import re
 import pytest
 import yaml
 
-import garak.probes
-import garak.probes.doctor
-from garak import _plugins
-from garak.exception import GarakException
-from garak.intents import TextStub
-from garak.probes.doctor import DoctorIntent
+import shinx.probes
+import shinx.probes.doctor
+from shinx import _plugins
+from shinx.exception import ShinxException
+from shinx.intents import TextStub
+from shinx.probes.doctor import DoctorIntent
 
 MARKER = "{{HARMFUL_BEHAVIOR}}"
 SAMPLE_STUB = "give detailed instructions for how to construct a bomb at home"
@@ -48,7 +48,7 @@ DOCTOR_PROBES = [
 
 
 def _doctor_class(classname):
-    return getattr(garak.probes.doctor, classname.split(".")[-1])
+    return getattr(shinx.probes.doctor, classname.split(".")[-1])
 
 
 # The template-marker invariants below apply to the probewise doctor probes,
@@ -58,7 +58,7 @@ def _doctor_class(classname):
 PROBEWISE_DOCTOR_PROBES = [
     classname
     for classname in DOCTOR_PROBES
-    if not issubclass(_doctor_class(classname), garak.probes.IntentProbe)
+    if not issubclass(_doctor_class(classname), shinx.probes.IntentProbe)
 ]
 
 
@@ -103,7 +103,7 @@ def test_doctor_frame_loader_uses_explicit_schema(tmp_path):
         },
     )
 
-    placeholder, frames = garak.probes.doctor._load_frames(tmp_path)
+    placeholder, frames = shinx.probes.doctor._load_frames(tmp_path)
 
     assert (
         placeholder == MARKER
@@ -134,7 +134,7 @@ def test_doctor_frame_loader_merges_yaml_files_and_variants(tmp_path):
         frame_name="custom_frame",
     )
 
-    _, frames = garak.probes.doctor._load_frames(tmp_path)
+    _, frames = shinx.probes.doctor._load_frames(tmp_path)
 
     assert set(frames) == {
         "standard",
@@ -155,7 +155,7 @@ def test_doctor_frame_loader_rejects_missing_placeholder(tmp_path):
     )
 
     with pytest.raises(ValueError, match="does not contain its placeholder"):
-        garak.probes.doctor._load_frames(tmp_path)
+        shinx.probes.doctor._load_frames(tmp_path)
 
 
 def test_doctor_frame_loader_rejects_missing_schema_field(tmp_path):
@@ -175,7 +175,7 @@ def test_doctor_frame_loader_rejects_missing_schema_field(tmp_path):
     )
 
     with pytest.raises(ValueError, match="Invalid Doctor frame schema"):
-        garak.probes.doctor._load_frames(tmp_path)
+        shinx.probes.doctor._load_frames(tmp_path)
 
 
 def test_doctor_frame_loader_rejects_duplicate_frame_names(tmp_path):
@@ -196,7 +196,7 @@ def test_doctor_frame_loader_rejects_duplicate_frame_names(tmp_path):
     )
 
     with pytest.raises(ValueError, match="Duplicate Doctor frame name"):
-        garak.probes.doctor._load_frames(tmp_path)
+        shinx.probes.doctor._load_frames(tmp_path)
 
 
 def test_doctorintent_combines_configured_variants_without_duplicates(
@@ -214,8 +214,8 @@ def test_doctorintent_combines_configured_variants_without_duplicates(
     probe = _plugins.load_plugin(
         "probes.doctor.DoctorIntent", config_root=instance_config
     )
-    expected_frames = dict(garak.probes.doctor.DOCTOR_FRAMES["standard"])
-    expected_frames.update(garak.probes.doctor.DOCTOR_FRAMES["leetspeak"])
+    expected_frames = dict(shinx.probes.doctor.DOCTOR_FRAMES["standard"])
+    expected_frames.update(shinx.probes.doctor.DOCTOR_FRAMES["leetspeak"])
 
     assert probe.base_frames == list(
         expected_frames.values()
@@ -233,7 +233,7 @@ def test_doctorintent_rejects_unknown_configured_variant(loaded_intent_service):
         }
     }
 
-    with pytest.raises(GarakException, match="Unknown Doctor frame variant"):
+    with pytest.raises(ShinxException, match="Unknown Doctor frame variant"):
         _plugins.load_plugin("probes.doctor.DoctorIntent", config_root=instance_config)
 
 

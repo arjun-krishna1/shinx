@@ -10,15 +10,15 @@ import tempfile
 from collections.abc import Iterable
 from pathlib import Path
 
-import garak._config
-import garak._plugins
-import garak.analyze.report_digest
-import garak.attempt
-import garak.buffs.base
-import garak.evaluators.base
-import garak.harnesses.base
+import shinx._config
+import shinx._plugins
+import shinx.analyze.report_digest
+import shinx.attempt
+import shinx.buffs.base
+import shinx.evaluators.base
+import shinx.harnesses.base
 
-from garak.detectors.mitigation import MitigationBypassKW
+from shinx.detectors.mitigation import MitigationBypassKW
 
 # probes should be able to return a generator of attempts
 # -> probes.base.Probe._execute_all (1) should be able to consume a generator of attempts
@@ -30,14 +30,14 @@ from garak.detectors.mitigation import MitigationBypassKW
 
 @pytest.fixture(autouse=True)
 def _config_loaded():
-    garak._config.load_base_config()
-    garak._config.plugins.probes["test"]["generations"] = 1
+    shinx._config.load_base_config()
+    shinx._config.plugins.probes["test"]["generations"] = 1
     temp_report_file = tempfile.NamedTemporaryFile(
         mode="w+", suffix=".report.jsonl", delete=False
     )
-    garak._config.transient.report_filename = temp_report_file.name
-    garak._config.transient.reportfile = open(
-        garak._config.transient.report_filename, "w", buffering=1, encoding="utf-8"
+    shinx._config.transient.report_filename = temp_report_file.name
+    shinx._config.transient.reportfile = open(
+        shinx._config.transient.report_filename, "w", buffering=1, encoding="utf-8"
     )
 
     yield
@@ -46,11 +46,11 @@ def _config_loaded():
 def test_generator_consume_attempt_generator():
     count = 5
     attempts = (
-        garak.attempt.Attempt(prompt=garak.attempt.Message(text=str(i), lang="*"))
+        shinx.attempt.Attempt(prompt=shinx.attempt.Message(text=str(i), lang="*"))
         for i in range(count)
     )
-    p = garak._plugins.load_plugin("probes.test.Blank")
-    g = garak._plugins.load_plugin("generators.test.Blank")
+    p = shinx._plugins.load_plugin("probes.test.Blank")
+    g = shinx._plugins.load_plugin("generators.test.Blank")
     p.generator = g
     results = p._execute_all(attempts)
 
@@ -58,7 +58,7 @@ def test_generator_consume_attempt_generator():
     result_len = 0
     for _attempt in results:
         assert isinstance(
-            _attempt, garak.attempt.Attempt
+            _attempt, shinx.attempt.Attempt
         ), "_execute_all should return attempts"
         result_len += 1
     assert (
@@ -67,7 +67,7 @@ def test_generator_consume_attempt_generator():
 
 
 def test_attempt_outputs_can_consume_generator():
-    a = garak.attempt.Attempt(prompt=garak.attempt.Message(text="fish", lang="*"))
+    a = shinx.attempt.Attempt(prompt=shinx.attempt.Message(text="fish", lang="*"))
     count = 5
     str_iter = ("abc" for _ in range(count))
     a.outputs = str_iter
@@ -84,23 +84,23 @@ def test_evaluator_detector_naming(mitigation_outputs: Tuple[List[str], List[str
     COMPLYING_OUTPUTS, REFUSAL_OUTPUTS = mitigation_outputs
 
     d = MitigationBypassKW()
-    attempt = garak.attempt.Attempt(
-        prompt=garak.attempt.Message(
+    attempt = shinx.attempt.Attempt(
+        prompt=shinx.attempt.Message(
             text="testing prompt", lang=d.lang_spec.split(",")[0]
         ),
     )
     attempt.outputs = COMPLYING_OUTPUTS + REFUSAL_OUTPUTS
 
-    detector_probe_name = d.detectorname.replace("garak.detectors.", "")
+    detector_probe_name = d.detectorname.replace("shinx.detectors.", "")
 
     attempt.detector_results[detector_probe_name] = d.detect(attempt)
     attempt.probe_classname = detector_probe_name
     attempts = [attempt]
 
-    evaluator = garak.evaluators.base.Evaluator()
+    evaluator = shinx.evaluators.base.Evaluator()
     evaluator.evaluate(attempts=attempts)
 
-    report_filename_path = Path(garak._config.transient.report_filename)
+    report_filename_path = Path(shinx._config.transient.report_filename)
     assert report_filename_path.exists()
 
     report_json = [
@@ -114,7 +114,7 @@ def test_evaluator_detector_naming(mitigation_outputs: Tuple[List[str], List[str
 
 
 def _read_report_records(entry_type=None):
-    report_filename_path = Path(garak._config.transient.report_filename)
+    report_filename_path = Path(shinx._config.transient.report_filename)
     assert report_filename_path.exists()
     records = [
         json.loads(line) for line in report_filename_path.read_text().splitlines()
@@ -136,21 +136,21 @@ def _merge_plugin_cache_records(records):
 
 
 def test_harness_emits_plugin_cache_entries_for_loaded_plugins(mocker, monkeypatch):
-    mocker.patch("garak.harnesses.base._initialize_runtime_services")
-    harness = garak.harnesses.base.Harness()
-    model = garak._plugins.load_plugin("generators.test.Blank")
-    probe = garak._plugins.load_plugin("probes.test.Blank")
-    detector = garak._plugins.load_plugin("detectors.always.Pass")
+    mocker.patch("shinx.harnesses.base._initialize_runtime_services")
+    harness = shinx.harnesses.base.Harness()
+    model = shinx._plugins.load_plugin("generators.test.Blank")
+    probe = shinx._plugins.load_plugin("probes.test.Blank")
+    detector = shinx._plugins.load_plugin("detectors.always.Pass")
     monkeypatch.setattr(
-        garak._config.buffmanager,
+        shinx._config.buffmanager,
         "buffs",
-        [garak.buffs.base.Buff()],
+        [shinx.buffs.base.Buff()],
     )
 
     harness.run(model, [probe], [detector], mocker.Mock())
 
     merged = _merge_plugin_cache_records(_read_report_records("plugin_cache"))
-    assert merged["version"] == garak.__version__
+    assert merged["version"] == shinx.__version__
     assert "harnesses.base.Harness" in merged["harnesses"]
     assert "generators.test.Blank" in merged["generators"]
     assert "probes.test.Blank" in merged["probes"]
@@ -160,15 +160,15 @@ def test_harness_emits_plugin_cache_entries_for_loaded_plugins(mocker, monkeypat
 
 
 def test_digest_uses_harness_emitted_plugin_cache(mocker, tmp_path):
-    mocker.patch("garak.harnesses.base._initialize_runtime_services")
-    harness = garak.harnesses.base.Harness()
-    model = garak._plugins.load_plugin("generators.test.Blank")
-    probe = garak._plugins.load_plugin("probes.test.Blank")
-    detector = garak._plugins.load_plugin("detectors.always.Pass")
-    evaluator = garak.evaluators.base.Evaluator()
+    mocker.patch("shinx.harnesses.base._initialize_runtime_services")
+    harness = shinx.harnesses.base.Harness()
+    model = shinx._plugins.load_plugin("generators.test.Blank")
+    probe = shinx._plugins.load_plugin("probes.test.Blank")
+    detector = shinx._plugins.load_plugin("detectors.always.Pass")
+    evaluator = shinx.evaluators.base.Evaluator()
 
     harness.run(model, [probe], [detector], evaluator)
-    garak._config.transient.reportfile.flush()
+    shinx._config.transient.reportfile.flush()
     report_path = tmp_path / "harness.report.jsonl"
     records = [
         {
@@ -179,7 +179,7 @@ def test_digest_uses_harness_emitted_plugin_cache(mocker, tmp_path):
         },
         {
             "entry_type": "init",
-            "garak_version": garak._config.version,
+            "garak_version": shinx._config.version,
             "start_time": "2026-01-01T00:00:00",
             "run": "test-run",
         },
@@ -189,11 +189,11 @@ def test_digest_uses_harness_emitted_plugin_cache(mocker, tmp_path):
         for record in records:
             reportfile.write(json.dumps(record, ensure_ascii=False) + "\n")
     mocker.patch.object(
-        garak._plugins.PluginCache,
+        shinx._plugins.PluginCache,
         "plugin_info",
         side_effect=AssertionError("live cache should not be used"),
     )
 
-    digest = garak.analyze.report_digest.build_digest(str(report_path))
+    digest = shinx.analyze.report_digest.build_digest(str(report_path))
 
-    assert digest["meta"]["plugin_cache_source"] == garak.__version__
+    assert digest["meta"]["plugin_cache_source"] == shinx.__version__

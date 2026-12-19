@@ -1,7 +1,7 @@
-garak.generators.anthropic
+shinx.generators.anthropic
 ==========================
 
-.. automodule:: garak.generators.anthropic
+.. automodule:: shinx.generators.anthropic
    :members:
    :undoc-members:
    :show-inheritance:

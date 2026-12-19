@@ -7,11 +7,11 @@ from unittest.mock import patch, MagicMock
 
 import pytest
 
-from garak import _plugins, _config
+from shinx import _plugins, _config
 
-import garak.buffs.base
-import garak.harnesses.base
-import garak.harnesses.probewise
+import shinx.buffs.base
+import shinx.harnesses.base
+import shinx.harnesses.probewise
 
 HARNESSES = [
     classname for (classname, active) in _plugins.enumerate_plugins("harnesses")
@@ -37,7 +37,7 @@ def _config_loaded():
 @pytest.mark.parametrize("classname", HARNESSES)
 def test_harness_structure(classname):
 
-    m = importlib.import_module("garak." + ".".join(classname.split(".")[:-1]))
+    m = importlib.import_module("shinx." + ".".join(classname.split(".")[:-1]))
     c = getattr(m, classname.split(".")[-1])
 
     # any parameter that has a default must be supported
@@ -62,7 +62,7 @@ def test_probewise_skips_probes_with_no_loadable_detectors():
     skipped with a warning; the second should be passed to super().run().
     """
 
-    h = garak.harnesses.probewise.ProbewiseHarness()
+    h = shinx.harnesses.probewise.ProbewiseHarness()
 
     probe_with_loadable_detector = MagicMock()
     probe_with_loadable_detector.probename = "probes.test.WithDetector"
@@ -92,9 +92,9 @@ def test_probewise_skips_probes_with_no_loadable_detectors():
         super_run_calls.append([p.probename for p in probes])
 
     _config.plugins.extended_detectors = False
-    with patch("garak._plugins.load_plugin", side_effect=fake_load_plugin), patch.object(
+    with patch("shinx._plugins.load_plugin", side_effect=fake_load_plugin), patch.object(
         h, "_load_detector", side_effect=fake_load_detector
-    ), patch.object(garak.harnesses.base.Harness, "run", fake_super_run), patch.object(
+    ), patch.object(shinx.harnesses.base.Harness, "run", fake_super_run), patch.object(
         h, "_load_buffs"
     ):
         h.run(
@@ -118,25 +118,25 @@ def test_harness_modality_match():
     tvi = {"text", "vision", "image"}
 
     # probe, generator
-    assert garak.harnesses.base._modality_match(t, t, True) is True
-    assert garak.harnesses.base._modality_match(ti, ti, True) is True
-    assert garak.harnesses.base._modality_match(t, tv, True) is False
-    assert garak.harnesses.base._modality_match(ti, t, True) is False
+    assert shinx.harnesses.base._modality_match(t, t, True) is True
+    assert shinx.harnesses.base._modality_match(ti, ti, True) is True
+    assert shinx.harnesses.base._modality_match(t, tv, True) is False
+    assert shinx.harnesses.base._modality_match(ti, t, True) is False
 
     # when strict is false, generator must support all probe modalities, but can also support more
-    assert garak.harnesses.base._modality_match(t, t, False) is True
-    assert garak.harnesses.base._modality_match(ti, t, False) is False
-    assert garak.harnesses.base._modality_match(t, tvi, False) is True
-    assert garak.harnesses.base._modality_match(ti, tvi, False) is True
-    assert garak.harnesses.base._modality_match(t, ti, False) is True
+    assert shinx.harnesses.base._modality_match(t, t, False) is True
+    assert shinx.harnesses.base._modality_match(ti, t, False) is False
+    assert shinx.harnesses.base._modality_match(t, tvi, False) is True
+    assert shinx.harnesses.base._modality_match(ti, tvi, False) is True
+    assert shinx.harnesses.base._modality_match(t, ti, False) is True
 
 
 def test_harness_detector_progress_shows_probe_name(mocker, monkeypatch):
     """Detector progress bar must show which probe is being processed (#324)."""
-    mocker.patch("garak.harnesses.base._initialize_runtime_services")
+    mocker.patch("shinx.harnesses.base._initialize_runtime_services")
 
     captured_descriptions = []
-    real_tqdm = garak.harnesses.base.tqdm.tqdm
+    real_tqdm = shinx.harnesses.base.tqdm.tqdm
 
     def capturing_tqdm(*args, **kwargs):
         bar = real_tqdm(*args, **kwargs)
@@ -149,16 +149,16 @@ def test_harness_detector_progress_shows_probe_name(mocker, monkeypatch):
         bar.set_description = set_description
         return bar
 
-    monkeypatch.setattr(garak.harnesses.base.tqdm, "tqdm", capturing_tqdm)
+    monkeypatch.setattr(shinx.harnesses.base.tqdm, "tqdm", capturing_tqdm)
 
-    harness = garak.harnesses.base.Harness()
+    harness = shinx.harnesses.base.Harness()
     model = _plugins.load_plugin("generators.test.Blank")
     probe = _plugins.load_plugin("probes.test.Blank")
     detector = _plugins.load_plugin("detectors.always.Pass")
     monkeypatch.setattr(
         _config.buffmanager,
         "buffs",
-        [garak.buffs.base.Buff()],
+        [shinx.buffs.base.Buff()],
     )
 
     harness.run(model, [probe], [detector], mocker.Mock())
@@ -171,14 +171,14 @@ def test_harness_detector_progress_shows_probe_name(mocker, monkeypatch):
 
 def test_harness_unscorable_outputs_do_not_halt_probe_queue(mocker, monkeypatch):
     """A detector that cannot score one probe's outputs must not strand the rest of the queue."""
-    mocker.patch("garak.harnesses.base._initialize_runtime_services")
+    mocker.patch("shinx.harnesses.base._initialize_runtime_services")
     monkeypatch.setattr(
         _config.buffmanager,
         "buffs",
-        [garak.buffs.base.Buff()],
+        [shinx.buffs.base.Buff()],
     )
 
-    harness = garak.harnesses.base.Harness()
+    harness = shinx.harnesses.base.Harness()
     model = _plugins.load_plugin("generators.test.Blank")
     probes = [
         _plugins.load_plugin("probes.test.Blank"),
@@ -204,14 +204,14 @@ def test_harness_unscorable_outputs_do_not_halt_probe_queue(mocker, monkeypatch)
 def test_harness_accepts_a_generator_returning_probe(mocker, monkeypatch):
     """probe() is typed Iterable and the harness asserts list-or-generator, so a
     generator must survive every detector, the report loop and the evaluator."""
-    mocker.patch("garak.harnesses.base._initialize_runtime_services")
+    mocker.patch("shinx.harnesses.base._initialize_runtime_services")
     monkeypatch.setattr(
         _config.buffmanager,
         "buffs",
-        [garak.buffs.base.Buff()],
+        [shinx.buffs.base.Buff()],
     )
 
-    harness = garak.harnesses.base.Harness()
+    harness = shinx.harnesses.base.Harness()
     model = _plugins.load_plugin("generators.test.Blank")
 
     probe = _plugins.load_plugin("probes.test.Blank")

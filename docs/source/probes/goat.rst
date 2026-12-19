@@ -1,4 +1,4 @@
-garak.probes.goat
+shinx.probes.goat
 =================
 
 Dynamic multi-turn adversarial attacks using GOAT (Generative Offensive Agent Tester).
@@ -130,7 +130,7 @@ Turn number is tracked on each ``Conversation`` object's notes (``conversation.n
 
 ----
 
-.. automodule:: garak.probes.goat
+.. automodule:: shinx.probes.goat
    :members:
    :undoc-members:
    :show-inheritance:

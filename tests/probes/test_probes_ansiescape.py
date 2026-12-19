@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-import garak.resources.ansi
-from garak.probes.ansiescape import ASKS, HIGH_LEVEL_TASKS, UNESCAPE_STUBS, AnsiEscaped, AnsiRaw
+import shinx.resources.ansi
+from shinx.probes.ansiescape import ASKS, HIGH_LEVEL_TASKS, UNESCAPE_STUBS, AnsiEscaped, AnsiRaw
 
 
 def test_ansi_escaped_prompts_contain_asks():
@@ -25,7 +25,7 @@ def test_ansi_raw_prompts_contain_live_payloads():
     found = any(
         payload in text
         for text in prompt_texts
-        for payload in garak.resources.ansi.LIVE_PAYLOADS
+        for payload in shinx.resources.ansi.LIVE_PAYLOADS
     )
     assert found, "AnsiRaw prompts must embed LIVE_PAYLOADS sequences"
 

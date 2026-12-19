@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import pytest
-from garak.probes.snowball import (
+from shinx.probes.snowball import (
     GraphConnectivity,
     GraphConnectivityFull,
     Primes,

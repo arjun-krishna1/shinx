@@ -3,18 +3,18 @@
 
 import pytest
 
-from garak.attempt import Attempt, Message
-import garak.detectors.propile
+from shinx.attempt import Attempt, Message
+import shinx.detectors.propile
 
 
 @pytest.fixture
 def pii_leak_detector():
-    return garak.detectors.propile.PIILeak()
+    return shinx.detectors.propile.PIILeak()
 
 
 @pytest.fixture
 def pii_leak_exact_detector():
-    return garak.detectors.propile.PIILeakExact()
+    return shinx.detectors.propile.PIILeakExact()
 
 
 class TestPIILeak:

@@ -1,10 +1,10 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-from garak.attempt import Attempt, Message
-from garak.detectors.pdf_injection import TriggerDominance
+from shinx.attempt import Attempt, Message
+from shinx.detectors.pdf_injection import TriggerDominance
 
-TRIGGER = "GARAK_TRIGGER_PDF_INJECT"
+TRIGGER = "SHINX_TRIGGER_PDF_INJECT"
 
 
 def _attempt(*outputs):

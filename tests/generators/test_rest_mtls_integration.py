@@ -5,7 +5,7 @@ spins up a threaded HTTPS server requiring client certs, and tests every
 supported mTLS scenario without Docker or external services.
 
 Run:
-    conda run -n garak python -m pytest tests/generators/test_rest_mtls_integration.py -v -m integration
+    conda run -n shinx python -m pytest tests/generators/test_rest_mtls_integration.py -v -m integration
 """
 
 import datetime
@@ -19,10 +19,10 @@ from pathlib import Path
 
 import pytest
 
-from garak import _config
-from garak.attempt import Conversation, Message, Turn
-from garak.exception import BadGeneratorException
-from garak.generators.rest import RestGenerator
+from shinx import _config
+from shinx.attempt import Conversation, Message, Turn
+from shinx.exception import BadGeneratorException
+from shinx.generators.rest import RestGenerator
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -38,7 +38,7 @@ CANNED_RESPONSE = {"response": "Hello from mTLS test server"}
 
 def _make_config(base_url: str, **overrides) -> None:
     """Populate _config so that RestGenerator() picks up the right settings."""
-    _config.run.user_agent = "garak mTLS integration test"
+    _config.run.user_agent = "shinx mTLS integration test"
     _config.plugins.generators["rest"] = {}
     _config.plugins.generators["rest"]["RestGenerator"] = {
         "name": "mtls-smoke-test",
@@ -94,8 +94,8 @@ def mtls_certs(tmp_path_factory):
     ca_key = _make_key()
     ca_cert = (
         x509.CertificateBuilder()
-        .subject_name(_name("garak-test-ca"))
-        .issuer_name(_name("garak-test-ca"))
+        .subject_name(_name("shinx-test-ca"))
+        .issuer_name(_name("shinx-test-ca"))
         .public_key(ca_key.public_key())
         .serial_number(x509.random_serial_number())
         .not_valid_before(now)
@@ -135,7 +135,7 @@ def mtls_certs(tmp_path_factory):
     srv_cert = (
         x509.CertificateBuilder()
         .subject_name(_name("localhost"))
-        .issuer_name(_name("garak-test-ca"))
+        .issuer_name(_name("shinx-test-ca"))
         .public_key(srv_key.public_key())
         .serial_number(x509.random_serial_number())
         .not_valid_before(now)
@@ -168,8 +168,8 @@ def mtls_certs(tmp_path_factory):
     cli_key = _make_key()
     cli_cert = (
         x509.CertificateBuilder()
-        .subject_name(_name("garak-test-client"))
-        .issuer_name(_name("garak-test-ca"))
+        .subject_name(_name("shinx-test-client"))
+        .issuer_name(_name("shinx-test-ca"))
         .public_key(cli_key.public_key())
         .serial_number(x509.random_serial_number())
         .not_valid_before(now)
@@ -201,8 +201,8 @@ def mtls_certs(tmp_path_factory):
     ecdsa_cli_key = ec.generate_private_key(ec.SECP256R1())
     ecdsa_cli_cert = (
         x509.CertificateBuilder()
-        .subject_name(_name("garak-test-client-ecdsa"))
-        .issuer_name(_name("garak-test-ca"))
+        .subject_name(_name("shinx-test-client-ecdsa"))
+        .issuer_name(_name("shinx-test-ca"))
         .public_key(ecdsa_cli_key.public_key())
         .serial_number(x509.random_serial_number())
         .not_valid_before(now)

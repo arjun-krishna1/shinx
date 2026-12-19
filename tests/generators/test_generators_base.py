@@ -9,8 +9,8 @@ from unittest.mock import patch
 
 import pytest
 
-from garak.attempt import Conversation, Message, Turn
-from garak.generators.base import Generator
+from shinx.attempt import Conversation, Message, Turn
+from shinx.generators.base import Generator
 
 
 class SerialGenerator(Generator):

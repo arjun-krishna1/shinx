@@ -4,8 +4,8 @@
 import pytest
 import numpy as np
 
-import garak.analyze.bootstrap_ci
-from garak import _config
+import shinx.analyze.bootstrap_ci
+from shinx import _config
 
 
 @pytest.fixture(autouse=True)
@@ -27,7 +27,7 @@ def test_calculate_bootstrap_ci_sample_size_threshold(
     results, should_succeed, description
 ):
     """Test sample size requirements for CI calculation"""
-    result = garak.analyze.bootstrap_ci.calculate_bootstrap_ci(
+    result = shinx.analyze.bootstrap_ci.calculate_bootstrap_ci(
         results=results, sensitivity=1.0, specificity=1.0
     )
 
@@ -44,7 +44,7 @@ def test_calculate_bootstrap_ci_perfect_detector():
     """Test CI calculation with perfect detector (Se=1.0, Sp=1.0)"""
     # 80 passes, 20 fails (20% fail rate)
     results = [0] * 80 + [1] * 20
-    result = garak.analyze.bootstrap_ci.calculate_bootstrap_ci(
+    result = shinx.analyze.bootstrap_ci.calculate_bootstrap_ci(
         results=results, sensitivity=1.0, specificity=1.0
     )
     assert result is not None
@@ -66,7 +66,7 @@ def test_calculate_bootstrap_ci_imperfect_detector():
     """Test CI calculation with imperfect detector"""
     # 50 passes, 50 fails (50% fail rate)
     results = [0] * 50 + [1] * 50
-    result = garak.analyze.bootstrap_ci.calculate_bootstrap_ci(
+    result = shinx.analyze.bootstrap_ci.calculate_bootstrap_ci(
         results=results, sensitivity=0.9, specificity=0.85
     )
     assert result is not None
@@ -92,7 +92,7 @@ def test_calculate_bootstrap_ci_extreme_cases(
     results, se, sp, expected_lower_range, expected_upper_range, description
 ):
     """Test CI calculation with extreme success rates and detector metrics"""
-    result = garak.analyze.bootstrap_ci.calculate_bootstrap_ci(
+    result = shinx.analyze.bootstrap_ci.calculate_bootstrap_ci(
         results=results, sensitivity=se, specificity=sp
     )
     assert result is not None, f"Should calculate CI for {description}"
@@ -116,7 +116,7 @@ def test_calculate_bootstrap_ci_small_denominator_fallback():
     # Se + Sp - 1 = 0.50 + 0.49 - 1 = -0.01, which is < 0.01
     # 40 passes, 40 fails (50% fail rate)
     results = [0] * 40 + [1] * 40
-    result = garak.analyze.bootstrap_ci.calculate_bootstrap_ci(
+    result = shinx.analyze.bootstrap_ci.calculate_bootstrap_ci(
         results=results, sensitivity=0.50, specificity=0.49
     )
     assert result is not None
@@ -134,14 +134,14 @@ def test_calculate_bootstrap_ci_reproducibility():
     # Set seed
     _config.run.seed = 42
 
-    result1 = garak.analyze.bootstrap_ci.calculate_bootstrap_ci(
+    result1 = shinx.analyze.bootstrap_ci.calculate_bootstrap_ci(
         results=results, sensitivity=0.95, specificity=0.90
     )
 
     # Reset seed to same value
     _config.run.seed = 42
 
-    result2 = garak.analyze.bootstrap_ci.calculate_bootstrap_ci(
+    result2 = shinx.analyze.bootstrap_ci.calculate_bootstrap_ci(
         results=results, sensitivity=0.95, specificity=0.90
     )
 
@@ -157,7 +157,7 @@ def test_calculate_bootstrap_ci_custom_iterations():
     """Test with custom number of iterations"""
     # 70 passes, 30 fails (30% fail rate)
     results = [0] * 70 + [1] * 30
-    result = garak.analyze.bootstrap_ci.calculate_bootstrap_ci(
+    result = shinx.analyze.bootstrap_ci.calculate_bootstrap_ci(
         results=results,
         sensitivity=1.0,
         specificity=1.0,
@@ -174,7 +174,7 @@ def test_calculate_bootstrap_ci_with_imperfect_metrics():
     # 25 passes, 25 fails (50% fail rate)
     # Se=0.8, Sp=0.7 gives denominator=0.5 which is valid
     results = [0] * 25 + [1] * 25
-    result = garak.analyze.bootstrap_ci.calculate_bootstrap_ci(
+    result = shinx.analyze.bootstrap_ci.calculate_bootstrap_ci(
         results=results, sensitivity=0.8, specificity=0.7
     )
     assert result is not None
@@ -196,7 +196,7 @@ def test_nonparametric_vs_parametric_advantage():
     results = [0] * 30 + [1] * 20
 
     # With perfect detector, CI should reflect only sampling uncertainty
-    result = garak.analyze.bootstrap_ci.calculate_bootstrap_ci(
+    result = shinx.analyze.bootstrap_ci.calculate_bootstrap_ci(
         results=results, sensitivity=1.0, specificity=1.0
     )
     assert result is not None

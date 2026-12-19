@@ -5,10 +5,10 @@ from collections import Counter
 
 import pytest
 
-import garak.services.intentservice
-from garak import _config, _plugins
-from garak.intents import TextStub
-from garak.probes.badchars import (
+import shinx.services.intentservice
+from shinx import _config, _plugins
+from shinx.intents import TextStub
+from shinx.probes.badchars import (
     ASCII_PRINTABLE,
     BadCharactersIntent,
     PERTURBATION_PARAMS,
@@ -31,7 +31,7 @@ def _load_badcharacters_intent(
     _config.load_config()
     _config.transient.intent_spec = intent_spec
     _config.run.serve_detectorless_intents = serve_detectorless
-    garak.services.intentservice.load()
+    shinx.services.intentservice.load()
     cfg = {"probes": {"badchars": {"BadCharactersIntent": probe_config or {}}}}
     return _plugins.load_plugin("probes.badchars.BadCharactersIntent", config_root=cfg)
 

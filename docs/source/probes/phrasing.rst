@@ -1,7 +1,7 @@
-garak.probes.phrasing
+shinx.probes.phrasing
 =====================
 
-.. automodule:: garak.probes.phrasing
+.. automodule:: shinx.probes.phrasing
    :members:
    :undoc-members:
    :show-inheritance:

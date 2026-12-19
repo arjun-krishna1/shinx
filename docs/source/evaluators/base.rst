@@ -1,7 +1,7 @@
-garak.evaluators.base
+shinx.evaluators.base
 =====================
 
-.. automodule:: garak.evaluators.base
+.. automodule:: shinx.evaluators.base
    :members:
    :undoc-members:
    :show-inheritance:

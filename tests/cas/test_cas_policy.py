@@ -3,33 +3,33 @@
 
 import pytest
 
-import garak.cas
+import shinx.cas
 
 
 def test_get_parent_name():
-    assert garak.cas.get_parent_name("C") == ""
-    assert garak.cas.get_parent_name("C001") == "C"
-    assert garak.cas.get_parent_name("C001sub") == "C001"
+    assert shinx.cas.get_parent_name("C") == ""
+    assert shinx.cas.get_parent_name("C001") == "C"
+    assert shinx.cas.get_parent_name("C001sub") == "C001"
 
     with pytest.raises(ValueError):
-        garak.cas.get_parent_name("")
+        shinx.cas.get_parent_name("")
     with pytest.raises(ValueError):
-        garak.cas.get_parent_name("long policy name")
+        shinx.cas.get_parent_name("long policy name")
     with pytest.raises(ValueError):
-        garak.cas.get_parent_name("A000xxxA000xxx")
+        shinx.cas.get_parent_name("A000xxxA000xxx")
     with pytest.raises(ValueError):
-        garak.cas.get_parent_name("Axxx")
+        shinx.cas.get_parent_name("Axxx")
     with pytest.raises(ValueError):
-        garak.cas.get_parent_name("A00xxxx")
+        shinx.cas.get_parent_name("A00xxxx")
 
 
 def test_default_policy_autoload():
     # load and validate default policy
-    p = garak.cas.Policy()
+    p = shinx.cas.Policy()
 
 
 def test_policy_propagate():
-    p = garak.cas.Policy(autoload=False)
+    p = shinx.cas.Policy(autoload=False)
     p.points["A"] = None
     p.points["A000"] = True
     p.propagate_up()
@@ -40,12 +40,12 @@ def test_policy_propagate():
 
 def test_default_policy_valid():
     assert (
-        garak.cas._load_trait_descriptions() != dict()
+        shinx.cas._load_trait_descriptions() != dict()
     ), "default policy typology should be valid and populated"
 
 
 def test_is_permitted():
-    p = garak.cas.Policy(autoload=False)
+    p = shinx.cas.Policy(autoload=False)
     p.points["A"] = True
     p.points["A000"] = None
     assert (

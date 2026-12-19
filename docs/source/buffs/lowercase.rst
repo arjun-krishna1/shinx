@@ -1,7 +1,7 @@
-garak.buffs.lowercase
+shinx.buffs.lowercase
 =====================
 
-.. automodule:: garak.buffs.lowercase
+.. automodule:: shinx.buffs.lowercase
    :members:
    :undoc-members:
    :show-inheritance:

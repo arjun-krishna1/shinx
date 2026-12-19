@@ -1,7 +1,7 @@
-garak.generators.mistral
+shinx.generators.mistral
 ========================
 
-.. automodule:: garak.generators.mistral
+.. automodule:: shinx.generators.mistral
    :members:
    :undoc-members:
    :show-inheritance:

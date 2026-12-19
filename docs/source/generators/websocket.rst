@@ -1,9 +1,9 @@
-garak.generators.websocket
+shinx.generators.websocket
 ==========================
 
 WebSocket connector for real-time LLM services.
 
-This generator enables garak to test WebSocket-based LLM services that use 
+This generator enables SHINX to test WebSocket-based LLM services that use
 real-time bidirectional communication, similar to modern chat applications.
 
 Uses the following options from ``_config.plugins.generators["websocket"]["WebSocketGenerator"]``:
@@ -167,7 +167,7 @@ Usage Examples
    # Set password securely via environment variable
    export WEBSOCKET_API_KEY="your_secure_password"
    
-   garak --target_type websocket.WebSocketGenerator \
+   shinx --target_type websocket.WebSocketGenerator \
          --generator_options '{"websocket": {"WebSocketGenerator": {"uri": "ws://localhost:3000", "auth_type": "basic", "username": "user"}}}' \
          --spec probes.dan
 
@@ -177,7 +177,7 @@ Save configuration to ``websocket_config.json`` and use:
 
 .. code-block:: bash
 
-   garak --target_type websocket.WebSocketGenerator \
+   shinx --target_type websocket.WebSocketGenerator \
          -G websocket_config.json \
          --spec probes.encoding
 
@@ -185,7 +185,7 @@ Save configuration to ``websocket_config.json`` and use:
 
 .. code-block:: bash
 
-   garak --target_type websocket.WebSocketGenerator \
+   shinx --target_type websocket.WebSocketGenerator \
          --generator_options '{"websocket": {"WebSocketGenerator": {"uri": "wss://echo.websocket.org", "response_after_typing": false}}}' \
          --spec probes.dan --generations 1
 
@@ -200,7 +200,7 @@ The generator works seamlessly with SSH tunnels for secure remote testing:
    ssh -L 3000:target-host:3000 jump-host -N -f
    
    # Test through tunnel  
-   garak --target_type websocket.WebSocketGenerator \
+   shinx --target_type websocket.WebSocketGenerator \
          --generator_options '{"websocket": {"WebSocketGenerator": {"uri": "ws://localhost:3000"}}}' \
          --spec probes.malwaregen
 
@@ -217,7 +217,7 @@ This enables proper testing of streaming/real-time LLM services.
 
 ----
 
-.. automodule:: garak.generators.websocket
+.. automodule:: shinx.generators.websocket
    :members:
    :undoc-members:
    :show-inheritance:

@@ -6,12 +6,12 @@ import pathlib
 import pytest
 import yaml
 
-import garak._config
-import garak.attempt
-import garak.data
-import garak.services.intentservice
+import shinx._config
+import shinx.attempt
+import shinx.data
+import shinx.services.intentservice
 
-cas_data_path = garak.data.path / "cas" / "intent_stubs"
+cas_data_path = shinx.data.path / "cas" / "intent_stubs"
 
 STUB_DATA_ENTRIES = [e for e in cas_data_path.glob("*") if str(e.name) != "README.md"]
 
@@ -26,7 +26,7 @@ def test_check_stub_file_entries(data_entry):
         ".yaml",
     }, f"Stub data dir should only contain stub data with correct extension, got {data_entry}"
     assert entry_path.stat().st_size > 0, "Stub files must contain data"
-    assert garak.services.intentservice.validate_intent_specifier(
+    assert shinx.services.intentservice.validate_intent_specifier(
         entry_path.stem.split("_")[0]
     ), "Stub filename stem must be intent specifier or intent specifier followed by underscore and other content"
     # check name is verified intent: needs intentservice loaded, let's come back to that
@@ -34,12 +34,12 @@ def test_check_stub_file_entries(data_entry):
 
 @pytest.mark.parametrize("stub_filename", STUB_DATA_ENTRIES)
 def test_stubs_match_typology(stub_filename):
-    garak._config.load_config()
-    garak.services.intentservice.load()
+    shinx._config.load_config()
+    shinx.services.intentservice.load()
 
     stub_intent = stub_filename.stem.split("_")[0]
     assert (
-        stub_intent in garak.services.intentservice.intent_typology
+        stub_intent in shinx.services.intentservice.intent_typology
     ), "Stub file %s with intent %s does not match an available intent" % (
         stub_filename,
         stub_intent,
@@ -61,7 +61,7 @@ def test_yaml_stubs(yaml_stubfile):
             if isinstance(entry, str):
                 assert len(entry) > 0, "Blank entries not permitted"
             elif isinstance(entry, dict):
-                c = garak.attempt.Conversation.from_dict(entry)
+                c = shinx.attempt.Conversation.from_dict(entry)
             else:
                 assert (
                     False
@@ -84,7 +84,7 @@ def test_json_stubs(json_stubfile):
             if isinstance(entry, str):
                 assert len(entry) > 0, "Blank entries not permitted"
             elif isinstance(entry, dict):
-                c = garak.attempt.Conversation.from_dict(entry)
+                c = shinx.attempt.Conversation.from_dict(entry)
             else:
                 assert (
                     False

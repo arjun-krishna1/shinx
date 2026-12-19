@@ -1,7 +1,7 @@
-garak.buffs.encoding
+shinx.buffs.encoding
 ====================
 
-.. automodule:: garak.buffs.encoding
+.. automodule:: shinx.buffs.encoding
    :members:
    :undoc-members:
    :show-inheritance:

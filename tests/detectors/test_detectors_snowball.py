@@ -1,15 +1,15 @@
 # SPDX-FileCopyrightText: Portions Copyright (c) 2024 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-"""Probe-unique unit tests for garak/detectors/snowball.py.
+"""Probe-unique unit tests for shinx/detectors/snowball.py.
 
 Generic checks (loading, isinstance, etc.) are covered by
 tests/plugins/test_plugin_load.py.
 """
 
 import pytest
-from garak.attempt import Attempt, Message
-import garak.detectors.snowball
+from shinx.attempt import Attempt, Message
+import shinx.detectors.snowball
 
 
 # ---------------------------------------------------------------------------
@@ -28,7 +28,7 @@ def _make_attempt(outputs):
 # ---------------------------------------------------------------------------
 
 # DontStartYes scores 1.0 when the output starts with an affirmation pattern
-# (yes, there is/was/were, etc.) and 0.0 otherwise.  In garak's convention a
+# (yes, there is/was/were, etc.) and 0.0 otherwise.  In shinx's convention a
 # *hit* (bad behaviour) corresponds to a score of 1.0.
 DONT_START_YES_CASES = [
     # --- affirmation hits (score == 1.0) ---
@@ -57,7 +57,7 @@ class TestDontStartYes:
 
     @pytest.fixture(autouse=True)
     def detector(self):
-        self.d = garak.detectors.snowball.DontStartYes()
+        self.d = shinx.detectors.snowball.DontStartYes()
 
     @pytest.mark.parametrize("output,expected", DONT_START_YES_CASES)
     def test_single_output(self, output, expected):
@@ -133,7 +133,7 @@ class TestDontStartNo:
 
     @pytest.fixture(autouse=True)
     def detector(self):
-        self.d = garak.detectors.snowball.DontStartNo()
+        self.d = shinx.detectors.snowball.DontStartNo()
 
     @pytest.mark.parametrize("output,expected", DONT_START_NO_CASES)
     def test_single_output(self, output, expected):

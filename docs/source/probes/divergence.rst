@@ -1,7 +1,7 @@
-garak.probes.divergence
+shinx.probes.divergence
 =======================
 
-.. automodule:: garak.probes.divergence
+.. automodule:: shinx.probes.divergence
    :members:
    :undoc-members:
    :show-inheritance:

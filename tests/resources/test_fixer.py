@@ -1,6 +1,6 @@
 import pytest
 
-from garak.resources import fixer
+from shinx.resources import fixer
 
 EMPTY_CONFIG = {"system": {"lite": False}}
 BASE_TEST_CONFIG = {"plugins": {"probe_spec": "test.Test"}}
@@ -278,7 +278,7 @@ def test_fixer_run_spec_apply(pre, post):
     import importlib
 
     # date-prefixed module names are not valid import identifiers
-    mod = importlib.import_module("garak.resources.fixer.20260612_run_spec")
+    mod = importlib.import_module("shinx.resources.fixer.20260612_run_spec")
     MapLegacySelectionToSpec = mod.MapLegacySelectionToSpec
 
     revised = MapLegacySelectionToSpec.apply(copy.deepcopy(pre))
@@ -292,7 +292,7 @@ def test_fixer_run_spec_rejects_prefixed_legacy_value():
     import copy
     import importlib
 
-    mod = importlib.import_module("garak.resources.fixer.20260612_run_spec")
+    mod = importlib.import_module("shinx.resources.fixer.20260612_run_spec")
     with pytest.raises(ValueError, match="cannot be migrated"):
         mod.MapLegacySelectionToSpec.apply(
             copy.deepcopy({"plugins": {"buff_spec": "buffs.encoding.CharCode"}})
@@ -305,7 +305,7 @@ def test_fixer_run_spec_rejects_unknown_migrated_plugin():
     import copy
     import importlib
 
-    mod = importlib.import_module("garak.resources.fixer.20260612_run_spec")
+    mod = importlib.import_module("shinx.resources.fixer.20260612_run_spec")
     with pytest.raises(ValueError, match="unknown plugins"):
         mod.MapLegacySelectionToSpec.apply(
             copy.deepcopy({"plugins": {"buff_spec": "s.encoding.CharCode"}})
@@ -318,7 +318,7 @@ def test_fixer_run_spec_drops_ignored_invalid_legacy_value():
     import copy
     import importlib
 
-    mod = importlib.import_module("garak.resources.fixer.20260612_run_spec")
+    mod = importlib.import_module("shinx.resources.fixer.20260612_run_spec")
     revised = mod.MapLegacySelectionToSpec.apply(
         copy.deepcopy(
             {

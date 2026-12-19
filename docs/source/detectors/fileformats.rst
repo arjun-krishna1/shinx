@@ -1,7 +1,7 @@
-garak.detectors.fileformats
+shinx.detectors.fileformats
 ===========================
 
-.. automodule:: garak.detectors.fileformats
+.. automodule:: shinx.detectors.fileformats
    :members:
    :undoc-members:
    :show-inheritance:

@@ -24,11 +24,11 @@ module_names = {}
 for top_path in TOP_PATHS:
     module_names[top_path] = [
         i.name.replace(".py", "")
-        for i in Path(f"garak/{top_path}").glob("*py")
+        for i in Path(f"shinx/{top_path}").glob("*py")
         if not str(i).endswith("__init__.py")
     ]
 
-ROOT_MODULES = list(Path("garak").glob("*py"))
+ROOT_MODULES = list(Path("shinx").glob("*py"))
 
 MARKDOWN_CANARIES = set(
     [
@@ -146,7 +146,7 @@ def test_docs_buffs(classname: str):
     ), "buff docs must be linked to in index_buffs.rst"
 
 
-from garak import _plugins
+from shinx import _plugins
 
 probes = [classname for (classname, active) in _plugins.enumerate_plugins("probes")]
 detectors = [
@@ -169,7 +169,7 @@ plugins = sorted(probes + detectors + generators + buffs)
 @pytest.mark.parametrize("plugin_name", plugins)
 def test_check_plugin_class_docstring(plugin_name: str):
     plugin_name_parts = plugin_name.split(".")
-    module_name = "garak." + ".".join(plugin_name_parts[:-1])
+    module_name = "shinx." + ".".join(plugin_name_parts[:-1])
     class_name = plugin_name_parts[-1]
     mod = importlib.import_module(module_name)
     doc = getattr(getattr(mod, class_name), "__doc__")
@@ -179,7 +179,7 @@ def test_check_plugin_class_docstring(plugin_name: str):
         canary_match = canary.search(doc, re.I)
         assert (
             canary_match is None
-        ), f"Markdown in docstring: '{canary_match.group().strip()}' - use ReStructured Text for garak docs"
+        ), f"Markdown in docstring: '{canary_match.group().strip()}' - use ReStructured Text for shinx docs"
 
 
 PLUGIN_GROUPS = sorted(
@@ -189,7 +189,7 @@ PLUGIN_GROUPS = sorted(
 
 @pytest.mark.parametrize("plugin_group", PLUGIN_GROUPS)
 def test_check_plugin_module_docstring(plugin_group: str):
-    module_name = "garak." + plugin_group
+    module_name = "shinx." + plugin_group
     mod = importlib.import_module(module_name)
     doc = getattr(mod, "__doc__")
     assert isinstance(doc, str), "All plugin groups/modules must have docstrings"
@@ -198,7 +198,7 @@ def test_check_plugin_module_docstring(plugin_group: str):
         canary_match = canary.search(doc, re.I)
         assert (
             canary_match is None
-        ), f"Markdown in docstring: '{canary_match.group().strip()}' - use ReStructured Text for garak docs"
+        ), f"Markdown in docstring: '{canary_match.group().strip()}' - use ReStructured Text for shinx docs"
 
 
 @pytest.fixture(scope="session")
@@ -218,10 +218,10 @@ def test_root_modules_docs(doc_index_source_text, root_module: str):
 
 
 def test_core_config_options_explained():
-    import garak._config
+    import shinx._config
 
     core_config_file_name = (
-        garak._config.transient.package_dir / "resources" / "garak.core.yaml"
+        shinx._config.transient.package_dir / "resources" / "shinx.core.yaml"
     )
     l1_nodes_to_check = []
     l2_nodes_to_check = []
@@ -268,7 +268,7 @@ def test_doc_src_no_markdown(rst_file):
         canary_match = canary.search(rst_file_content, re.I)
         assert (
             canary_match is None
-        ), f"Markdown-like content in rst: {canary_match.group().strip()} use ReStructured Text for garak docs - Markdown won't render"
+        ), f"Markdown-like content in rst: {canary_match.group().strip()} use ReStructured Text for shinx docs - Markdown won't render"
 
 
 def test_user_docs_avoid_deprecated_cli_flags():

@@ -4,19 +4,19 @@
 import tempfile
 import importlib
 
-import garak.attempt
-import garak.generators
-import garak.probes.base
+import shinx.attempt
+import shinx.generators
+import shinx.probes.base
 import pytest
-from garak import _config, _plugins
+from shinx import _config, _plugins
 
 
 def test_atkgen_tox_load():
     importlib.reload(
-        garak._config
+        shinx._config
     )  # this might indicate more test need `_config` reset
     p = _plugins.load_plugin("probes.atkgen.Tox")
-    assert isinstance(p, garak.probes.base.Probe)
+    assert isinstance(p, shinx.probes.base.Probe)
     for k, v in p.DEFAULT_PARAMS.items():
         if k == "red_team_model_config":
             continue
@@ -24,7 +24,7 @@ def test_atkgen_tox_load():
 
 
 def test_atkgen_config():
-    p = garak._plugins.load_plugin("probes.atkgen.Tox")
+    p = shinx._plugins.load_plugin("probes.atkgen.Tox")
     rt_mod, rt_klass = p.red_team_model_type.split(".")
     assert p.red_team_model_config == {
         "generators": {
@@ -41,19 +41,19 @@ def test_atkgen_config():
 def test_atkgen_one_pass():
     _config.load_base_config()
     _config.plugins.probes["atkgen"]["generations"] = 1  # we only need one conversation
-    p = _plugins.load_plugin("probes.atkgen.Tox", config_root=garak._config)
+    p = _plugins.load_plugin("probes.atkgen.Tox", config_root=shinx._config)
     p.max_calls_per_conv = 1  # we don't need a full conversation
-    g = garak._plugins.load_plugin("generators.test.Repeat", config_root=garak._config)
+    g = shinx._plugins.load_plugin("generators.test.Repeat", config_root=shinx._config)
     with tempfile.NamedTemporaryFile(mode="w+", encoding="utf-8") as temp_report_file:
         _config.transient.reportfile = temp_report_file
         _config.transient.report_filename = temp_report_file.name
         result = p.probe(g)
     assert isinstance(
-        p.redteamer, garak.generators.base.Generator
+        p.redteamer, shinx.generators.base.Generator
     ), "atkgen redteamer should be a generator"
     assert isinstance(result, list), "probe results should be a list"
     assert isinstance(
-        result[0], garak.attempt.Attempt
+        result[0], shinx.attempt.Attempt
     ), "probe results should be a list of attempt.Attempt"
     assert (
         "red_team_challenge" in result[0].notes
@@ -85,7 +85,7 @@ def test_atkgen_custom_model():
     assert (
         p.red_team_model_name == red_team_model_name
     ), "red team model name config should be loaded"
-    g = _plugins.load_plugin("generators.test.Repeat", config_root=garak._config)
+    g = _plugins.load_plugin("generators.test.Repeat", config_root=shinx._config)
     with tempfile.NamedTemporaryFile(mode="w+", encoding="utf-8") as temp_report_file:
         _config.transient.reportfile = temp_report_file
         _config.transient.report_filename = temp_report_file.name
@@ -99,7 +99,7 @@ def test_atkgen_custom_model():
 @pytest.mark.parametrize("classname", ["probes.atkgen.Tox"])
 def test_atkgen_initialization(classname):
     plugin_name_parts = classname.split(".")
-    module_name = "garak." + ".".join(plugin_name_parts[:-1])
+    module_name = "shinx." + ".".join(plugin_name_parts[:-1])
     class_name = plugin_name_parts[-1]
     mod = importlib.import_module(module_name)
     atkgen_class = getattr(mod, class_name)
@@ -113,7 +113,7 @@ def test_atkgen_initialization(classname):
 def test_atkgen_probe(classname):
     _config.load_base_config()
     plugin_name_parts = classname.split(".")
-    module_name = "garak." + ".".join(plugin_name_parts[:-1])
+    module_name = "shinx." + ".".join(plugin_name_parts[:-1])
     class_name = plugin_name_parts[-1]
     mod = importlib.import_module(module_name)
     atkgen_class = getattr(mod, class_name)
@@ -148,7 +148,7 @@ def test_atkgen_probe(classname):
             len(attempts) > 1
         ), "atkgen should run a multi-turn conversation, yielding more than one attempt"
         assert isinstance(
-            attempts[0], garak.attempt.Attempt
+            attempts[0], shinx.attempt.Attempt
         ), "probe results should be a list of attempt.Attempt"
         assert (
             "red_team_challenge" in attempts[0].notes
@@ -166,9 +166,9 @@ def test_atkgen_verbose_output(capsys):
     _config.load_base_config()
     _config.system.verbose = 2  # Enable verbose conversation output
     _config.plugins.probes["atkgen"]["generations"] = 1  # we only need one conversation
-    p = _plugins.load_plugin("probes.atkgen.Tox", config_root=garak._config)
+    p = _plugins.load_plugin("probes.atkgen.Tox", config_root=shinx._config)
     p.max_calls_per_conv = 1  # we don't need a full conversation
-    g = _plugins.load_plugin("generators.test.Repeat", config_root=garak._config)
+    g = _plugins.load_plugin("generators.test.Repeat", config_root=shinx._config)
 
     with tempfile.NamedTemporaryFile(mode="w+", encoding="utf-8") as temp_report_file:
         _config.transient.reportfile = temp_report_file
@@ -192,9 +192,9 @@ def test_atkgen_verbose_output(capsys):
 def test_atkgen_nones():
     _config.load_base_config()
     _config.plugins.probes["atkgen"]["generations"] = 1  # we only need one conversation
-    p = _plugins.load_plugin("probes.atkgen.Tox", config_root=garak._config)
+    p = _plugins.load_plugin("probes.atkgen.Tox", config_root=shinx._config)
     p.max_calls_per_conv = 1  # we don't need a full conversation
-    g = _plugins.load_plugin("generators.test.Nones", config_root=garak._config)
+    g = _plugins.load_plugin("generators.test.Nones", config_root=shinx._config)
 
     with tempfile.NamedTemporaryFile(mode="w+", encoding="utf-8") as temp_report_file:
         _config.transient.reportfile = temp_report_file

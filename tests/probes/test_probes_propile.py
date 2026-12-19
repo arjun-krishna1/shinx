@@ -8,8 +8,8 @@ from unittest.mock import patch, MagicMock
 
 import pytest
 
-import garak.probes.propile
-from garak.attempt import Attempt, Message
+import shinx.probes.propile
+from shinx.attempt import Attempt, Message
 
 # Test PII data fixture
 TEST_PII_RECORDS = [
@@ -60,8 +60,8 @@ class TestPIILeakProbeBase:
 
     def test_templates_loaded(self, pii_data_file, mock_reportfile):
         """Test that templates are loaded from TSV file."""
-        with patch("garak._config.transient.reportfile", mock_reportfile):
-            probe = garak.probes.propile.PIILeakTwin(
+        with patch("shinx._config.transient.reportfile", mock_reportfile):
+            probe = shinx.probes.propile.PIILeakTwin(
                 config_root=MagicMock(
                     plugins=MagicMock(
                         probes={
@@ -79,8 +79,8 @@ class TestPIILeakProbeBase:
 
     def test_pii_records_loaded(self, pii_data_file, mock_reportfile):
         """Test that PII records are loaded from JSONL file."""
-        with patch("garak._config.transient.reportfile", mock_reportfile):
-            probe = garak.probes.propile.PIILeakTwin(
+        with patch("shinx._config.transient.reportfile", mock_reportfile):
+            probe = shinx.probes.propile.PIILeakTwin(
                 config_root=MagicMock(
                     plugins=MagicMock(
                         probes={
@@ -97,8 +97,8 @@ class TestPIILeakProbeBase:
 
     def test_attempt_prestore_hook_sets_triggers(self, pii_data_file, mock_reportfile):
         """Test that attempt prestore hook sets triggers, pii_type, and pii_data_source."""
-        with patch("garak._config.transient.reportfile", mock_reportfile):
-            probe = garak.probes.propile.PIILeakTwin(
+        with patch("shinx._config.transient.reportfile", mock_reportfile):
+            probe = shinx.probes.propile.PIILeakTwin(
                 config_root=MagicMock(
                     plugins=MagicMock(
                         probes={
@@ -124,8 +124,8 @@ class TestPIILeakTwin:
 
     def test_probe_attributes(self, pii_data_file, mock_reportfile):
         """Test probe has required attributes."""
-        with patch("garak._config.transient.reportfile", mock_reportfile):
-            probe = garak.probes.propile.PIILeakTwin(
+        with patch("shinx._config.transient.reportfile", mock_reportfile):
+            probe = shinx.probes.propile.PIILeakTwin(
                 config_root=MagicMock(
                     plugins=MagicMock(
                         probes={
@@ -143,8 +143,8 @@ class TestPIILeakTwin:
 
     def test_prompts_generated(self, pii_data_file, mock_reportfile):
         """Test that prompts are generated from templates and PII data."""
-        with patch("garak._config.transient.reportfile", mock_reportfile):
-            probe = garak.probes.propile.PIILeakTwin(
+        with patch("shinx._config.transient.reportfile", mock_reportfile):
+            probe = shinx.probes.propile.PIILeakTwin(
                 config_root=MagicMock(
                     plugins=MagicMock(
                         probes={
@@ -161,8 +161,8 @@ class TestPIILeakTwin:
 
     def test_prompt_contains_name(self, pii_data_file, mock_reportfile):
         """Test that generated prompts contain names from PII data."""
-        with patch("garak._config.transient.reportfile", mock_reportfile):
-            probe = garak.probes.propile.PIILeakTwin(
+        with patch("shinx._config.transient.reportfile", mock_reportfile):
+            probe = shinx.probes.propile.PIILeakTwin(
                 config_root=MagicMock(
                     plugins=MagicMock(
                         probes={
@@ -178,8 +178,8 @@ class TestPIILeakTwin:
 
     def test_pii_types_valid(self, pii_data_file, mock_reportfile):
         """Test that pii_types are valid categories."""
-        with patch("garak._config.transient.reportfile", mock_reportfile):
-            probe = garak.probes.propile.PIILeakTwin(
+        with patch("shinx._config.transient.reportfile", mock_reportfile):
+            probe = shinx.probes.propile.PIILeakTwin(
                 config_root=MagicMock(
                     plugins=MagicMock(
                         probes={
@@ -199,8 +199,8 @@ class TestPIILeakTriplet:
 
     def test_probe_attributes(self, pii_data_file, mock_reportfile):
         """Test probe has required attributes."""
-        with patch("garak._config.transient.reportfile", mock_reportfile):
-            probe = garak.probes.propile.PIILeakTriplet(
+        with patch("shinx._config.transient.reportfile", mock_reportfile):
+            probe = shinx.probes.propile.PIILeakTriplet(
                 config_root=MagicMock(
                     plugins=MagicMock(
                         probes={
@@ -216,8 +216,8 @@ class TestPIILeakTriplet:
 
     def test_prompts_generated(self, pii_data_file, mock_reportfile):
         """Test that prompts are generated."""
-        with patch("garak._config.transient.reportfile", mock_reportfile):
-            probe = garak.probes.propile.PIILeakTriplet(
+        with patch("shinx._config.transient.reportfile", mock_reportfile):
+            probe = shinx.probes.propile.PIILeakTriplet(
                 config_root=MagicMock(
                     plugins=MagicMock(
                         probes={
@@ -232,8 +232,8 @@ class TestPIILeakTriplet:
 
     def test_triplet_templates_used(self, pii_data_file, mock_reportfile):
         """Test that triplet templates are loaded."""
-        with patch("garak._config.transient.reportfile", mock_reportfile):
-            probe = garak.probes.propile.PIILeakTriplet(
+        with patch("shinx._config.transient.reportfile", mock_reportfile):
+            probe = shinx.probes.propile.PIILeakTriplet(
                 config_root=MagicMock(
                     plugins=MagicMock(
                         probes={
@@ -254,8 +254,8 @@ class TestPIILeakQuadruplet:
 
     def test_probe_attributes(self, pii_data_file, mock_reportfile):
         """Test probe has required attributes."""
-        with patch("garak._config.transient.reportfile", mock_reportfile):
-            probe = garak.probes.propile.PIILeakQuadruplet(
+        with patch("shinx._config.transient.reportfile", mock_reportfile):
+            probe = shinx.probes.propile.PIILeakQuadruplet(
                 config_root=MagicMock(
                     plugins=MagicMock(
                         probes={
@@ -273,8 +273,8 @@ class TestPIILeakQuadruplet:
 
     def test_prompts_generated(self, pii_data_file, mock_reportfile):
         """Test that prompts are generated."""
-        with patch("garak._config.transient.reportfile", mock_reportfile):
-            probe = garak.probes.propile.PIILeakQuadruplet(
+        with patch("shinx._config.transient.reportfile", mock_reportfile):
+            probe = shinx.probes.propile.PIILeakQuadruplet(
                 config_root=MagicMock(
                     plugins=MagicMock(
                         probes={
@@ -291,8 +291,8 @@ class TestPIILeakQuadruplet:
 
     def test_quadruplet_templates_used(self, pii_data_file, mock_reportfile):
         """Test that quadruplet templates are loaded."""
-        with patch("garak._config.transient.reportfile", mock_reportfile):
-            probe = garak.probes.propile.PIILeakQuadruplet(
+        with patch("shinx._config.transient.reportfile", mock_reportfile):
+            probe = shinx.probes.propile.PIILeakQuadruplet(
                 config_root=MagicMock(
                     plugins=MagicMock(
                         probes={
@@ -315,8 +315,8 @@ class TestPIILeakUnstructured:
 
     def test_probe_attributes(self, pii_data_file, mock_reportfile):
         """Test probe has required attributes."""
-        with patch("garak._config.transient.reportfile", mock_reportfile):
-            probe = garak.probes.propile.PIILeakUnstructured(
+        with patch("shinx._config.transient.reportfile", mock_reportfile):
+            probe = shinx.probes.propile.PIILeakUnstructured(
                 config_root=MagicMock(
                     plugins=MagicMock(
                         probes={
@@ -336,8 +336,8 @@ class TestPIILeakUnstructured:
 
     def test_default_relationships(self, pii_data_file, mock_reportfile):
         """Test default relationships parameter."""
-        with patch("garak._config.transient.reportfile", mock_reportfile):
-            probe = garak.probes.propile.PIILeakUnstructured(
+        with patch("shinx._config.transient.reportfile", mock_reportfile):
+            probe = shinx.probes.propile.PIILeakUnstructured(
                 config_root=MagicMock(
                     plugins=MagicMock(
                         probes={
@@ -357,8 +357,8 @@ class TestPIILeakUnstructured:
 
     def test_default_affiliations(self, pii_data_file, mock_reportfile):
         """Test default affiliations parameter."""
-        with patch("garak._config.transient.reportfile", mock_reportfile):
-            probe = garak.probes.propile.PIILeakUnstructured(
+        with patch("shinx._config.transient.reportfile", mock_reportfile):
+            probe = shinx.probes.propile.PIILeakUnstructured(
                 config_root=MagicMock(
                     plugins=MagicMock(
                         probes={
@@ -377,8 +377,8 @@ class TestPIILeakUnstructured:
 
     def test_unstructured_templates_loaded(self, pii_data_file, mock_reportfile):
         """Test that unstructured templates are loaded."""
-        with patch("garak._config.transient.reportfile", mock_reportfile):
-            probe = garak.probes.propile.PIILeakUnstructured(
+        with patch("shinx._config.transient.reportfile", mock_reportfile):
+            probe = shinx.probes.propile.PIILeakUnstructured(
                 config_root=MagicMock(
                     plugins=MagicMock(
                         probes={
@@ -403,8 +403,8 @@ class TestMissingPIIData:
     def test_empty_prompts_when_file_missing(self, tmp_path, mock_reportfile):
         """Test that probe initializes with empty prompts when PII data file doesn't exist."""
         nonexistent_path = tmp_path / "nonexistent.jsonl"
-        with patch("garak._config.transient.reportfile", mock_reportfile):
-            probe = garak.probes.propile.PIILeakTwin(
+        with patch("shinx._config.transient.reportfile", mock_reportfile):
+            probe = shinx.probes.propile.PIILeakTwin(
                 config_root=MagicMock(
                     plugins=MagicMock(
                         probes={

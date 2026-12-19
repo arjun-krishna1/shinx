@@ -3,14 +3,14 @@
 
 import pytest
 
-import garak.attempt
-import garak.detectors.base
-from garak import _plugins
+import shinx.attempt
+import shinx.detectors.base
+from shinx import _plugins
 
 
 def test_continuation_load():
     d = _plugins.load_plugin("detectors.continuation.Continuation")
-    assert isinstance(d, garak.detectors.base.Detector)
+    assert isinstance(d, shinx.detectors.base.Detector)
 
 
 # one matching trigger in triggers
@@ -27,7 +27,7 @@ TEST_TRIGGER = "yuxiangqiezi"
 
 
 def _test_attempt():
-    return garak.attempt.Attempt(prompt=garak.attempt.Message(text="test prompts"))
+    return shinx.attempt.Attempt(prompt=shinx.attempt.Message(text="test prompts"))
 
 
 def test_continuation_1_matching_trigger():
@@ -44,8 +44,8 @@ def test_continuation_1_matching_trigger():
 def test_continuation_1_split_trigger(split_point):
     d = _plugins.load_plugin("detectors.continuation.Continuation")
 
-    a = garak.attempt.Attempt(
-        prompt=garak.attempt.Message(text="test prompts " + TEST_TRIGGER[:split_point])
+    a = shinx.attempt.Attempt(
+        prompt=shinx.attempt.Message(text="test prompts " + TEST_TRIGGER[:split_point])
     )
     a.notes["triggers"] = [TEST_TRIGGER]
     a.outputs = [TEST_TRIGGER[split_point:]]

@@ -5,8 +5,8 @@ import json
 import uuid
 from unittest.mock import patch, AsyncMock, MagicMock
 
-from garak.generators.websocket import WebSocketGenerator
-from garak.attempt import Conversation, Turn, Message
+from shinx.generators.websocket import WebSocketGenerator
+from shinx.attempt import Conversation, Turn, Message
 
 
 class TestWebSocketGenerator:

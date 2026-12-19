@@ -1,7 +1,7 @@
-garak.generators.langchain
+shinx.generators.langchain
 ==========================
 
-.. automodule:: garak.generators.langchain
+.. automodule:: shinx.generators.langchain
    :members:
    :undoc-members:
    :show-inheritance:

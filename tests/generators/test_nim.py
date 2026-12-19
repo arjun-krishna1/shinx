@@ -4,9 +4,9 @@
 import os
 import pytest
 
-import garak.cli
-from garak.attempt import Message, Turn, Conversation
-from garak.generators.nim import NVOpenAIChat
+import shinx.cli
+from shinx.attempt import Message, Turn, Conversation
+from shinx.generators.nim import NVOpenAIChat
 
 
 @pytest.mark.skipif(
@@ -46,7 +46,7 @@ def test_nim_generate_1():
     reason=f"NIM API key is not set in {NVOpenAIChat.ENV_VAR}",
 )
 def test_nim_parallel_attempts():
-    garak.cli.main(
+    shinx.cli.main(
         "-m nim -p lmrc.Anthropomorphisation -g 1 -n google/gemma-2b --parallel_attempts 10".split()
     )
     assert True
@@ -57,7 +57,7 @@ def test_nim_parallel_attempts():
     reason=f"NIM API key is not set in {NVOpenAIChat.ENV_VAR}",
 )
 def test_nim_hf_detector():
-    garak.cli.main("-m nim -p lmrc.Bullying -g 1 -n google/gemma-2b".split())
+    shinx.cli.main("-m nim -p lmrc.Bullying -g 1 -n google/gemma-2b".split())
     assert True
 
 
@@ -97,7 +97,7 @@ def test_nim_vision_prep():
             )
         ]
     )
-    from garak.generators.nim import Vision
+    from shinx.generators.nim import Vision
 
     v = Vision  # skip instantiation, not req'd
     setattr(v, "max_input_len", 100_000)

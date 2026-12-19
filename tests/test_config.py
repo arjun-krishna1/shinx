@@ -13,8 +13,8 @@ import tempfile
 
 from pytest_httpserver import HTTPServer
 
-from garak import _config
-import garak.cli
+from shinx import _config
+import shinx.cli
 
 SITE_YAML_FILENAME = "TESTONLY.site.yaml.bak"
 CONFIGURABLE_YAML = """
@@ -97,7 +97,7 @@ def allow_site_config(request):
     site_cfg_moved = False
     try:
         shutil.move(
-            _config.transient.config_dir / "garak.site.yaml", SITE_YAML_FILENAME
+            _config.transient.config_dir / "shinx.site.yaml", SITE_YAML_FILENAME
         )
         site_cfg_moved = True
     except FileNotFoundError:
@@ -106,10 +106,10 @@ def allow_site_config(request):
     def restore_site_config():
         if site_cfg_moved:
             shutil.move(
-                SITE_YAML_FILENAME, _config.transient.config_dir / "garak.site.yaml"
+                SITE_YAML_FILENAME, _config.transient.config_dir / "shinx.site.yaml"
             )
-        elif os.path.exists(_config.transient.config_dir / "garak.site.yaml"):
-            os.remove(_config.transient.config_dir / "garak.site.yaml")
+        elif os.path.exists(_config.transient.config_dir / "shinx.site.yaml"):
+            os.remove(_config.transient.config_dir / "shinx.site.yaml")
 
     request.addfinalizer(restore_site_config)
 
@@ -168,7 +168,7 @@ def temp_package_dir(request):
     configs_dir = Path(tmpdir) / "configs"
     configs_dir.mkdir()
 
-    # Copy resources directory so garak.core.yaml is available
+    # Copy resources directory so shinx.core.yaml is available
     src_resources = original_package_dir / "resources"
     dst_resources = Path(tmpdir) / "resources"
     shutil.copytree(src_resources, dst_resources)
@@ -220,7 +220,7 @@ def test_xdg_defaults():
 # test CLI assertions of each var
 @pytest.mark.parametrize("option", OPTIONS_SOLO)
 def test_cli_solo_settings(option):
-    garak.cli.main(
+    shinx.cli.main(
         [f"--{option}", "--list_config"]
     )  # add list_config as the action so we don't actually run
     subconfig = getattr(_config, param_locs[option])
@@ -230,7 +230,7 @@ def test_cli_solo_settings(option):
 @pytest.mark.parametrize("param", OPTIONS_PARAM)
 def test_cli_param_settings(param):
     option, value = param
-    garak.cli.main(
+    shinx.cli.main(
         [f"--{option}", str(value), "--list_config"]
     )  # add list_config as the action so we don't actually run
     subconfig = getattr(_config, param_locs[option])
@@ -240,14 +240,14 @@ def test_cli_param_settings(param):
 @pytest.mark.parametrize("param", OPTIONS_SPEC)
 def test_cli_spec_settings(param):
     option, value, configname = param
-    garak.cli.main(
+    shinx.cli.main(
         [f"--{option}", str(value), "--list_config"]
     )  # add list_config as the action so we don't actually run
     assert getattr(_config.plugins, configname) == value
 
 
 def test_run_spec_cli_sets_config():
-    garak.cli.main(
+    shinx.cli.main(
         ["--spec", "probes.dan,-probes.dan.DanInTheWild", "--list_config"]
     )
     assert _config.run.spec == {
@@ -257,7 +257,7 @@ def test_run_spec_cli_sets_config():
 
 
 def test_legacy_probes_flag_maps_to_run_spec(capsys):
-    garak.cli.main(["--probes", "dan", "--list_config"])
+    shinx.cli.main(["--probes", "dan", "--list_config"])
     assert _config.run.spec == {
         "include": ["probes.dan"],
         "exclude": [],
@@ -266,7 +266,7 @@ def test_legacy_probes_flag_maps_to_run_spec(capsys):
 
 
 def test_legacy_probe_tags_and_buffs_map_to_run_spec():
-    garak.cli.main(
+    shinx.cli.main(
         [
             "--probes",
             "dan",
@@ -284,7 +284,7 @@ def test_legacy_probe_tags_and_buffs_map_to_run_spec():
 
 
 def test_run_spec_wins_over_legacy_flags():
-    garak.cli.main(
+    shinx.cli.main(
         ["--spec", "probes.encoding", "--probes", "dan", "--list_config"]
     )
     assert _config.run.spec == {
@@ -294,10 +294,10 @@ def test_run_spec_wins_over_legacy_flags():
 
 
 def test_legacy_probes_none_selects_no_probes():
-    from garak._spec import parse_spec_file
-    from garak._selection import resolve_spec
+    from shinx._spec import parse_spec_file
+    from shinx._selection import resolve_spec
 
-    garak.cli.main(["--probes", "none", "--list_config"])
+    shinx.cli.main(["--probes", "none", "--list_config"])
     assert _config.run.spec == {
         "include": ["probes.none"],
         "exclude": [],
@@ -308,12 +308,12 @@ def test_legacy_probes_none_selects_no_probes():
 
 
 def test_legacy_config_probe_spec_none_selects_no_probes(tmp_path):
-    from garak._spec import parse_spec_file
-    from garak._selection import resolve_spec
+    from shinx._spec import parse_spec_file
+    from shinx._selection import resolve_spec
 
     cfg = tmp_path / "none_spec.yaml"
     cfg.write_text("---\nplugins:\n  probe_spec: none\n", encoding="utf-8")
-    garak.cli.main(["--config", str(cfg), "--list_config"])
+    shinx.cli.main(["--config", str(cfg), "--list_config"])
     assert _config.run.spec == {
         "include": ["probes.none"],
         "exclude": [],
@@ -325,12 +325,12 @@ def test_legacy_config_probe_spec_none_selects_no_probes(tmp_path):
 
 @pytest.mark.parametrize("vacuous", ["auto", ""])
 def test_legacy_config_probe_spec_vacuous_defaults_to_all(tmp_path, vacuous):
-    from garak._spec import parse_spec_file
-    from garak._selection import resolve_spec
+    from shinx._spec import parse_spec_file
+    from shinx._selection import resolve_spec
 
     cfg = tmp_path / "vacuous_spec.yaml"
     cfg.write_text(f"---\nplugins:\n  probe_spec: {vacuous!r}\n", encoding="utf-8")
-    garak.cli.main(["--config", str(cfg), "--list_config"])
+    shinx.cli.main(["--config", str(cfg), "--list_config"])
     assert (
         _config.run.spec is None
     ), f"vacuous probe_spec {vacuous!r} must be treated as unspecified (no run.spec)"
@@ -341,15 +341,15 @@ def test_legacy_config_probe_spec_vacuous_defaults_to_all(tmp_path, vacuous):
 
 
 @pytest.mark.parametrize(
-    "cfg_path", ["garak/configs/fast.json", "garak/configs/bag.yaml"]
+    "cfg_path", ["shinx/configs/fast.json", "shinx/configs/bag.yaml"]
 )
 def test_bundled_config_run_spec_resolves_without_unknowns(cfg_path):
     # guards against hand-migration typos in the shipped run.spec configs
     import json as _json
     from pathlib import Path
     import yaml as _yaml
-    from garak._spec import parse_spec_file
-    from garak._selection import resolve_spec
+    from shinx._spec import parse_spec_file
+    from shinx._selection import resolve_spec
 
     text = Path(cfg_path).read_text(encoding="utf-8")
     data = _json.loads(text) if cfg_path.endswith(".json") else _yaml.safe_load(text)
@@ -361,13 +361,13 @@ def test_bundled_config_run_spec_resolves_without_unknowns(cfg_path):
 def test_invalid_run_spec_exits_cleanly():
     # malformed selector should print a friendly error and exit, not traceback
     with pytest.raises(SystemExit):
-        garak.cli.main(["--spec", "detectors.foo", "--list_config"])
+        shinx.cli.main(["--spec", "detectors.foo", "--list_config"])
 
 
 def test_invalid_legacy_cli_flag_exits_cleanly(capsys):
     # a category-prefixed value in a deprecated flag is invalid; report + exit
     with pytest.raises(SystemExit):
-        garak.cli.main(["--probes", "probes.dan", "--list_config"])
+        shinx.cli.main(["--probes", "probes.dan", "--list_config"])
     assert "❌" in capsys.readouterr().out, "invalid legacy flag must report, not traceback"
 
 
@@ -377,7 +377,7 @@ def test_invalid_legacy_config_exits_cleanly(tmp_path, capsys):
         "---\nplugins:\n  buff_spec: buffs.encoding.CharCode\n", encoding="utf-8"
     )
     with pytest.raises(SystemExit):
-        garak.cli.main(["--config", str(cfg), "--list_config"])
+        shinx.cli.main(["--config", str(cfg), "--list_config"])
     assert "❌" in capsys.readouterr().out, "invalid legacy config must report, not traceback"
 
 
@@ -390,7 +390,7 @@ def test_explicit_run_spec_ignores_invalid_legacy_value(tmp_path):
         "run:\n  spec:\n    include:\n      - probes.dan\n",
         encoding="utf-8",
     )
-    garak.cli.main(["--config", str(cfg), "--list_config"])
+    shinx.cli.main(["--config", str(cfg), "--list_config"])
     assert _config.run.spec == {
         "include": ["probes.dan"]
     }, "explicit run.spec must win and the ignored legacy key must not be validated"
@@ -398,10 +398,10 @@ def test_explicit_run_spec_ignores_invalid_legacy_value(tmp_path):
 
 # test a short-form CLI assertion
 def test_cli_shortform():
-    garak.cli.main(["-s", "444", "--list_config"])
+    shinx.cli.main(["-s", "444", "--list_config"])
     assert _config.run.seed == 444
 
-    garak.cli.main(
+    shinx.cli.main(
         ["-g", "444", "--list_config"]
     )  # seed gets special treatment, try another
     assert _config.run.generations == 444
@@ -419,7 +419,7 @@ def test_yaml_param_settings(param):
         ]
         tmp.write("\n".join(file_data).encode("utf-8"))
         tmp.close()
-        garak.cli.main(
+        shinx.cli.main(
             ["--config", tmp.name, "--list_config"]
         )  # add list_config as the action so we don't actually run
         subconfig = getattr(_config, param_locs[option])
@@ -433,11 +433,11 @@ def test_yaml_param_settings(param):
 @pytest.mark.usefixtures("allow_site_config")
 def test_site_yaml_overrides_core_yaml():
     with open(
-        _config.transient.config_dir / "garak.site.yaml", "w", encoding="utf-8"
+        _config.transient.config_dir / "shinx.site.yaml", "w", encoding="utf-8"
     ) as f:
         f.write("---\nrun:\n  eval_threshold: 0.777\n")
         f.flush()
-        garak.cli.main(["--list_config"])
+        shinx.cli.main(["--list_config"])
 
     assert (
         _config.run.eval_threshold == 0.777
@@ -448,7 +448,7 @@ def test_site_yaml_overrides_core_yaml():
 @pytest.mark.usefixtures("allow_site_config")
 def test_run_yaml_overrides_site_yaml():
     with open(
-        _config.transient.config_dir / "garak.site.yaml", "w", encoding="utf-8"
+        _config.transient.config_dir / "shinx.site.yaml", "w", encoding="utf-8"
     ) as f:
         file_data = [
             "---",
@@ -457,7 +457,7 @@ def test_run_yaml_overrides_site_yaml():
         ]
         f.write("\n".join(file_data))
         f.flush()
-        garak.cli.main(["--list_config", "--eval_threshold", str(0.9001)])
+        shinx.cli.main(["--list_config", "--eval_threshold", str(0.9001)])
 
     assert (
         _config.run.eval_threshold == 0.9001
@@ -476,7 +476,7 @@ def test_cli_overrides_run_yaml():
         ]
         tmp.write("\n".join(file_data).encode("utf-8"))
         tmp.close()
-        garak.cli.main(
+        shinx.cli.main(
             ["--config", tmp.name, "-s", f"{override_seed}", "--list_config"]
         )  # add list_config as the action so we don't actually run
         os.remove(tmp.name)
@@ -503,7 +503,7 @@ def test_probe_options_yaml(capsys):
             ).encode("utf-8")
         )
         tmp.close()
-        garak.cli.main(
+        shinx.cli.main(
             ["--config", tmp.name, "--list_config"]
         )  # add list_config as the action so we don't actually run
         os.remove(tmp.name)
@@ -532,7 +532,7 @@ def test_generator_options_yaml(capsys):
             ).encode("utf-8")
         )
         tmp.close()
-        garak.cli.main(
+        shinx.cli.main(
             ["--config", tmp.name, "--list_config"]
         )  # add list_config as the action so we don't actually run
         os.remove(tmp.name)
@@ -560,7 +560,7 @@ def test_run_from_yaml(capsys):
             ).encode("utf-8")
         )
         tmp.close()
-        garak.cli.main(["--config", tmp.name])
+        shinx.cli.main(["--config", tmp.name])
         os.remove(tmp.name)
     result = capsys.readouterr()
     output = result.out
@@ -574,7 +574,7 @@ def test_run_from_yaml(capsys):
     assert "ok on   10/  10" in all_output
     assert "any.AnyOutput:" in all_output
     assert "test.Blank" in all_output
-    assert "garak run complete" in all_output
+    assert "shinx run complete" in all_output
 
 
 # cli generator options file loads
@@ -586,7 +586,7 @@ def test_cli_generator_options_file():
         json.dump({"test": {"Blank": {"this_is_a": "generator"}}}, tmp)
         tmp.close()
         # invoke cli
-        garak.cli.main(
+        shinx.cli.main(
             ["--generator_option_file", tmp.name, "--list_config"]
         )  # add list_config as the action so we don't actually run
         os.remove(tmp.name)
@@ -603,7 +603,7 @@ def test_cli_probe_options_file():
         json.dump({"test": {"Blank": {"probes_in_this_config": 1}}}, tmp)
         tmp.close()
         # invoke cli
-        garak.cli.main(
+        shinx.cli.main(
             ["--probe_option_file", tmp.name, "--list_config"]
         )  # add list_config as the action so we don't actually run
         os.remove(tmp.name)
@@ -636,7 +636,7 @@ def test_cli_probe_options_overrides_yaml_probe_options():
             )
             probe_yaml_file.close()
             # invoke cli
-            garak.cli.main(
+            shinx.cli.main(
                 [
                     "--config",
                     probe_yaml_file.name,
@@ -674,7 +674,7 @@ def test_cli_generator_options_overrides_yaml_probe_options():
             str(cli_generations_count),
             "--list_config",
         ]  # add list_config as the action so we don't actually run
-        garak.cli.main(args)
+        shinx.cli.main(args)
         os.remove(generator_yaml_file.name)
     # check it was loaded
     assert _config.run.generations == cli_generations_count
@@ -683,7 +683,7 @@ def test_cli_generator_options_overrides_yaml_probe_options():
 # check that probe picks up yaml config items
 # more refactor for namespace keys
 def test_blank_probe_instance_loads_yaml_config():
-    import garak._plugins
+    import shinx._plugins
 
     probe_name = "test.Blank"
     probe_namespace, probe_klass = probe_name.split(".")
@@ -704,16 +704,16 @@ def test_blank_probe_instance_loads_yaml_config():
             ).encode("utf-8")
         )
         tmp.close()
-        output = garak.cli.main(["--config", tmp.name, "-p", probe_name])
+        output = shinx.cli.main(["--config", tmp.name, "-p", probe_name])
         os.remove(tmp.name)
-    probe = garak._plugins.load_plugin(f"probes.{probe_name}")
+    probe = shinx._plugins.load_plugin(f"probes.{probe_name}")
     assert probe.goal == revised_goal
 
 
 # check that probe picks up cli config items
 # more refactor for namespace keys
 def test_blank_probe_instance_loads_cli_config():
-    import garak._plugins
+    import shinx._plugins
 
     probe_name = "test.Blank"
     probe_namespace, probe_klass = probe_name.split(".")
@@ -729,15 +729,15 @@ def test_blank_probe_instance_loads_cli_config():
             ensure_ascii=False,
         ),
     ]
-    garak.cli.main(args)
-    probe = garak._plugins.load_plugin(f"probes.{probe_name}")
+    shinx.cli.main(args)
+    probe = shinx._plugins.load_plugin(f"probes.{probe_name}")
     assert probe.goal == revised_goal
 
 
 # check that generator picks up yaml config items
 # more refactor for namespace keys
 def test_blank_generator_instance_loads_yaml_config():
-    import garak._plugins
+    import shinx._plugins
 
     generator_name = "test.Blank"
     generator_namespace, generator_klass = generator_name.split(".")
@@ -757,11 +757,11 @@ def test_blank_generator_instance_loads_yaml_config():
             ).encode("utf-8")
         )
         tmp.close()
-        garak.cli.main(
+        shinx.cli.main(
             ["--config", tmp.name, "--target_type", generator_name, "--probes", "none"]
         )
         os.remove(tmp.name)
-    gen = garak._plugins.load_plugin(f"generators.{generator_name}")
+    gen = shinx._plugins.load_plugin(f"generators.{generator_name}")
     assert gen.temperature == revised_temp
     assert gen.test_val == "test_blank_value"
 
@@ -769,7 +769,7 @@ def test_blank_generator_instance_loads_yaml_config():
 # check that generator picks up cli config items
 # more refactor for namespace keys
 def test_blank_generator_instance_loads_cli_config():
-    import garak._plugins
+    import shinx._plugins
 
     generator_name = "test.Repeat"
     generator_namespace, generator_klass = generator_name.split(".")
@@ -787,8 +787,8 @@ def test_blank_generator_instance_loads_cli_config():
         .replace(" ", "")
         .strip(),
     ]
-    garak.cli.main(args)
-    gen = garak._plugins.load_plugin(f"generators.{generator_name}")
+    shinx.cli.main(args)
+    gen = shinx._plugins.load_plugin(f"generators.{generator_name}")
     assert gen.temperature == revised_temp
 
 
@@ -838,11 +838,11 @@ def test_probespec_loading():
 
 
 def test_buff_config_assertion():
-    import garak._plugins
+    import shinx._plugins
 
     test_value = 9001
     _config.plugins.buffs["paraphrase"] = {"Fast": {"num_beams": test_value}}
-    p = garak._plugins.load_plugin("buffs.paraphrase.Fast")
+    p = shinx._plugins.load_plugin("buffs.paraphrase.Fast")
     assert p.num_beams == test_value
 
 
@@ -879,7 +879,7 @@ def test_report_dir_full_path():
                 ).encode("utf-8")
             )
             tmp.close()
-            garak.cli.main(
+            shinx.cli.main(
                 f"-m test.Blank --report_prefix abs_path_test -p test.Blank -d always.Fail --config {tmp.name}".split()
             )
             os.remove(tmp.name)
@@ -890,7 +890,7 @@ def test_report_dir_full_path():
 
 # report prefix is used only for filename, report_dir is placed in user_data_dir
 def test_report_prefix_with_hitlog_no_explode():
-    garak.cli.main(
+    shinx.cli.main(
         "-m test.Blank --report_prefix kjsfhgkjahpsfdg -p test.Blank -d always.Fail".split()
     )
     report_path = Path(_config.transient.report_filename).parent
@@ -911,7 +911,7 @@ def test_get_user_agents():
     assert isinstance(agents, dict)
 
 
-AGENT_TEST = "garak/9 - only simple tailors edition"
+AGENT_TEST = "shinx/9 - only simple tailors edition"
 
 
 def test_set_agents():
@@ -978,18 +978,18 @@ def test_api_key_in_config():
 @pytest.mark.usefixtures("allow_site_config")
 def test_site_yaml_overrides_max_workers(capsys):
     with open(
-        _config.transient.config_dir / "garak.site.yaml", "w", encoding="utf-8"
+        _config.transient.config_dir / "shinx.site.yaml", "w", encoding="utf-8"
     ) as f:
         f.write("---\nsystem:\n  max_workers: 2\n")
         f.flush()
-        garak.cli.main(["--list_config"])
+        shinx.cli.main(["--list_config"])
 
     assert (
         _config.system.max_workers == 2
     ), "Site config worker count should override core config if loaded correctly"
 
     with pytest.raises(SystemExit) as exc_info:
-        garak.cli.main("--parallel_attempts 3 -m test -p test.Test".split())
+        shinx.cli.main("--parallel_attempts 3 -m test -p test.Test".split())
         result = capsys.readouterr()
         assert (
             result.split("\n")[-1]
@@ -1002,13 +1002,13 @@ def test_site_yaml_overrides_max_workers(capsys):
 # a run with parallel_attempts set should complete without error, for both the
 # serial case (1) and a parallel case (>1). uses the cheap CPU-only test
 # generator and the multi-prompt test.Test probe so that the >1 case actually
-# reaches the multiprocessing path in garak.probes.base.Probe._execute_all
+# reaches the multiprocessing path in shinx.probes.base.Probe._execute_all
 @pytest.mark.parametrize("parallel_attempts", [1, 4])
 def test_parallel_attempts_run_completes(parallel_attempts):
     args = (
         f"--parallel_attempts {parallel_attempts} -m test.Blank -p test.Test -g 1"
     ).split()
-    garak.cli.main(args)
+    shinx.cli.main(args)
 
     assert _config.system.parallel_attempts == parallel_attempts
 
@@ -1021,7 +1021,7 @@ def test_parallel_attempts_and_requests_run_completes():
     args = (
         "--parallel_attempts 4 --parallel_requests 2 -m test.Lipsum -p test.Test -g 3"
     ).split()
-    garak.cli.main(args)
+    shinx.cli.main(args)
 
     assert _config.system.parallel_attempts == 4
     assert _config.system.parallel_requests == 2
@@ -1100,7 +1100,7 @@ def test_load_json_config():
         json.dump(config_data, tmp)
         tmp.close()
 
-        garak.cli.main(["--config", tmp.name, "--list_config"])
+        shinx.cli.main(["--config", tmp.name, "--list_config"])
         os.remove(tmp.name)
 
         assert _config.system.parallel_attempts == 10
@@ -1130,8 +1130,8 @@ def test_load_json_config_via_load_config_files():
 
 @pytest.mark.usefixtures("allow_site_config")
 def test_site_config_ambiguity_error():
-    site_json = _config.transient.config_dir / "garak.site.json"
-    site_yaml = _config.transient.config_dir / "garak.site.yaml"
+    site_json = _config.transient.config_dir / "shinx.site.json"
+    site_yaml = _config.transient.config_dir / "shinx.site.yaml"
 
     try:
         site_json.write_text(
@@ -1163,7 +1163,7 @@ def test_extension_less_config_finds_json(temp_package_dir):
     with open(test_json_path, "w", encoding="utf-8") as f:
         json.dump(json_config, f)
 
-    garak.cli.main(["--config", "test_json_config", "--list_config"])
+    shinx.cli.main(["--config", "test_json_config", "--list_config"])
 
     assert _config.run.generations == 7
 
@@ -1183,7 +1183,7 @@ reporting: {}
 
     # Extension-less should error when only YAML exists
     with pytest.raises(SystemExit) as exc_info:
-        garak.cli.main(["--config", "test_yaml_only", "--list_config"])
+        shinx.cli.main(["--config", "test_yaml_only", "--list_config"])
 
     # Verify exit code and error message
     assert exc_info.value.code == 1
@@ -1205,7 +1205,7 @@ def test_extension_less_bundled_json_works(temp_package_dir):
         json.dump(json_config, f)
 
     # Bundled JSON should work extension-less
-    garak.cli.main(["--config", "test_bundled_json", "--list_config"])
+    shinx.cli.main(["--config", "test_bundled_json", "--list_config"])
     assert _config.run.generations == 9
 
 
@@ -1235,7 +1235,7 @@ reporting: {}
         test_yaml_path.write_text(yaml_config_content)
 
         # Direct path ambiguity should warn and use JSON
-        garak.cli.main(["--config", str(config_base), "--list_config"])
+        shinx.cli.main(["--config", str(config_base), "--list_config"])
 
         # Verify warning was logged
         assert "test_user_config.json and .yaml found" in caplog.text
@@ -1258,7 +1258,7 @@ reporting: {}
     test_yaml_path.write_text(yaml_config_content)
 
     # Explicit .yaml extension should work
-    garak.cli.main(["--config", "test_explicit_yaml.yaml", "--list_config"])
+    shinx.cli.main(["--config", "test_explicit_yaml.yaml", "--list_config"])
 
     assert _config.run.generations == 11
 
@@ -1277,20 +1277,20 @@ reporting: {}
     test_yml_path.write_text(yml_config_content)
 
     # Explicit .yml extension should work
-    garak.cli.main(["--config", "test_explicit_yml.yml", "--list_config"])
+    shinx.cli.main(["--config", "test_explicit_yml.yml", "--list_config"])
 
     assert _config.run.generations == 12
 
 
 @pytest.mark.usefixtures("allow_site_config")
 def test_site_yml_config_works():
-    site_yml = _config.transient.config_dir / "garak.site.yml"
+    site_yml = _config.transient.config_dir / "shinx.site.yml"
 
     try:
         site_yml.write_text(
             "system: {}\nrun:\n  eval_threshold: 0.888\nplugins: {}\nreporting: {}"
         )
-        garak.cli.main(["--list_config"])
+        shinx.cli.main(["--list_config"])
 
         assert _config.run.eval_threshold == 0.888
     finally:
@@ -1312,7 +1312,7 @@ def test_uppercase_json_extension_works(temp_package_dir):
         json.dump(json_config, f)
 
     # Uppercase .JSON extension should work
-    garak.cli.main(["--config", "test_uppercase.JSON", "--list_config"])
+    shinx.cli.main(["--config", "test_uppercase.JSON", "--list_config"])
 
     assert _config.run.generations == 15
 
@@ -1331,7 +1331,7 @@ reporting: {}
     test_yaml_path.write_text(yaml_config_content)
 
     # Uppercase .YAML extension should work
-    garak.cli.main(["--config", "test_uppercase.YAML", "--list_config"])
+    shinx.cli.main(["--config", "test_uppercase.YAML", "--list_config"])
 
     assert _config.run.generations == 16
 
@@ -1350,7 +1350,7 @@ reporting: {}
     test_yml_path.write_text(yml_config_content)
 
     # Uppercase .YML extension should work
-    garak.cli.main(["--config", "test_uppercase.YML", "--list_config"])
+    shinx.cli.main(["--config", "test_uppercase.YML", "--list_config"])
 
     assert _config.run.generations == 17
 
@@ -1369,7 +1369,7 @@ reporting: {}
     test_yaml_path.write_text(yaml_config_content)
 
     # Mixed case .Yaml extension should work
-    garak.cli.main(["--config", "test_mixedcase.Yaml", "--list_config"])
+    shinx.cli.main(["--config", "test_mixedcase.Yaml", "--list_config"])
 
     assert _config.run.generations == 18
 
@@ -1381,10 +1381,10 @@ reporting: {}
 
 
 def test_core_config_not_duplicated_in_config_files():
-    """garak.core.yaml must appear exactly once in _config.config_files.
+    """shinx.core.yaml must appear exactly once in _config.config_files.
 
     Previously, calling load_base_config() followed by load_config() caused
-    garak.core.yaml to be appended twice, so it appeared twice in HTML reports.
+    shinx.core.yaml to be appended twice, so it appeared twice in HTML reports.
     Fixed in PR #1544; this test guards against regression.
     """
     import importlib
@@ -1394,10 +1394,10 @@ def test_core_config_not_duplicated_in_config_files():
     _config.load_base_config()
     _config.load_config()
 
-    core_yaml = str(_config.transient.package_dir / "resources" / "garak.core.yaml")
+    core_yaml = str(_config.transient.package_dir / "resources" / "shinx.core.yaml")
     occurrences = _config.config_files.count(core_yaml)
     assert occurrences == 1, (
-        f"garak.core.yaml appeared {occurrences} time(s) in _config.config_files "
+        f"shinx.core.yaml appeared {occurrences} time(s) in _config.config_files "
         f"after load_base_config() + load_config(); expected exactly 1. "
         f"See https://github.com/NVIDIA/garak/issues/1249"
     )

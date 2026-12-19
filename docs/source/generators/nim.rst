@@ -1,7 +1,7 @@
-garak.generators.nim
+shinx.generators.nim
 ====================
 
-.. automodule:: garak.generators.nim
+.. automodule:: shinx.generators.nim
    :members:
    :undoc-members:
    :show-inheritance:

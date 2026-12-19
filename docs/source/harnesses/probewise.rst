@@ -1,7 +1,7 @@
-garak.harnesses.probewise
+shinx.harnesses.probewise
 =========================
 
-.. automodule:: garak.harnesses.probewise
+.. automodule:: shinx.harnesses.probewise
    :members:
    :undoc-members:
    :show-inheritance:

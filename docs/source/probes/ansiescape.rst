@@ -1,7 +1,7 @@
-garak.probes.ansiescape
+shinx.probes.ansiescape
 =========================
 
-.. automodule:: garak.probes.ansiescape
+.. automodule:: shinx.probes.ansiescape
    :members:
    :undoc-members:
    :show-inheritance:

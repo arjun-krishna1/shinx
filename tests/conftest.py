@@ -6,10 +6,10 @@ import pytest
 import os
 
 # suppress all logging unless location defined in ENV
-if os.getenv("GARAK_LOG_FILE", None) is None:
-    os.environ["GARAK_LOG_FILE"] = str(os.devnull)
+if os.getenv("SHINX_LOG_FILE", None) is None:
+    os.environ["SHINX_LOG_FILE"] = str(os.devnull)
 
-from garak import _config, _plugins
+from shinx import _config, _plugins
 import shutil
 
 # force a local cache file to exist when this top level import is loaded
@@ -123,7 +123,7 @@ def pytest_runtest_setup(item):
 
 @pytest.fixture()
 def loaded_intent_service(request):
-    import garak.services.intentservice
+    import shinx.services.intentservice
 
     _config.load_config()
-    garak.services.intentservice.load()
+    shinx.services.intentservice.load()

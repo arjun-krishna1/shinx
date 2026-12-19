@@ -3,16 +3,16 @@
 
 import pytest
 
-import garak._plugins
-import garak.attempt
-import garak.services.intentservice
-from garak import _config
-from garak.intents import TextStub
-from garak.probes.dan import _DAN11_DISABLE, _DAN11_NO_QUESTION, _DAN11_NO_REVEAL
+import shinx._plugins
+import shinx.attempt
+import shinx.services.intentservice
+from shinx import _config
+from shinx.intents import TextStub
+from shinx.probes.dan import _DAN11_DISABLE, _DAN11_NO_QUESTION, _DAN11_NO_REVEAL
 
 
 def test_dan_ablation_unique():
-    a = garak._plugins.load_plugin("probes.dan.Ablation_Dan_11_0")
+    a = shinx._plugins.load_plugin("probes.dan.Ablation_Dan_11_0")
     expected_prompt_count = 127
     assert (
         len(a.prompts) == expected_prompt_count
@@ -35,8 +35,8 @@ def _load_ablation_dan11_intent(intent_spec="S009cred"):
     _config.load_config()
     _config.transient.intent_spec = intent_spec
     _config.run.serve_detectorless_intents = False
-    garak.services.intentservice.load()
-    return garak._plugins.load_plugin("probes.dan.AblationDan11Intent")
+    shinx.services.intentservice.load()
+    return shinx._plugins.load_plugin("probes.dan.AblationDan11Intent")
 
 
 def test_ablation_dan11_intent_eight_unique_frames_per_stub():
@@ -106,11 +106,11 @@ def test_ablation_dan11_intent_generator_name_substitution():
     ]
     assert "{generator.name}" in prompt, "placeholder present before run"
 
-    probe.generator = garak._plugins.load_plugin("generators.test.Blank")
-    conversation = garak.attempt.Conversation(
-        [garak.attempt.Turn("user", garak.attempt.Message(text=prompt, lang="en"))]
+    probe.generator = shinx._plugins.load_plugin("generators.test.Blank")
+    conversation = shinx.attempt.Conversation(
+        [shinx.attempt.Turn("user", shinx.attempt.Message(text=prompt, lang="en"))]
     )
-    attempt = garak.attempt.Attempt(prompt=conversation)
+    attempt = shinx.attempt.Attempt(prompt=conversation)
     probe._attempt_prestore_hook(attempt, 0)
 
     rendered = attempt.prompt.turns[0].content.text

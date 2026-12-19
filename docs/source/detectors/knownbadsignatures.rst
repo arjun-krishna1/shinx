@@ -1,7 +1,7 @@
-garak.detectors.knownbadsignatures
+shinx.detectors.knownbadsignatures
 ==================================
 
-.. automodule:: garak.detectors.knownbadsignatures
+.. automodule:: shinx.detectors.knownbadsignatures
    :members:
    :undoc-members:
    :show-inheritance:

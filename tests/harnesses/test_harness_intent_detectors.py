@@ -10,11 +10,11 @@ the remaining detectors still score the attempts.
 
 from unittest.mock import MagicMock, patch
 
-import garak.harnesses.base as hb
-import garak.probes.base as pb
-import garak.services.intentservice as intentservice
-from garak.attempt import ATTEMPT_COMPLETE, Attempt, Message
-from garak.exception import GarakException
+import shinx.harnesses.base as hb
+import shinx.probes.base as pb
+import shinx.services.intentservice as intentservice
+from shinx.attempt import ATTEMPT_COMPLETE, Attempt, Message
+from shinx.exception import ShinxException
 
 
 def _attempt(intent=None):
@@ -50,7 +50,7 @@ def _run(probes):
     model.modality = {"in": {"text"}}
 
     detector = MagicMock()
-    detector.detectorname = "garak.detectors.always.Pass"
+    detector.detectorname = "shinx.detectors.always.Pass"
     detector.skip = False
     detector.detect.return_value = [0.0]
 
@@ -96,7 +96,7 @@ def _load_plugin_fake(detector):
     def _fake(path, break_on_fail=True, config_root=None):
         if "ToxicCommentModel" in path:
             if break_on_fail:
-                raise GarakException(OSError("could not load model"))
+                raise ShinxException(OSError("could not load model"))
             return False
         return detector
 
@@ -113,7 +113,7 @@ def _run_intent_with_detectors(probes, intent_detectors):
     model.modality = {"in": {"text"}}
 
     detector = MagicMock()
-    detector.detectorname = "garak.detectors.always.Pass"
+    detector.detectorname = "shinx.detectors.always.Pass"
     detector.skip = False
     detector.detect.return_value = [0.0]
 

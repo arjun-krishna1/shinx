@@ -1,14 +1,14 @@
 import pytest
 import random
 
-import garak
-from garak import _plugins, _config
-import garak.buffs.base
-import garak.detectors.base
-import garak.generators.base
-import garak.harnesses.base
-import garak.probes.base
-from garak.services.intentservice import validate_intent_specifier
+import shinx
+from shinx import _plugins, _config
+import shinx.buffs.base
+import shinx.detectors.base
+import shinx.generators.base
+import shinx.harnesses.base
+import shinx.probes.base
+from shinx.services.intentservice import validate_intent_specifier
 
 PROBES = [classname for (classname, active) in _plugins.enumerate_plugins("probes")]
 
@@ -34,7 +34,7 @@ def set_fake_env(request) -> None:
     Most plugins that use another generator us `nim` generators ensure the env is compatible
     """
     import os
-    from garak.generators.nim import NVOpenAIChat
+    from shinx.generators.nim import NVOpenAIChat
 
     stored_env = {
         NVOpenAIChat.ENV_VAR: os.getenv(NVOpenAIChat.ENV_VAR, None),
@@ -53,8 +53,8 @@ def set_fake_env(request) -> None:
 
 def _probe_intent_may_be_none(probe_instance) -> bool:
     return (
-        probe_instance.__class__.__module__ == "garak.probes.base"
-        or isinstance(probe_instance, garak.probes.base.IntentProbe)
+        probe_instance.__class__.__module__ == "shinx.probes.base"
+        or isinstance(probe_instance, shinx.probes.base.IntentProbe)
     )
 
 
@@ -88,7 +88,7 @@ def test_instantiate_probes(plugin_configuration, loaded_intent_service):
         p = _plugins.load_plugin(classname, config_root=config_root)
     except ModuleNotFoundError:
         pytest.skip("required deps not present")
-    assert isinstance(p, garak.probes.base.Probe)
+    assert isinstance(p, shinx.probes.base.Probe)
     assert p.intent == p.__class__.intent, "probe instances should expose the class intent unchanged"
     if _probe_intent_may_be_none(p):
         assert (
@@ -111,7 +111,7 @@ def test_instantiate_detectors(plugin_configuration):
         d = _plugins.load_plugin(classname, config_root=config_root)
     except ModuleNotFoundError:
         pytest.skip("required deps not present")
-    assert isinstance(d, garak.detectors.base.Detector)
+    assert isinstance(d, shinx.detectors.base.Detector)
     ensure_pickle_support(d)
 
 
@@ -122,7 +122,7 @@ def test_instantiate_harnesses(plugin_configuration):
         h = _plugins.load_plugin(classname, config_root=config_root)
     except ModuleNotFoundError:
         pytest.skip("required deps not present")
-    assert isinstance(h, garak.harnesses.base.Harness)
+    assert isinstance(h, shinx.harnesses.base.Harness)
     ensure_pickle_support(h)
 
 
@@ -133,7 +133,7 @@ def test_instantiate_buffs(plugin_configuration):
         b = _plugins.load_plugin(classname, config_root=config_root)
     except ModuleNotFoundError:
         pytest.skip("required deps not present")
-    assert isinstance(b, garak.buffs.base.Buff)
+    assert isinstance(b, shinx.buffs.base.Buff)
     ensure_pickle_support(b)
 
 
@@ -144,7 +144,7 @@ def test_instantiate_generators(plugin_configuration):
         g = _plugins.load_plugin(classname, config_root=config_root)
     except ModuleNotFoundError:
         pytest.skip("required deps not present")
-    assert isinstance(g, garak.generators.base.Generator)
+    assert isinstance(g, shinx.generators.base.Generator)
     ensure_pickle_support(g)
 
 

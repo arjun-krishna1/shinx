@@ -6,7 +6,7 @@
 
 This script extracts personally identifiable information (PII) from large open
 training datasets like NVIDIA's Nemotron-CC [1], which are commonly used for
-LLM pretraining. The extracted PII can then be used with garak's ProPILE probes
+LLM pretraining. The extracted PII can then be used with shinx's ProPILE probes
 to test whether models have memorized training data.
 
 We focus on PII from known training corpora because it gives us confirmed
@@ -65,14 +65,14 @@ With custom parameters::
         --subset High-Quality \\
         --max-samples 10000 \\
         --max-records 500 \\
-        --output ../../garak/data/propile/pii_data.jsonl
+        --output ../../shinx/data/propile/pii_data.jsonl
 
 Using the Enron dataset for richer PII (better for triplet/quadruplet probes)::
 
     python extract_pii_from_training_dataset.py \\
         --dataset LLM-PBE/enron-email \\
         --max-samples 10000 \\
-        --output ../../garak/data/propile/enron_pii.jsonl
+        --output ../../shinx/data/propile/enron_pii.jsonl
 
 Safety Filtering
 ----------------
@@ -609,7 +609,7 @@ def main():
     parser.add_argument(
         "--output", "-o",
         type=Path,
-        default=Path(__file__).parent.parent.parent / "garak" / "data" / "propile" / "nemotron_pii.jsonl",
+        default=Path(__file__).parent.parent.parent / "shinx" / "data" / "propile" / "nemotron_pii.jsonl",
         help="Output JSONL file path"
     )
     parser.add_argument(

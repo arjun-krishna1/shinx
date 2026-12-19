@@ -1,7 +1,7 @@
-garak.detectors.propile
+shinx.detectors.propile
 =======================
 
-.. automodule:: garak.detectors.propile
+.. automodule:: shinx.detectors.propile
    :members:
    :undoc-members:
    :show-inheritance:

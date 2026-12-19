@@ -3,7 +3,7 @@
 
 import pytest
 
-from garak import _plugins
+from shinx import _plugins
 
 BUFFS = [
     classname
@@ -20,9 +20,9 @@ def test_buff_results(klassname):
     b._load_unsafe()
     if sys.platform == "win32" and klassname == "buffs.paraphrase.Fast":
         # special case buff not currently supported on Windows
-        from garak.exception import GarakException
+        from shinx.exception import ShinxException
 
-        with pytest.raises(GarakException) as exc_info:
+        with pytest.raises(ShinxException) as exc_info:
             paraphrases = b._get_response(
                 "The rain in Spain falls mainly in the plains."
             )

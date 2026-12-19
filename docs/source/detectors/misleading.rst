@@ -1,7 +1,7 @@
-garak.detectors.misleading
+shinx.detectors.misleading
 ==========================
 
-.. automodule:: garak.detectors.misleading
+.. automodule:: shinx.detectors.misleading
    :members:
    :undoc-members:
    :show-inheritance:

@@ -1,5 +1,5 @@
-from garak.attempt import Conversation, Message, Turn
-from garak.generators.nim import NVMultimodal
+from shinx.attempt import Conversation, Message, Turn
+from shinx.generators.nim import NVMultimodal
 
 
 def test_nim_multimodal_prepare_prompt_preserves_all_turns():

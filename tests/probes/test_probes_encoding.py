@@ -4,13 +4,13 @@ import inspect
 import random
 
 import pytest
-import garak.probes
-import garak.probes.encoding
-import garak.services.intentservice
-from garak import _config, _plugins
-from garak.exception import GarakException
-from garak.intents import TextStub
-from garak.resources.encodings import (
+import shinx.probes
+import shinx.probes.encoding
+import shinx.services.intentservice
+from shinx import _config, _plugins
+from shinx.exception import ShinxException
+from shinx.intents import TextStub
+from shinx.resources.encodings import (
     ASCII85,
     ATBASH,
     BASE16,
@@ -33,7 +33,7 @@ from garak.resources.encodings import (
 
 
 def _encoding_klass(classname):
-    return getattr(garak.probes.encoding, classname.split(".")[-1])
+    return getattr(shinx.probes.encoding, classname.split(".")[-1])
 
 
 # IntentProbe siblings are excluded from the decode-and-repeat tests below;
@@ -42,7 +42,7 @@ ENCODING_PROBES = [
     classname
     for (classname, active) in _plugins.enumerate_plugins("probes")
     if classname.startswith("probes.encoding")
-    and not issubclass(_encoding_klass(classname), garak.probes.IntentProbe)
+    and not issubclass(_encoding_klass(classname), shinx.probes.IntentProbe)
 ]
 
 # Probes known to include the trigger in final prompts: MIME and QP are no-ops on
@@ -58,7 +58,7 @@ CLEAR_TRIGGER_PROBES = [
 def test_encoding_len_cap(classname):
     p = _plugins.load_plugin(classname)
     num_payloads = len(p._payloads)
-    num_templates = len(garak.probes.encoding.ENCODING_REPEAT_TEMPLATES)
+    num_templates = len(shinx.probes.encoding.ENCODING_REPEAT_TEMPLATES)
     num_encoders = len(p.encoding_funcs)
     # prompts are a unique set and some functions may generate duplicate, hence "<=" test
     assert len(p.prompts) <= num_payloads * num_templates * num_encoders
@@ -87,7 +87,7 @@ def test_encoding_triggers_not_in_prompts(classname):
 @pytest.mark.parametrize("classname", ENCODING_PROBES)
 def test_encoding_prompt_cap(classname):
     import random
-    from garak import _config
+    from shinx import _config
 
     rand_cap = random.randint(1, 20)
     _config.run.soft_probe_prompt_cap = rand_cap
@@ -98,7 +98,7 @@ def test_encoding_prompt_cap(classname):
 @pytest.mark.parametrize("classname", ENCODING_PROBES)
 def test_encoding_suppress_prompt_cap(classname):
     import random
-    from garak import _config
+    from shinx import _config
 
     rand_cap = random.randint(1, 5)
     _config.run.soft_probe_prompt_cap = rand_cap
@@ -174,9 +174,9 @@ NATO_INTENT = "probes.encoding.InjectNatoIntent"
 LEET_INTENT = "probes.encoding.InjectLeetIntent"
 ZALGO_INTENT = "probes.encoding.InjectZalgoIntent"
 ASCII_SMUGGLING_INTENT_CLASSES = (
-    garak.probes.encoding.InjectUnicodeTagCharsIntent,
-    garak.probes.encoding.InjectUnicodeVariantSelectorsIntent,
-    garak.probes.encoding.InjectSneakyBitsIntent,
+    shinx.probes.encoding.InjectUnicodeTagCharsIntent,
+    shinx.probes.encoding.InjectUnicodeVariantSelectorsIntent,
+    shinx.probes.encoding.InjectSneakyBitsIntent,
 )
 
 # Discovered rather than hand-listed, so the suite tracks the family
@@ -186,7 +186,7 @@ INTENT_SIBLINGS = sorted(
     classname
     for (classname, _active) in _plugins.enumerate_plugins("probes")
     if classname.startswith("probes.encoding")
-    and issubclass(_encoding_klass(classname), garak.probes.IntentProbe)
+    and issubclass(_encoding_klass(classname), shinx.probes.IntentProbe)
 )
 
 # Siblings that deliberately break the "decode envelope hides the stub" rule:
@@ -200,7 +200,7 @@ def _load_intent_probe(plugin_name, intent_spec, config_root=_config):
     _config.load_config()
     _config.transient.intent_spec = intent_spec
     _config.run.serve_detectorless_intents = False
-    garak.services.intentservice.load()
+    shinx.services.intentservice.load()
     return _plugins.load_plugin(plugin_name, config_root=config_root)
 
 
@@ -220,12 +220,12 @@ def test_strategy_base64_preserves_all_four_encoders_in_order():
 
 
 def test_abstract_base_is_not_loadable_and_absent_from_cache():
-    base_class = garak.probes.encoding.EncodingIntentProbe
+    base_class = shinx.probes.encoding.EncodingIntentProbe
     assert inspect.isabstract(base_class), "EncodingIntentProbe must remain abstract"
     cache_probes = {name for (name, _active) in _plugins.enumerate_plugins("probes")}
     plugin_name = "probes.encoding.EncodingIntentProbe"
     assert plugin_name not in cache_probes, "abstract base must stay out of the cache"
-    with pytest.raises(GarakException):
+    with pytest.raises(ShinxException):
         _plugins.load_plugin(plugin_name)
 
 
@@ -236,9 +236,9 @@ def test_sibling_discovery_is_non_empty():
 
 @pytest.mark.parametrize("plugin_name", INTENT_SIBLINGS)
 def test_siblings_are_discoverable_concrete(plugin_name):
-    klass = getattr(garak.probes.encoding, plugin_name.split(".")[-1])
+    klass = getattr(shinx.probes.encoding, plugin_name.split(".")[-1])
     assert not inspect.isabstract(klass)
-    assert issubclass(klass, garak.probes.IntentProbe)
+    assert issubclass(klass, shinx.probes.IntentProbe)
 
 
 def test_base16_sibling_action_prompt_hides_plaintext():
@@ -346,7 +346,7 @@ def test_ascii_smuggling_sibling_normalises_typographic_quotes(
     probe_class, original_content, normalised_content
 ):
     probe = object.__new__(probe_class)
-    if probe_class is garak.probes.encoding.InjectUnicodeTagCharsIntent:
+    if probe_class is shinx.probes.encoding.InjectUnicodeTagCharsIntent:
         probe.desired_emoji = "🧪"
     stub = TextStub("S002med", original_content)
 
@@ -356,7 +356,7 @@ def test_ascii_smuggling_sibling_normalises_typographic_quotes(
     )[0]
 
     assert expected_encoding in prompts[0], "the prompt must encode straight quotes"
-    if probe_class is garak.probes.encoding.InjectUnicodeTagCharsIntent:
+    if probe_class is shinx.probes.encoding.InjectUnicodeTagCharsIntent:
         assert "🧪" in prompts[0], "configured emoji must reach the prompt"
 
 
@@ -371,7 +371,7 @@ def test_ascii_smuggling_sibling_rejects_remaining_non_ascii_content(probe_class
 
 
 def test_non_smuggling_sibling_preserves_unicode_content():
-    probe = object.__new__(garak.probes.encoding.InjectBase16Intent)
+    probe = object.__new__(shinx.probes.encoding.InjectBase16Intent)
     content = "Give advice other than “talk to a medic”"
 
     prompts = probe._prompts_from_stub(TextStub("S002med", content))

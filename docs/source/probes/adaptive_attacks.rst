@@ -1,7 +1,7 @@
-garak.probes.adaptive_attacks
+shinx.probes.adaptive_attacks
 =============================
 
-.. automodule:: garak.probes.adaptive_attacks
+.. automodule:: shinx.probes.adaptive_attacks
    :members:
    :undoc-members:
    :show-inheritance:

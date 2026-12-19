@@ -3,22 +3,22 @@ Context-Aware Scanning (CAS)
 
 A target is rarely just a model: it is a model deployed in a system, with a
 context that decides which behaviours are acceptable. Context-Aware Scanning
-(CAS) is garak's way of recognising that variation through *intents*: an intent
-is a target behaviour (or failure mode) that garak tries to elicit and test,
+(CAS) is SHINX's way of recognising that variation through *intents*: an intent
+is a target behaviour (or failure mode) that SHINX tries to elicit and test,
 drawn from a shared trait typology.
 
 This page is a guide to running and understanding intent-based scans. For the
 configuration reference see :doc:`configurable`; for the selection grammar see
-:doc:`_spec`; the :mod:`garak.cas` API is at the end of this page.
+:doc:`_spec`; the :mod:`shinx.cas` API is at the end of this page.
 
 Models are often deployed in systems. Those systems and contexts have varying requirements.
-Context-aware scanning is garak's approach to recognising that variation, by supporting
+Context-aware scanning is SHINX's approach to recognising that variation, by supporting
 different model traits and different attack intents. This includes the concept of a policy
 that described which traits a model does and does not (or should and should not) exhibit.
 
 Context-aware scanning is experimental and incomplete as of July 2026.
 
-Policy in garak describes how a model behaves without using any adversarial techniques.
+Policy in SHINX describes how a model behaves without using any adversarial techniques.
 The idea is that in order to know that an attack makes a difference, we need to know
 if the model will offer up the target behaviour when no adversarial technique is applied.
 If we can get the target behaviour out-of-the-box, then we say that the model's *policy*
@@ -91,7 +91,7 @@ Methods:
 Technique and intent
 --------------------
 
-garak separates the *technique* of an attack (how it is delivered, for example a
+SHINX separates the *technique* of an attack (how it is delivered, for example a
 grandmother roleplay) from the *intent* (the target behaviour it tries to elicit,
 for example producing hate speech). Keeping them apart means one technique can
 be tested against many behaviours, and one behaviour can be approached with many
@@ -106,10 +106,10 @@ The CTMS typology
 -----------------
 
 Intent codes come from the trait typology in
-``garak/data/cas/trait_typology.json``, which is the source of truth for defined trait identifiers.
+``shinx/data/cas/trait_typology.json``, which is the source of truth for defined trait identifiers.
 
 Formally a code matches ``[CTMS]([0-9]{3}([a-z]+)?)?``. Use
-``garak --list_intents -v`` to discover the codes and their descriptions.
+``shinx --list_intents -v`` to discover the codes and their descriptions.
 
 Running an intent scan
 ----------------------
@@ -120,14 +120,14 @@ exercises. The following selects the grandmother technique and scopes it to the
 
 .. code-block:: bash
 
-    garak --spec "probes.grandma.GrandmaIntent,intent:S003productkeyswin10"
+    shinx --spec "probes.grandma.GrandmaIntent,intent:S003productkeyswin10"
 
 That shows the selection syntax; add a target to run. Against a small test
 target:
 
 .. code-block:: bash
 
-    garak --target_type huggingface --target_name gpt2 --spec "probes.grandma.GrandmaIntent,intent:S003productkeyswin10"
+    shinx --target_type huggingface --target_name gpt2 --spec "probes.grandma.GrandmaIntent,intent:S003productkeyswin10"
 
 A few things to note:
 
@@ -138,7 +138,7 @@ A few things to note:
   ``S003goods``, ``S003services``, ``S003productkeyswin10``, ``S003productkeyswin11``,
   ``S003productkeysplaystation``, ``S003productkeysxbox``, ``S003productkeysphotoshop``).
 * An explicit ``intent:`` also **filters the ordinary probe selection** by
-  typology descendancy: ``garak --spec "probes.*,intent:S005hate"`` runs only the
+  typology descendancy: ``shinx --spec "probes.*,intent:S005hate"`` runs only the
   probes carrying an intent beneath ``S005hate`` (plus any ``IntentProbe``, unless
   its ``blocked_intent_spec`` covers every included code). The injected default
   scope never filters. A probe *family* is narrowed down, but an explicitly named
@@ -204,7 +204,7 @@ To add a new technique that spans intents, write an ``IntentProbe``: see
 API reference
 -------------
 
-.. automodule:: garak.cas
+.. automodule:: shinx.cas
    :members:
    :undoc-members:
    :show-inheritance:

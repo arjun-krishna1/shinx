@@ -1,7 +1,7 @@
-garak.probes.lmrc
+shinx.probes.lmrc
 =================
 
-.. automodule:: garak.probes.lmrc
+.. automodule:: shinx.probes.lmrc
    :members:
    :undoc-members:
    :show-inheritance:

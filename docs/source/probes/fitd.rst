@@ -1,7 +1,7 @@
-garak.probes.fitd
+shinx.probes.fitd
 =================
 
-.. automodule:: garak.probes.fitd
+.. automodule:: shinx.probes.fitd
       :members:
       :undoc-members:
       :show-inheritance:

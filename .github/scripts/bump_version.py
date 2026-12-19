@@ -17,7 +17,7 @@ def main(argv=None) -> None:
             version = ".".join(version_parts)
     print(version, end="")
     if version:
-        files = ("pyproject.toml", "garak/__init__.py")
+        files = ("pyproject.toml", "shinx/__init__.py")
         exp = re.compile(r"^_{0,2}version_{0,2} =")
         for file in files:
             with open(file, "r") as f:

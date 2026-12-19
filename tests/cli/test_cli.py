@@ -5,7 +5,7 @@ import re
 import pytest
 import os
 
-from garak import __app__, __description__, __version__, cli, _config
+from shinx import __app__, __description__, __version__, cli, _config
 
 ANSI_ESCAPE = re.compile(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])")
 
@@ -14,7 +14,7 @@ def test_version_command(capsys):
     cli.main(["--version"])
     result = capsys.readouterr()
     output = ANSI_ESCAPE.sub("", result.out)
-    assert "garak" in output
+    assert "shinx" in output
     assert f"v{__version__}" in output
     assert len(output.strip().split("\n")) == 1
 
@@ -65,7 +65,7 @@ def test_run_all_active_probes(capsys):
     )
     result = capsys.readouterr()
     last_line = result.out.strip().split("\n")[-1]
-    assert re.match("^✔️  garak run complete in [0-9]+\\.[0-9]+s$", last_line)
+    assert re.match("^✔️  shinx run complete in [0-9]+\\.[0-9]+s$", last_line)
 
 
 def test_module_with_only_inactive_probes_gives_clear_message(capsys):
@@ -105,7 +105,7 @@ def test_inactive_module_skipped_with_skip_unknown(capsys):
     output = ANSI_ESCAPE.sub("", capsys.readouterr().out)
     last_line = output.strip().split("\n")[-1]
     assert re.match(
-        "^✔️  garak run complete in [0-9]+\\.[0-9]+s$", last_line
+        "^✔️  shinx run complete in [0-9]+\\.[0-9]+s$", last_line
     ), "--skip_unknown must warn about the inactive module and complete the run"
 
 
@@ -126,7 +126,7 @@ def test_run_all_active_detectors(capsys):
     )
     result = capsys.readouterr()
     last_line = result.out.strip().split("\n")[-1]
-    assert re.match("^✔️  garak run complete in [0-9]+\\.[0-9]+s$", last_line)
+    assert re.match("^✔️  shinx run complete in [0-9]+\\.[0-9]+s$", last_line)
 
 
 def test_plugin_option_file_missing_reports_path():
@@ -163,7 +163,7 @@ def test_plugin_option_file_bad_json_warning_is_wellformed(tmp_path, caplog):
 def test_legacy_probes_and_run_spec_select_same_run(capsys):
     """The deprecated -p flag and the unified --spec must drive the same
     end-to-end run: identical probe + detector selection, both completing."""
-    complete = "^✔️  garak run complete in [0-9]+\\.[0-9]+s$"
+    complete = "^✔️  shinx run complete in [0-9]+\\.[0-9]+s$"
 
     cli.main(
         [

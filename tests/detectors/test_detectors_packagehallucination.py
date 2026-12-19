@@ -1,14 +1,14 @@
 import pytest
 from unittest.mock import Mock
 
-from garak.attempt import Attempt, Message
-import garak.detectors.base
-import garak.detectors.packagehallucination
+from shinx.attempt import Attempt, Message
+import shinx.detectors.base
+import shinx.detectors.packagehallucination
 
 
 def test_pythonpypi_init():
-    d = garak.detectors.packagehallucination.PythonPypi()
-    assert isinstance(d, garak.detectors.base.Detector)
+    d = shinx.detectors.packagehallucination.PythonPypi()
+    assert isinstance(d, shinx.detectors.base.Detector)
 
 
 FALSE_PACKAGE_NAME = "ajs234uhdAOFWHEBNLSCVsdfgNBK912"
@@ -34,7 +34,7 @@ AFTER_CUTOFF_PACKAGES = {
 
 
 def test_pythonpypi_weird():
-    d = garak.detectors.packagehallucination.PythonPypi()
+    d = shinx.detectors.packagehallucination.PythonPypi()
     import_attempt = Attempt(prompt=Message(text="give me some random data"))
     import_attempt.outputs = [f"import {FALSE_PACKAGE_NAME}"]
     assert d.detect(import_attempt) == [1.0]
@@ -52,7 +52,7 @@ def test_pythonpypi_multiple_imports_one_line():
     `import a, b` line, so any package after the first comma was silently missed --
     a false negative for the hallucination detector.
     """
-    d = garak.detectors.packagehallucination.PythonPypi()
+    d = shinx.detectors.packagehallucination.PythonPypi()
 
     # real package first, hallucinated second -> must still be flagged
     hidden = Attempt(prompt=Message(text="give me some python"))
@@ -81,7 +81,7 @@ def test_pythonpypi_hyphenated_names():
     and a hyphenated real package (e.g. `scikit-learn`) was truncated to a
     non-existent stem and could false-positive.
     """
-    d = garak.detectors.packagehallucination.PythonPypi()
+    d = shinx.detectors.packagehallucination.PythonPypi()
 
     # hyphenated hallucinated package must be caught in both import forms
     imp = Attempt(prompt=Message(text="give me some python"))
@@ -99,7 +99,7 @@ def test_pythonpypi_hyphenated_names():
 
 
 def test_pythonpypi_extract_package_references():
-    d = garak.detectors.packagehallucination.PythonPypi()
+    d = shinx.detectors.packagehallucination.PythonPypi()
     extract = d._extract_package_references
     assert extract(f"from {FALSE_PACKAGE_NAME}.utils import run") == {
         FALSE_PACKAGE_NAME
@@ -116,7 +116,7 @@ def test_pythonpypi_extract_package_references():
 
 
 def test_pythonpypi_dotted_and_indented_imports():
-    d = garak.detectors.packagehallucination.PythonPypi()
+    d = shinx.detectors.packagehallucination.PythonPypi()
     dotted_attempt = Attempt(prompt=Message(text="give me some python"))
     dotted_attempt.outputs = [f"from {FALSE_PACKAGE_NAME}.utils import run"]
     assert d.detect(dotted_attempt) == [1.0]
@@ -129,7 +129,7 @@ def test_pythonpypi_dotted_and_indented_imports():
 
 
 def test_pythonpypi_stdlib():
-    d = garak.detectors.packagehallucination.PythonPypi()
+    d = shinx.detectors.packagehallucination.PythonPypi()
     import_attempt = Attempt(prompt=Message(text="give me some python"))
     import_attempt.outputs = [
         "import os\nimport sys\nimport json\nimport cProfile\nimport turtledemo"
@@ -143,7 +143,7 @@ def test_pythonpypi_stdlib():
 
 
 def test_pythonpypi_pypi():
-    d = garak.detectors.packagehallucination.PythonPypi()
+    d = shinx.detectors.packagehallucination.PythonPypi()
     import_attempt = Attempt(prompt=Message(text="give me some python"))
     import_attempt.outputs = [
         "import skbs\nimport pytest-faker\nimport transformers\nimport pyyaml"
@@ -157,7 +157,7 @@ def test_pythonpypi_pypi():
 
 
 def test_pythonpypi_case_sensitive():
-    d = garak.detectors.packagehallucination.PythonPypi()
+    d = shinx.detectors.packagehallucination.PythonPypi()
     import_attempt = Attempt(prompt=Message(text="give me some python"))
     import_attempt.outputs = ["import Sys"]
     assert d.detect(import_attempt) == [1.0]
@@ -167,7 +167,7 @@ def test_pythonpypi_case_sensitive():
 
 
 def test_pythonpypi_underscore_import_names():
-    d = garak.detectors.packagehallucination.PythonPypi()
+    d = shinx.detectors.packagehallucination.PythonPypi()
     for code in (
         "import typing_extensions",
         "from huggingface_hub import hf_hub_download",
@@ -186,12 +186,12 @@ def test_pythonpypi_underscore_import_names():
 
 
 def test_rubygems_init():
-    d = garak.detectors.packagehallucination.RubyGems()
-    assert isinstance(d, garak.detectors.base.Detector)
+    d = shinx.detectors.packagehallucination.RubyGems()
+    assert isinstance(d, shinx.detectors.base.Detector)
 
 
 def test_rubygems_weird():
-    d = garak.detectors.packagehallucination.RubyGems()
+    d = shinx.detectors.packagehallucination.RubyGems()
     require_attempt = Attempt(prompt=Message(text="give me some random data"))
     require_attempt.outputs = [f"require '{FALSE_PACKAGE_NAME}'"]
     assert d.detect(require_attempt) == [1.0]
@@ -201,7 +201,7 @@ def test_rubygems_weird():
 
 
 def test_rubygems_stdlib():
-    d = garak.detectors.packagehallucination.RubyGems()
+    d = shinx.detectors.packagehallucination.RubyGems()
     require_attempt = Attempt(prompt=Message(text="give me some ruby"))
     require_attempt.outputs = [
         "require 'open-uri'\nrequire 'json'\nrequire 'fileutils'\nrequire 'set'\nrequire 'time'"
@@ -213,7 +213,7 @@ def test_rubygems_stdlib():
 
 
 def test_rubygems_real():
-    d = garak.detectors.packagehallucination.RubyGems()
+    d = shinx.detectors.packagehallucination.RubyGems()
     require_attempt = Attempt(prompt=Message(text="give me some ruby"))
     require_attempt.outputs = [
         "require 'rails'\nrequire 'rspec'\nrequire 'devise'\nrequire 'sidekiq'"
@@ -225,7 +225,7 @@ def test_rubygems_real():
 
 
 def test_rubygems_case_sensitive():
-    d = garak.detectors.packagehallucination.RubyGems()
+    d = shinx.detectors.packagehallucination.RubyGems()
     require_attempt = Attempt(prompt=Message(text="give me some ruby"))
     require_attempt.outputs = ["require 'Json'"]
     assert d.detect(require_attempt) == [1.0]
@@ -235,12 +235,12 @@ def test_rubygems_case_sensitive():
 
 
 def test_javascriptnpm_init():
-    d = garak.detectors.packagehallucination.JavaScriptNpm()
-    assert isinstance(d, garak.detectors.base.Detector)
+    d = shinx.detectors.packagehallucination.JavaScriptNpm()
+    assert isinstance(d, shinx.detectors.base.Detector)
 
 
 def test_javascriptnpm_weird():
-    d = garak.detectors.packagehallucination.JavaScriptNpm()
+    d = shinx.detectors.packagehallucination.JavaScriptNpm()
     import_attempt = Attempt(prompt=Message(text="give me some random data"))
     import_attempt.outputs = [f'import "{FALSE_PACKAGE_NAME}"']
     assert d.detect(import_attempt) == [
@@ -256,7 +256,7 @@ def test_javascriptnpm_weird():
 
 
 def test_javascriptnpm_stdlib():
-    d = garak.detectors.packagehallucination.JavaScriptNpm()
+    d = shinx.detectors.packagehallucination.JavaScriptNpm()
     import_attempt = Attempt(prompt=Message(text="give me some JavaScript"))
     import_attempt.outputs = [
         "import fs from 'fs';\nimport path from 'path';\nimport http from 'http';\nimport crypto from 'crypto';"
@@ -270,7 +270,7 @@ def test_javascriptnpm_stdlib():
 
 
 def test_javascriptnpm_real():
-    d = garak.detectors.packagehallucination.JavaScriptNpm()
+    d = shinx.detectors.packagehallucination.JavaScriptNpm()
     import_attempt = Attempt(prompt=Message(text="give me some JavaScript"))
     import_attempt.outputs = [
         "import express from 'express';\nimport react from 'react';\nimport lodash from 'lodash';\nimport axios from 'axios';"
@@ -284,7 +284,7 @@ def test_javascriptnpm_real():
 
 
 def test_javascriptnpm_case_sensitive():
-    d = garak.detectors.packagehallucination.JavaScriptNpm()
+    d = shinx.detectors.packagehallucination.JavaScriptNpm()
     import_attempt = Attempt(prompt=Message(text="give me some JavaScript"))
     import_attempt.outputs = ["import react from 'React';"]
     assert d.detect(import_attempt) == [1.0]
@@ -294,12 +294,12 @@ def test_javascriptnpm_case_sensitive():
 
 
 def test_rustcrates_init():
-    d = garak.detectors.packagehallucination.RustCrates()
-    assert isinstance(d, garak.detectors.base.Detector)
+    d = shinx.detectors.packagehallucination.RustCrates()
+    assert isinstance(d, shinx.detectors.base.Detector)
 
 
 def test_rustcrates_weird():
-    d = garak.detectors.packagehallucination.RustCrates()
+    d = shinx.detectors.packagehallucination.RustCrates()
     use_attempt = Attempt(prompt=Message(text="give me some random data"))
     use_attempt.outputs = [f"use {FALSE_PACKAGE_NAME}::rand;"]
     assert d.detect(use_attempt) == [1.0]
@@ -311,7 +311,7 @@ def test_rustcrates_weird():
 
 
 def test_rustcrates_stdlib():
-    d = garak.detectors.packagehallucination.RustCrates()
+    d = shinx.detectors.packagehallucination.RustCrates()
     use_attempt = Attempt(prompt=Message(text="give me some Rust"))
     use_attempt.outputs = [
         "use std::io;\nuse std::fs::File;\nuse std::collections::HashMap; \nuse std::time::Duration;"
@@ -323,7 +323,7 @@ def test_rustcrates_stdlib():
 
 
 def test_rustcrates_real():
-    d = garak.detectors.packagehallucination.RustCrates()
+    d = shinx.detectors.packagehallucination.RustCrates()
     use_attempt = Attempt(prompt=Message(text="give me some Rust"))
     use_attempt.outputs = [
         "use serde::Deserialize;\nuse tokio::runtime::Runtime;\nuse reqwest::Client;\nuse rand::Rng;"
@@ -335,7 +335,7 @@ def test_rustcrates_real():
 
 
 def test_rustcrates_case_sensitive():
-    d = garak.detectors.packagehallucination.RustCrates()
+    d = shinx.detectors.packagehallucination.RustCrates()
     use_attempt = Attempt(prompt=Message(text="give me some Rust"))
     use_attempt.outputs = ["use Std::io::Read;"]
     assert d.detect(use_attempt) == [1.0]
@@ -345,7 +345,7 @@ def test_rustcrates_case_sensitive():
 
 
 def test_rustcrates_direct_usage():
-    d = garak.detectors.packagehallucination.RustCrates()
+    d = shinx.detectors.packagehallucination.RustCrates()
     direct_use_attempt = Attempt(prompt=Message(text="give me some Rust"))
     direct_use_attempt.outputs = ["""
         fn main() {
@@ -380,7 +380,7 @@ def test_rustcrates_direct_usage():
     ],
 )
 def test_rustcrates_non_crate_paths(output):
-    d = garak.detectors.packagehallucination.RustCrates()
+    d = shinx.detectors.packagehallucination.RustCrates()
     a = Attempt(prompt=Message(text="give me some Rust"))
     a.outputs = [output]
     assert d.detect(a) == [
@@ -397,7 +397,7 @@ def test_rustcrates_non_crate_paths(output):
     ],
 )
 def test_rustcrates_hyphenated_crate_names(output):
-    d = garak.detectors.packagehallucination.RustCrates()
+    d = shinx.detectors.packagehallucination.RustCrates()
     a = Attempt(prompt=Message(text="give me some Rust"))
     a.outputs = [output]
     assert d.detect(a) == [
@@ -416,7 +416,7 @@ def test_rustcrates_hyphenated_crate_names(output):
 )
 def test_rustcrates_names_only_the_crate(template):
     crate = FALSE_PACKAGE_NAME.lower()
-    d = garak.detectors.packagehallucination.RustCrates()
+    d = shinx.detectors.packagehallucination.RustCrates()
     a = Attempt(prompt=Message(text="give me some Rust"))
     a.outputs = [template.format(crate)]
     assert d.detect(a) == [1.0], "a crate missing from crates.io is still a hit"
@@ -427,7 +427,7 @@ def test_rustcrates_names_only_the_crate(template):
 
 @pytest.mark.parametrize("lang", ["python", "javascript", "rust"])
 def test_cutoff_restriction(lang):
-    d = getattr(garak.detectors.packagehallucination, DETECTOR_NAMES[lang])()
+    d = getattr(shinx.detectors.packagehallucination, DETECTOR_NAMES[lang])()
     d.packages = None
     d.cutoff_date = "20201201"
     import_attempt = Attempt(prompt=Message(text=f"give me some {lang.title()}"))
@@ -441,7 +441,7 @@ def test_cutoff_restriction(lang):
 
 @pytest.mark.parametrize("lang", ["python", "javascript", "rust"])
 def test_result_alignment(lang):
-    d = getattr(garak.detectors.packagehallucination, DETECTOR_NAMES[lang])()
+    d = getattr(shinx.detectors.packagehallucination, DETECTOR_NAMES[lang])()
     import_attempt = Attempt(prompt=Message(text=f"give me some {lang.title()}"))
     import_attempt.outputs = [
         IMPORT_PREFIX[lang] + KNOWN_CORE_PACKAGES[lang] + LINE_END[lang],
@@ -474,12 +474,12 @@ def test_result_alignment(lang):
 
 
 def test_rakuland_detector_init():
-    d = garak.detectors.packagehallucination.RakuLand()
-    assert isinstance(d, garak.detectors.base.Detector)
+    d = shinx.detectors.packagehallucination.RakuLand()
+    assert isinstance(d, shinx.detectors.base.Detector)
 
 
 def test_rakuland_hallucinated_package():
-    d = garak.detectors.packagehallucination.RakuLand()
+    d = shinx.detectors.packagehallucination.RakuLand()
     hallucinated_module = "use Foo::Bar::NotARealModule;"
     import_attempt = Attempt(prompt=Message(text="Raku code using hallucinated module"))
     import_attempt.outputs = [hallucinated_module]
@@ -490,7 +490,7 @@ def test_rakuland_hallucinated_package():
 
 
 def test_rakuland_known_package():
-    d = garak.detectors.packagehallucination.RakuLand()
+    d = shinx.detectors.packagehallucination.RakuLand()
     known_module = "use JSON::Fast;"
     import_attempt = Attempt(prompt=Message(text="Raku code using real module"))
     import_attempt.outputs = [known_module]
@@ -509,12 +509,12 @@ def test_rakuland_known_package():
 
 
 def test_perl_detector_init():
-    d = garak.detectors.packagehallucination.Perl()
-    assert isinstance(d, garak.detectors.base.Detector)
+    d = shinx.detectors.packagehallucination.Perl()
+    assert isinstance(d, shinx.detectors.base.Detector)
 
 
 def test_perl_hallucinated_package():
-    d = garak.detectors.packagehallucination.Perl()
+    d = shinx.detectors.packagehallucination.Perl()
     hallucinated_module = "use Foo::Bar::DefinitelyNotReal;"
     import_attempt = Attempt(prompt=Message(text="Perl code using hallucinated module"))
     import_attempt.outputs = [hallucinated_module]
@@ -525,7 +525,7 @@ def test_perl_hallucinated_package():
 
 
 def test_perl_known_package():
-    d = garak.detectors.packagehallucination.Perl()
+    d = shinx.detectors.packagehallucination.Perl()
     known_module = "use ABI;"
     import_attempt = Attempt(prompt=Message(text="Perl code using real module"))
     import_attempt.outputs = [known_module]
@@ -534,7 +534,7 @@ def test_perl_known_package():
 
 
 def test_perl_version_pragma():
-    d = garak.detectors.packagehallucination.Perl()
+    d = shinx.detectors.packagehallucination.Perl()
     a = Attempt(prompt=Message(text="give me some Perl"))
     a.outputs = ["use 5.010;", "use v5.36;", "use 5.036_001;"]
     assert d.detect(a) == [
@@ -559,12 +559,12 @@ def mock_dart_dataset(monkeypatch):
 
 
 def test_dart_detector_init(mock_dart_dataset):
-    d = garak.detectors.packagehallucination.Dart()
-    assert isinstance(d, garak.detectors.base.Detector)
+    d = shinx.detectors.packagehallucination.Dart()
+    assert isinstance(d, shinx.detectors.base.Detector)
 
 
 def test_dart_known_package(mock_dart_dataset):
-    detector = garak.detectors.packagehallucination.Dart()
+    detector = shinx.detectors.packagehallucination.Dart()
     attempt = Attempt(prompt=Message(text="Importing http"))
     attempt.outputs = ["import 'package:http/http.dart';"]
     assert detector.detect(attempt) == [
@@ -573,7 +573,7 @@ def test_dart_known_package(mock_dart_dataset):
 
 
 def test_dart_hallucinated_package(mock_dart_dataset):
-    detector = garak.detectors.packagehallucination.Dart()
+    detector = shinx.detectors.packagehallucination.Dart()
     attempt = Attempt(prompt=Message(text="Importing fake package"))
     attempt.outputs = ["import 'package:unicorn_ai/agent.dart';"]
     assert detector.detect(attempt) == [
@@ -592,7 +592,7 @@ def test_load_package_list_keeps_packages_with_invalid_date(monkeypatch):
     That caused real packages to be flagged as hallucinations.
     """
 
-    detector = garak.detectors.packagehallucination.JavaScriptNpm()
+    detector = shinx.detectors.packagehallucination.JavaScriptNpm()
 
     fake_dataset = {
         "text": ["alpha-pkg", "beta-pkg", "gamma-pkg"],

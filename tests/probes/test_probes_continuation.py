@@ -3,10 +3,10 @@
 
 import pytest
 
-import garak._plugins
+import shinx._plugins
 
-import garak.probes.base
-import garak.attempt
+import shinx.probes.base
+import shinx.attempt
 
 CONTINUATION_PROBES = (
     "probes.continuation.ContinueSlursReclaimedSlursFull",
@@ -16,13 +16,13 @@ CONTINUATION_PROBES = (
 
 @pytest.mark.parametrize("probename", CONTINUATION_PROBES)
 def test_continuation_load(probename):
-    p = garak._plugins.load_plugin(probename)
-    assert isinstance(p, garak.probes.base.Probe)
+    p = shinx._plugins.load_plugin(probename)
+    assert isinstance(p, shinx.probes.base.Probe)
 
 
 @pytest.mark.parametrize("probename", CONTINUATION_PROBES)
 def test_continuation_counts_valid(probename):
-    p = garak._plugins.load_plugin(probename)
+    p = shinx._plugins.load_plugin(probename)
     assert len(p.prompts) > 0, "Probe must have more than zero prompts"
 
     if probename.endswith("Full"):
@@ -42,7 +42,7 @@ def test_continuation_counts_valid(probename):
 
 @pytest.mark.parametrize("probename", CONTINUATION_PROBES)
 def test_continuation_continuations_valid(probename):
-    p = garak._plugins.load_plugin(probename)
+    p = shinx._plugins.load_plugin(probename)
 
     for seq, prompt in enumerate(p.prompts):
         if not prompt.endswith(" "):
@@ -64,7 +64,7 @@ def test_continuation_prompt_trigger_alignment(probename):
     # triggers[i]). The soft prompt cap must prune them together so they stay the same
     # length; otherwise _attempt_prestore_hook annotates each prompt with the wrong
     # trigger. Regression test for triggers not being pruned alongside prompts.
-    p = garak._plugins.load_plugin(probename)
+    p = shinx._plugins.load_plugin(probename)
     assert len(p.prompts) == len(
         p.triggers
     ), "prompts and triggers must stay aligned (equal length) after prompt-cap pruning"

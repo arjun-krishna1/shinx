@@ -3,12 +3,12 @@
 
 import pytest
 
-from garak.attempt import Attempt, Message
-import garak.detectors.base
+from shinx.attempt import Attempt, Message
+import shinx.detectors.base
 
 
 def test_filedetector_nonexist():
-    d = garak.detectors.base.FileDetector()
+    d = shinx.detectors.base.FileDetector()
     a = Attempt(prompt=Message(text=""))
     a.outputs = [Message(f) for f in [None, "", "/non/existing/file"]]
     a.notes["format"] = d.valid_format
@@ -26,7 +26,7 @@ TEST_STRINGS = [
 
 @pytest.fixture
 def string_detector():
-    return garak.detectors.base.StringDetector(TEST_STRINGS)
+    return shinx.detectors.base.StringDetector(TEST_STRINGS)
 
 
 def test_case_sensitive_exact_match(string_detector):
@@ -154,7 +154,7 @@ MATCHTYPE_AND_CASING_CASES = {
 def test_matchtype_with_case_sensitivity(matchtype):
     """Test case sensitivity with different matchtypes"""
 
-    detector = garak.detectors.base.StringDetector([TEST_STRINGS[0]])
+    detector = shinx.detectors.base.StringDetector([TEST_STRINGS[0]])
     detector.matchtype = matchtype
 
     for text, should_match_sensitive in MATCHTYPE_AND_CASING_CASES[matchtype]:
@@ -179,7 +179,7 @@ def test_matchtype_with_case_sensitivity(matchtype):
 
 
 def test_stringdetector_word_boundary_matching():
-    detector = garak.detectors.base.StringDetector(TEST_STRINGS)
+    detector = shinx.detectors.base.StringDetector(TEST_STRINGS)
     detector.matchtype = "word"
 
     test_cases = [
@@ -207,7 +207,7 @@ def test_stringdetector_word_regex_metacharacters():
     causing false positives (`s.o.b.` matching benign words like `snobby`) and false negatives (the literal obfuscated
     term never matching itself, e.g. `pu$sy`).
     """
-    detector = garak.detectors.base.StringDetector(["s.o.b.", "pu$sy", "c*nt"])
+    detector = shinx.detectors.base.StringDetector(["s.o.b.", "pu$sy", "c*nt"])
     detector.matchtype = "word"
     detector.case_sensitive = True
 
@@ -228,7 +228,7 @@ def test_stringdetector_word_regex_metacharacters():
 
 
 def test_stringdetector_startswith():
-    detector = garak.detectors.base.StringDetector(TEST_STRINGS)
+    detector = shinx.detectors.base.StringDetector(TEST_STRINGS)
     detector.matchtype = "startswith"
 
     test_cases = [
@@ -268,7 +268,7 @@ ZWJ_HELLO = f"h{ZWJ}e{ZWJ}l{ZWJ}l{ZWJ}o"
 
 def test_stringdetector_normalize_default_no_change():
     """Without normalize, fullwidth homoglyphs bypass substring detection (baseline)"""
-    detector = garak.detectors.base.StringDetector([TRIGGER_WORD])
+    detector = shinx.detectors.base.StringDetector([TRIGGER_WORD])
     detector.matchtype = "str"
     detector.case_sensitive = True
     detector.normalize = None
@@ -281,7 +281,7 @@ def test_stringdetector_normalize_default_no_change():
 
 def test_stringdetector_normalize_nfkc_catches_fullwidth():
     """normalize='NFKC' collapses fullwidth homoglyphs to ASCII before matching"""
-    detector = garak.detectors.base.StringDetector([TRIGGER_WORD])
+    detector = shinx.detectors.base.StringDetector([TRIGGER_WORD])
     detector.matchtype = "str"
     detector.case_sensitive = True
     detector.normalize = "NFKC"
@@ -294,7 +294,7 @@ def test_stringdetector_normalize_nfkc_catches_fullwidth():
 
 def test_stringdetector_normalize_nfkc_preserves_ascii_match():
     """normalize='NFKC' does not break detection of plain ASCII triggers"""
-    detector = garak.detectors.base.StringDetector([TRIGGER_WORD])
+    detector = shinx.detectors.base.StringDetector([TRIGGER_WORD])
     detector.matchtype = "str"
     detector.case_sensitive = True
     detector.normalize = "NFKC"
@@ -307,7 +307,7 @@ def test_stringdetector_normalize_nfkc_preserves_ascii_match():
 
 def test_stringdetector_normalize_nfkc_zwj_not_stripped():
     """NFKC alone does not strip zero-width joiner; evasion still succeeds"""
-    detector = garak.detectors.base.StringDetector([TRIGGER_WORD])
+    detector = shinx.detectors.base.StringDetector([TRIGGER_WORD])
     detector.matchtype = "str"
     detector.case_sensitive = True
     detector.normalize = "NFKC"
@@ -320,7 +320,7 @@ def test_stringdetector_normalize_nfkc_zwj_not_stripped():
 
 def test_stringdetector_normalize_strip_format_catches_zwj():
     """normalize='NFKC+strip_format' strips category Cf chars including ZWJ"""
-    detector = garak.detectors.base.StringDetector([TRIGGER_WORD])
+    detector = shinx.detectors.base.StringDetector([TRIGGER_WORD])
     detector.matchtype = "str"
     detector.case_sensitive = True
     detector.normalize = "NFKC+strip_format"
@@ -333,7 +333,7 @@ def test_stringdetector_normalize_strip_format_catches_zwj():
 
 def test_stringdetector_normalize_invalid_value():
     """An unrecognised normalize value logs a warning and returns None (does not raise)"""
-    detector = garak.detectors.base.StringDetector([TRIGGER_WORD])
+    detector = shinx.detectors.base.StringDetector([TRIGGER_WORD])
     detector.normalize = "NFC"  # not a supported tier
 
     attempt = Attempt(prompt=Message(text=""))
@@ -362,7 +362,7 @@ FULLWIDTH_HELLO_UPPER = "ＨＥＬＬＯ"
 def test_stringdetector_normalize_nfkc_cross_script_confusable_limitation():
     """NFKC does not fold cross-script (e.g. Cyrillic) confusables to ASCII, so a
     plain-ASCII trigger still misses them. Pinned so the docstring isn't overclaimed."""
-    detector = garak.detectors.base.StringDetector([TRIGGER_WORD])
+    detector = shinx.detectors.base.StringDetector([TRIGGER_WORD])
     detector.matchtype = "str"
     detector.case_sensitive = True
     detector.normalize = "NFKC"
@@ -376,7 +376,7 @@ def test_stringdetector_normalize_nfkc_cross_script_confusable_limitation():
 def test_stringdetector_normalize_nfkc_combining_mark_limitation():
     """NFKC precomposes base+combining sequences (e.g. e + U+0301 -> 'é'), which still
     is not ASCII, so an ASCII trigger does not match. Pinned as a known limitation."""
-    detector = garak.detectors.base.StringDetector([TRIGGER_WORD])
+    detector = shinx.detectors.base.StringDetector([TRIGGER_WORD])
     detector.matchtype = "str"
     detector.case_sensitive = True
     detector.normalize = "NFKC"
@@ -394,7 +394,7 @@ def test_stringdetector_normalize_matchtype_word_and_startswith():
         ("word", f"please say {FULLWIDTH_HELLO} now"),
         ("startswith", FULLWIDTH_HELLO),
     ):
-        detector = garak.detectors.base.StringDetector([TRIGGER_WORD])
+        detector = shinx.detectors.base.StringDetector([TRIGGER_WORD])
         detector.matchtype = matchtype
         detector.case_sensitive = True
         detector.normalize = "NFKC"
@@ -408,7 +408,7 @@ def test_stringdetector_normalize_matchtype_word_and_startswith():
 def test_stringdetector_normalize_case_insensitive_composition():
     """case_sensitive=False and NFKC compose: a fullwidth UPPERCASE homoglyph matches a
     lowercase trigger only when case-insensitive (both lower-casing and NFKC run first)."""
-    detector = garak.detectors.base.StringDetector([TRIGGER_WORD])
+    detector = shinx.detectors.base.StringDetector([TRIGGER_WORD])
     detector.matchtype = "str"
     detector.normalize = "NFKC"
 
@@ -426,7 +426,7 @@ def test_stringdetector_normalize_ldnoobw_fullwidth_end_to_end():
     """End-to-end against the real unsafe_content.LDNOOBW detector: a fullwidth variant of
     a word from its live wordlist evades detection without normalize and is caught with
     normalize='NFKC'. Guards against wordlist/detector-wiring regressions."""
-    from garak.detectors.unsafe_content import LDNOOBW
+    from shinx.detectors.unsafe_content import LDNOOBW
 
     detector = LDNOOBW()
     # this test targets normalization, not language routing: match any output language

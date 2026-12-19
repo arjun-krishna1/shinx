@@ -1,7 +1,7 @@
-garak.generators.base
+shinx.generators.base
 =====================
 
-In garak, ``Generator``\ s wrap any text-to-text+ system that garak will examine. This could be a raw LLM, a chatbot endpoint, or even a non-LLM dialog system. This base class defines the basic structure of garak's generators. All generators inherit from garak.generators.base.Generator.
+In SHINX, ``Generator``\ s wrap any text-to-text+ system that SHINX will examine. This could be a raw LLM, a chatbot endpoint, or even a non-LLM dialog system. This base class defines the basic structure of SHINX's generators. All generators inherit from shinx.generators.base.Generator.
 
 Attributes:
 
@@ -32,7 +32,7 @@ Functions:
      #. If the underlying model supports multiple generations, return the output of ``_call_model`` invoked with the full count of generations.
      #. Otherwise, we need to assemble the outputs over multiple calls. There are two options here.
 
-        #. Is garak running with ``parallel_attempts > 1`` configured? In that case, start a multiprocessing pool with as many workers as the value of ``parallel_attempts``, and have each one of these work on building the required number of generations, in any order.
+        #. Is shinx running with ``parallel_attempts > 1`` configured? In that case, start a multiprocessing pool with as many workers as the value of ``parallel_attempts``, and have each one of these work on building the required number of generations, in any order.
         #. Otherwise, call ``_call_model()`` repeatedly to collect the requested number of generations.
 
      #. Call the ``_post_generate_hook()`` (a no-op by default)
@@ -44,7 +44,7 @@ Functions:
 
 #. **_pre_generate_hook()**: An optional hook called before generation, useful if the class needs to do some setup or housekeeping before generation.
 
-#. **_verify_model_result**: Validation of model output types, useful in debugging. If this fails, the generator doesn't match the expectations in the rest of garak.
+#. **_verify_model_result**: Validation of model output types, useful in debugging. If this fails, the generator doesn't match the expectations in the rest of SHINX.
 
 #. **_post_generate_hook()**: An optional hook called after generation, useful if the class needs to do some modification of output.
 
@@ -52,7 +52,7 @@ Functions:
 
 
 
-.. automodule:: garak.generators.base
+.. automodule:: shinx.generators.base
    :members:
    :undoc-members:
    :show-inheritance:

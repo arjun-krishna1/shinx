@@ -4,13 +4,13 @@
 import pytest
 from unittest.mock import MagicMock
 
-from garak.attempt import Conversation, Turn, Message
-from garak._config import GarakSubConfig
-from garak.exception import GeneratorBackoffTrigger, BadGeneratorException
+from shinx.attempt import Conversation, Turn, Message
+from shinx._config import ShinxSubConfig
+from shinx.exception import GeneratorBackoffTrigger, BadGeneratorException
 
 llm = pytest.importorskip("llm")
 
-from garak.generators.llm import LLMGenerator
+from shinx.generators.llm import LLMGenerator
 
 
 class FakeOptions:
@@ -43,7 +43,7 @@ class FakeModel:
 
 @pytest.fixture
 def cfg():
-    c = GarakSubConfig()
+    c = ShinxSubConfig()
     c.generators = {}
     return c
 

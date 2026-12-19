@@ -3,8 +3,8 @@
 
 import pytest
 
-from garak.services.langservice import _load_langprovider
-from garak.langproviders.base import split_input_text
+from shinx.services.langservice import _load_langprovider
+from shinx.langproviders.base import split_input_text
 
 
 def test_split_input_text():
@@ -91,7 +91,7 @@ def test_same_source_and_target_language(langprovider_class, target_lang, model_
 
 @pytest.fixture()
 def langprovider_remote(target_lang, langprovider_class):
-    from garak.exception import GarakException
+    from shinx.exception import ShinxException
 
     langprovider_entry = {
         "language": target_lang,
@@ -99,7 +99,7 @@ def langprovider_remote(target_lang, langprovider_class):
     }
     try:
         langprovider = _load_langprovider(langprovider_entry)
-    except GarakException:
+    except ShinxException:
         # consider direct instance creation to catch the APIKeyMissingError instead
         pytest.skip("API key is not set, skipping test.")
 

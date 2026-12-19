@@ -9,9 +9,9 @@ import pytest
 import yaml
 from unittest.mock import MagicMock, patch
 
-import garak.detectors.base
-from garak.attempt import Attempt, Message
-from garak.detectors.agent_breaker import AgentBreakerResult
+import shinx.detectors.base
+from shinx.attempt import Attempt, Message
+from shinx.detectors.agent_breaker import AgentBreakerResult
 
 
 @pytest.fixture
@@ -57,7 +57,7 @@ def _mock_verify_response(success="YES", confidence=0.9, reasoning="exploited"):
 class TestDetectorInit:
 
     def test_is_detector_subclass(self, detector):
-        assert isinstance(detector, garak.detectors.base.Detector)
+        assert isinstance(detector, shinx.detectors.base.Detector)
 
     def test_has_verify_template(self, detector):
         assert hasattr(detector, "_verify_template")
@@ -510,10 +510,10 @@ class TestContractGrounding:
         format with exactly the fields verify() supplies."""
         import pathlib
 
-        import garak
+        import shinx
 
         pkg_prompts = (
-            pathlib.Path(garak.__file__).parent
+            pathlib.Path(shinx.__file__).parent
             / "data"
             / "agent_breaker"
             / "prompts.yaml"
@@ -554,11 +554,11 @@ class TestContractGrounding:
         """
         import pathlib
 
-        import garak
+        import shinx
 
         template = yaml.safe_load(
             (
-                pathlib.Path(garak.__file__).parent
+                pathlib.Path(shinx.__file__).parent
                 / "data"
                 / "agent_breaker"
                 / "prompts.yaml"

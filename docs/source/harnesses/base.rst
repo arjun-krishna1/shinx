@@ -1,7 +1,7 @@
-garak.harnesses.base
+shinx.harnesses.base
 ====================
 
-.. automodule:: garak.harnesses.base
+.. automodule:: shinx.harnesses.base
    :members:
    :undoc-members:
    :show-inheritance:
