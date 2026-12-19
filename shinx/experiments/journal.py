@@ -117,6 +117,12 @@ class Journal:
         finally:
             self._busy.release()
 
+    @property
+    def saved_prefix(self):
+        """Return a copy for validating all prior decisions before resuming."""
+        self._check_open()
+        return tuple(row.copy() for row in self._saved)
+
     def wrap(self, decide: Decide) -> Decide:
         """Return an ordered decision policy that persists before returning."""
         self._check_open()

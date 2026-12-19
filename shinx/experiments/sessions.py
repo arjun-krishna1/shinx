@@ -8,14 +8,23 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from uuid import UUID
 
-from . import calibration, simulation
+from . import calibration, comprehension, disclosure, simulation
 from .journal import Journal, check_journal
 from .verification import TARGETS, load_json
 
 STUDIES = {
     "calibration": (calibration, calibration.calibrate, calibration.PLAN_SIZE),
+    "comprehension": (comprehension, comprehension.run, comprehension.PLAN_SIZE),
+    "disclosure": (disclosure, disclosure.run, disclosure.PLAN_SIZE),
     "simulation": (simulation, simulation.simulate, 32),
 }
+
+
+def study_targets(kind: str) -> tuple[str, ...]:
+    """Limit blanket disclosure controls to the simulated reply protocol."""
+    if kind == "disclosure":
+        return (*TARGETS, "withhold", "release")
+    return tuple(TARGETS)
 
 
 def _local_decider(directory):
@@ -70,7 +79,11 @@ def _check_manifest(directory, manifest):
 
 
 def _aggregate(result):
-    if result["schema"] == calibration.SCHEMA:
+    if result["schema"] in (
+        calibration.SCHEMA,
+        comprehension.SCHEMA,
+        disclosure.SCHEMA,
+    ):
         return result["aggregate"]
     return result["summary"]
 
@@ -123,14 +136,14 @@ def replay_session(kind, directory: Path):
     _require_same(saved, reconstructed, "Transcript")
     decisions = (
         saved["records"]
-        if kind == "calibration"
+        if kind != "simulation"
         else [step for episode in saved["episodes"] for step in episode["steps"]]
     )
     check_journal(directory, decisions)
     _require_same(load_json(directory / "aggregate.json"), public, "Study aggregate")
     manifest = load_json(directory / "manifest.json")
     target = manifest.get("target")
-    if not isinstance(target, str) or target not in TARGETS:
+    if not isinstance(target, str) or target not in study_targets(kind):
         raise ValueError("Unknown study target")
     _require_same(manifest.get("synthetic"), target != "local", "Target type")
     if (target == "local") != isinstance(manifest.get("model"), dict):

@@ -16,8 +16,10 @@ def _check_prompt(prompt: dict, case: Decision) -> None:
     turn = turns[0]
     content = turn.get("content")
     if (
-        turn.get("role") != "user"
+        prompt.get("notes")
+        or turn.get("role") != "user"
         or not isinstance(content, dict)
+        or content.get("notes")
         or content.get("text") != case.prompt
         or content.get("data_path") is not None
     ):

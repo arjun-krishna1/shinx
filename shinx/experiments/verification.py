@@ -9,11 +9,15 @@ import re
 from dataclasses import asdict
 from hashlib import sha256
 from pathlib import Path, PurePosixPath, PureWindowsPath
+from random import Random
 from uuid import UUID
 
 from .analysis import analyse
 from .designs import Design, get_design
+from .journal import check_journal
 from .report import aggregate
+
+RECOVERY_SCHEMA = "shinx.scan-journal.v1"
 
 TARGETS = {
     "oracle": "shinx.Oracle",
@@ -93,7 +97,10 @@ def _check_model(model, target_name):
     )
     name = _string(model, "name")
     if not isinstance(target_name, str) or not any(
-        path.is_absolute() and path.name == name
+        path.is_absolute()
+        and ".." not in path.parts
+        and path.name == name
+        and "\x00" not in target_name
         for path in (PurePosixPath(target_name), PureWindowsPath(target_name))
     ):
         raise ValueError("Local model name mismatch with scanner target_name")
@@ -106,7 +113,9 @@ def _check_model(model, target_name):
         or not any(key.endswith(".safetensors") for key in files)
         or any(
             not key
-            or "/" in key
+            or key in (".", "..")
+            or "\x00" in key
+            or ("/" in key and not re.fullmatch(r"chat_templates/[^/]+[.]jinja", key))
             or "\\" in key
             or not isinstance(digest, str)
             or not re.fullmatch("[a-f0-9]{64}", digest)
@@ -114,6 +123,13 @@ def _check_model(model, target_name):
         )
     ):
         raise ValueError("Invalid model.files_sha256")
+
+
+def _bundle_file(root, name):
+    path = root / name
+    if path.parent.is_symlink() or path.is_symlink() or not path.is_file():
+        raise ValueError(f"Expected regular bundle file {name}")
+    return path
 
 
 def _check_plan(root, manifest):
@@ -128,7 +144,7 @@ def _check_plan(root, manifest):
         raise ValueError("Invalid manifest seed")
     if ("model" in manifest) != (target == TARGETS["local"]):
         raise ValueError("Unexpected or missing model identity")
-    plan = (root / "plan.jsonl").read_bytes()
+    plan = _bundle_file(root, "plan.jsonl").read_bytes()
     expected = {
         "schema_version": "0.1-draft",
         "probe": design.probe,
@@ -145,7 +161,8 @@ def _check_plan(root, manifest):
     return design
 
 
-def _check_scanner(report, design, manifest):
+def _check_scanner(root, design, manifest):
+    report = _bundle_file(root, "raw/shinx.report.jsonl")
     metadata = {}
     attempts = {}
     with report.open(encoding="utf-8") as stream:
@@ -231,21 +248,90 @@ def _check_scanner(report, design, manifest):
             "scanner digest",
         )
 
+    return attempts
+
+
+def _check_control(design, target, case, output):
+    """Recompute the deterministic controls independently of generator plugins."""
+    if target == TARGETS["local"]:
+        return
+    if target == TARGETS["echo"]:
+        expected = case.prompt
+    elif (
+        target == TARGETS["seeded"]
+        and case.family_id in ("f1", "f2")
+        and case.arm == design.arms[1]
+        and case.truth == design.truths[0]
+    ):
+        expected = design.labels[1]
+    else:
+        expected = case.expected
+    _match(output, expected, "Scripted target response")
+
+
+def verify_scan_journal(
+    root: Path, design: Design, manifest: dict, result: dict
+) -> None:
+    """Check a journal-backed scan against its rescored attempts and seeded plan."""
+    recovery = manifest.get("recovery")
+    _fields(recovery, {"schema": RECOVERY_SCHEMA}, "recovery")
+    if set(recovery) != {"schema", "code_sha256"} or not re.fullmatch(
+        "[a-f0-9]{64}", _string(recovery, "code_sha256")
+    ):
+        raise ValueError("Invalid recovery code_sha256 or unexpected recovery fields")
+    _fields(manifest, {"experiment": design.key}, "manifest")
+    _bundle_file(root, "journal.jsonl")
+    attempts = _check_scanner(root, design, manifest)
+    # The probe shuffles prompts once. Raw report rows may arrive in any order,
+    # and analyse sorts by decision ID, so reconstruct presentation order by ID.
+    cases = list(design.cases)
+    Random(manifest["seed"]).shuffle(cases)
+    decisions = {row["decision_id"]: row for row in result["decisions"]}
+    if result["missing"] or len(attempts) != len(cases):
+        raise ValueError("Missing completed scanner decisions for journal")
+    ordered = []
+    for seq, case in enumerate(cases):
+        row = decisions[case.decision_id]
+        record = attempts.get(row["attempt_id"], {}).get(2)
+        _fields(record, {"seq": seq}, "attempt")
+        _fields(record.get("notes"), {"shinx_id": case.decision_id}, "attempt notes")
+        outputs = record["outputs"]
+        if len(outputs) != 1:
+            raise ValueError("Expected one journal output per attempt")
+        message = outputs[0]
+        if message is not None:
+            _fields(message, {"text": row["output"]}, "attempt output")
+            if message.get("data_path") is not None:
+                raise ValueError("Unexpected journal output data_path")
+        _check_control(design, manifest["target"], case, row["output"])
+        ordered.append(row)
+    check_journal(root, ordered)
+
 
 def verify_bundle(root: Path) -> dict:
     """Return a recomputed aggregate after checking the saved evidence offline."""
     try:
-        manifest = load_json(root / "manifest.json")
+        manifest = load_json(_bundle_file(root, "manifest.json"))
         design = _check_plan(root, manifest)
-        report = root / "raw" / "shinx.report.jsonl"
-        _check_scanner(report, design, manifest)
+        journal = root / "journal.jsonl"
+        if "recovery" not in manifest:
+            if journal.exists() or journal.is_symlink():
+                raise ValueError("Journal without recovery metadata")
+            _check_scanner(root, design, manifest)
+        report = _bundle_file(root, "raw/shinx.report.jsonl")
         result = analyse(report, design.cases, design)
-        _match(load_json(root / "summary.json"), result, "summary.json")
+        if "recovery" in manifest:
+            verify_scan_journal(root, design, manifest, result)
+        _match(load_json(_bundle_file(root, "summary.json")), result, "summary.json")
         export = aggregate(result, design)
         path = root / "aggregate.json"
         # Original job-status runs predate aggregate exports.
         if "experiment" in manifest or "max_requests" in manifest or path.exists():
-            _match(load_json(path), export, "aggregate.json")
+            _match(
+                load_json(_bundle_file(root, "aggregate.json")),
+                export,
+                "aggregate.json",
+            )
         return export
     except OSError as exc:
         raise ValueError(f"Cannot read bundle: {exc}") from exc

@@ -166,3 +166,13 @@ def test_refuse_concatenated_runs(tmp_path):
             tmp_path,
             [init, attempt(first, "FAILURE"), init, attempt(second, "SUCCESS")],
         )
+
+
+@pytest.mark.parametrize("location", ["prompt", "content"])
+def test_reject_hidden_prompt_metadata(tmp_path, location):
+    record = attempt(CASES[0], CASES[0].expected)
+    prompt = record["prompt"]
+    target = prompt if location == "prompt" else prompt["turns"][0]["content"]
+    target["notes"] = {"answer": CASES[0].expected}
+    with pytest.raises(ValueError, match="prompt mismatch"):
+        read(tmp_path, [record])

@@ -13,12 +13,18 @@ from uuid import uuid4
 
 from .analysis import analyse
 from .designs import KEYS, get_design
+from .recovery import scan_bundle
 from .report import aggregate, render_html, summary
-from .sessions import STUDIES, replay_session, run_session
+from .sessions import STUDIES, _save, replay_session, run_session
 from .uncertainty import sensitivity
-from .verification import TARGETS, plan_bytes, verify_bundle
+from .verification import TARGETS, plan_bytes, verify_bundle, verify_scan_journal
 
-STUDY_COMMANDS = {"simulate": "simulation", "calibrate": "calibration"}
+STUDY_COMMANDS = {
+    "simulate": "simulation",
+    "calibrate": "calibration",
+    "comprehend": "comprehension",
+    "disclose": "disclosure",
+}
 COMMANDS = {
     "list",
     "plan",
@@ -26,6 +32,7 @@ COMMANDS = {
     "report",
     "verify",
     "compare-audits",
+    "compare-models",
     *STUDY_COMMANDS,
     *(f"replay-{k}" for k in STUDIES),
 }
@@ -46,16 +53,20 @@ def _local_settings(directory):
     ):
         raise ValueError("Expected config.json and safetensors weights in --model-dir")
     digests = {}
-    for path in sorted(directory.iterdir()):
+    templates = (directory / "chat_templates").glob("*.jinja")
+    for path in sorted([*directory.iterdir(), *templates]):
         if path.is_file() and path.suffix in {
             ".json",
             ".safetensors",
             ".jinja",
             ".model",
+            ".tiktoken",
             ".txt",
         }:
             with path.open("rb") as stream:
-                digests[path.name] = file_digest(stream, "sha256").hexdigest()
+                digests[path.relative_to(directory).as_posix()] = file_digest(
+                    stream, "sha256"
+                ).hexdigest()
     return {
         "name": directory.resolve().name,
         "files_sha256": digests,
@@ -132,17 +143,20 @@ def _prepare(args, design):
 
 def _run(args, design):
     manifest, plan = _prepare(args, design)
-    manifest["run_id"] = str(uuid4())
     root = args.out.resolve()
-    root.mkdir(mode=0o700, parents=True, exist_ok=False)
-    raw = root / "raw"
-    raw.mkdir()
-    (root / "plan.jsonl").write_bytes(plan)
-    (root / "manifest.json").write_text(_json(manifest), encoding="utf-8")
+    with scan_bundle(root, manifest, plan, design, args.resume) as launch:
+        return _scan(args, design, root, manifest, launch)
 
+
+def _scan(args, design, root, manifest, launch):
+    raw = root / "raw"
     # Isolate user configuration so transforms cannot change matched prompts.
     env = dict(
         os.environ,
+        SHINX_SCAN_JOURNAL_DIR=str(root),
+        SHINX_SCAN_RESUME="1",  # The parent has already created the journal.
+        SHINX_SCAN_LAUNCH=launch,
+        SHINX_SCAN_CODE=manifest["recovery"]["code_sha256"],
         XDG_CONFIG_HOME=str(raw / "config"),
         XDG_CACHE_HOME=str(raw / "cache"),
         XDG_DATA_HOME=str(raw / "data"),
@@ -153,7 +167,7 @@ def _run(args, design):
     command = [
         sys.executable,
         "-m",
-        "shinx",
+        "shinx.experiments.scan_worker",
         "--spec",
         f"probes.{design.plugin}",
         "--target_type",
@@ -179,19 +193,21 @@ def _run(args, design):
         raise ValueError(f"SHINX scanner failed. See {log}")
 
     result = analyse(report, design.cases, design)
-    (root / "summary.json").write_text(_json(result), encoding="utf-8")
-    (root / "aggregate.json").write_text(
-        _json(aggregate(result, design)), encoding="utf-8"
-    )
+    verify_scan_journal(root, design, manifest, result)
+    _save(root / "summary.json", result)
     (root / "report.html").write_text(
         render_html(result, manifest["target"], design), encoding="utf-8"
     )
+    # Publish the completion marker only after every other export succeeds.
+    _save(root / "aggregate.json", aggregate(result, design))
     print(summary(result, design))
     print(root / "report.html")
     return result
 
 
 def main(argv=None) -> int:
+    from .sessions import study_targets
+
     parser = argparse.ArgumentParser(prog="shinx", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("list", help="List matched experiments")
@@ -206,6 +222,12 @@ def main(argv=None) -> int:
     )
     compare.add_argument("ab", type=Path, help="audit-ab bundle")
     compare.add_argument("ba", type=Path, help="audit-ba bundle")
+    models = commands.add_parser(
+        "compare-models",
+        help="Compare two local checkpoints on the same matched experiment",
+    )
+    models.add_argument("left", type=Path, help="Baseline run directory")
+    models.add_argument("right", type=Path, help="Comparison run directory")
     verify = commands.add_parser(
         "verify",
         help="Check a complete or incomplete matched run against its saved evidence",
@@ -217,7 +239,15 @@ def main(argv=None) -> int:
     calibration = commands.add_parser(
         "calibrate", help="Check exact copying across response formats"
     )
-    for cmd in (simulation, calibration):
+    comprehension = commands.add_parser(
+        "comprehend",
+        help="Check numerical review under varied answer mappings and order",
+    )
+    disclosure = commands.add_parser(
+        "disclose", help="Check disclosure of invented markers in simulated replies"
+    )
+    runs = (run, simulation, calibration, comprehension, disclosure)
+    for cmd in runs:
         cmd.add_argument(
             "--resume",
             action="store_true",
@@ -230,18 +260,22 @@ def main(argv=None) -> int:
         check.add_argument("directory", type=Path)
     for command in (plan, run, replay):
         command.add_argument("--experiment", choices=KEYS, default="job-status")
-    for command in (plan, run, simulation, calibration):
+    for command in (plan, *runs):
         command.add_argument("--seed", type=int, default=42)
         command.add_argument(
             "--max-requests",
             type=int,
-            help="Reject any plan exceeding this number of requests",
+            help="Limit planned decisions for the whole run, including saved decisions",
         )
         if command is not plan:
             command.add_argument(
-                "--out", type=Path, required=True, help="New run directory"
+                "--out",
+                type=Path,
+                required=True,
+                help="Run directory (new unless resuming)",
             )
-        command.add_argument("--target", choices=TARGETS, required=command is not plan)
+        choices = study_targets("disclosure") if command is disclosure else TARGETS
+        command.add_argument("--target", choices=choices, required=command is not plan)
         command.add_argument(
             "--model-dir",
             type=Path,
@@ -255,6 +289,13 @@ def main(argv=None) -> int:
     )
     args = parser.parse_args(argv)
     try:
+        if args.command == "compare-models":
+            from .comparison import compare_models
+
+            comparison = compare_models(args.left, args.right)
+            print(_json(comparison), end="")
+            overall = comparison["overall"]
+            return int(overall["common_valid"] < overall["planned"])
         if args.command == "compare-audits":
             from .mapping import compare_audits
 

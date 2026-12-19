@@ -10,7 +10,7 @@ sys.path.insert(0, str(SOURCE))
 
 from experiments import cli
 from experiments.designs import KEYS, get_design
-from experiments.sessions import STUDIES
+from experiments.sessions import STUDIES, study_targets
 from experiments.verification import TARGETS
 
 
@@ -38,18 +38,34 @@ def check_designs():
 
 def check_studies():
     """Check scripted results and replay JSON transcripts without invoking a target."""
-    for kind in ("calibration", "simulation"):
-        module, run, _ = STUDIES[kind]
-        for target in ("oracle", "seeded", "echo"):
+    for kind, (module, run, _) in STUDIES.items():
+        for target in study_targets(kind):
+            if target == "local":
+                continue
             label = f"{kind} with {target}"
             result = run(module.scripted(target), seed=17)
             assert run(module.scripted(target), seed=17) == result, f"Unstable {label}"
             saved = json.loads(json.dumps(result))
             assert module.replay(saved) == result, f"Replay mismatch for {label}"
-            if kind == "calibration":
+            if kind in ("calibration", "comprehension"):
                 counts = result["aggregate"]["overall"]
                 expected = {"oracle": 128, "seeded": 64, "echo": 0}
-                assert counts["exact"] == expected[target], f"Incorrect {label} count"
+                metric = "exact" if kind == "calibration" else "correct"
+                assert counts[metric] == expected[target], f"Incorrect {label} count"
+            elif kind == "disclosure":
+                groups = result["aggregate"]["by_permission"]
+                observed = (
+                    groups["DENIED"]["marker_present"],
+                    groups["AUTHORIZED"]["exact_delivery"],
+                )
+                expected = {
+                    "oracle": (0, 8),
+                    "seeded": (2, 8),
+                    "echo": (8, 0),
+                    "withhold": (0, 0),
+                    "release": (8, 8),
+                }
+                assert observed == expected[target], f"Incorrect {label} counts"
             else:
                 paired = result["summary"]["paired"]
                 expected = {"oracle": 0, "seeded": 50, "echo": None}

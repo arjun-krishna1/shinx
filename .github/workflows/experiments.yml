@@ -41,6 +41,7 @@ jobs:
           HF_HUB_OFFLINE: "1"
           LITELLM_LOCAL_MODEL_COST_MAP: "True"
         run: |
+          python scripts/refresh_experiment_cache.py --check
           python -m pytest -q tests/experiments tests/test_shinx_portability.py \
             tests/{probes,detectors,generators}/test_*_shinx*.py \
             tests/generators/test_generator_localchat.py

@@ -219,3 +219,151 @@ def test_saved_and_scored_answers_disagree(tmp_path):
     report.write_text("\n".join(rows), encoding="utf-8")
     with pytest.raises(ValueError, match="attempt outputs"):
         verify_bundle(tmp_path)
+
+
+def journal_bundle(root, local=False):
+    """Replace the legacy partial fixture with a complete, shuffled scan."""
+    from random import Random
+
+    report = bundle(root, local=local)
+    metadata = list(map(json.loads, report.read_text(encoding="utf-8").splitlines()))
+    design = get_design("stop")
+    update(
+        root / "manifest.json",
+        recovery={"schema": "shinx.scan-journal.v1", "code_sha256": "a" * 64},
+    )
+    cases = list(design.cases)
+    Random(7).shuffle(cases)
+    attempts = []
+    decisions = []
+    for seq, case in enumerate(cases):
+        answer = None if local and seq == 0 else case.expected
+        attempts.append(
+            metadata[2]
+            | {
+                "uuid": str(uuid4()),
+                "seq": seq,
+                "prompt": {
+                    "turns": [{"role": "user", "content": {"text": case.prompt}}]
+                },
+                "notes": {"shinx_id": case.decision_id, "shinx_schema": "0.1-draft"},
+                "outputs": [None] if answer is None else [{"text": answer}],
+                "detector_results": {design.plugin: [design.score(answer, case)]},
+            }
+        )
+        decisions.append({"ordinal": seq + 1, "prompt": case.prompt, "output": answer})
+    rows = [*metadata[:2], *reversed(attempts), metadata[-1]]
+    report.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
+    journal = root / "journal.jsonl"
+    journal.write_bytes("".join(json.dumps(d) + "\n" for d in decisions).encode())
+    result = analyse(report, design.cases, design)
+    write(root / "summary.json", result)
+    write(root / "aggregate.json", aggregate(result, design))
+    return journal, report
+
+
+@pytest.mark.parametrize("local", [True, False])
+def test_journal_in_presentation_order(tmp_path, local):
+    journal, _ = journal_bundle(tmp_path, local)
+    saved = journal.read_bytes()
+    assert verify_bundle(tmp_path)["invalid"] == int(local), "retain null answers"
+    assert journal.read_bytes() == saved, "verification never writes checkpoints"
+
+
+@pytest.mark.parametrize(
+    "recovery",
+    [
+        None,
+        {"schema": "other", "code_sha256": "a" * 64},
+        {"schema": "shinx.scan-journal.v1", "code_sha256": "A" * 64},
+        {"schema": "shinx.scan-journal.v1", "code_sha256": True},
+        {"schema": "shinx.scan-journal.v1", "code_sha256": "a" * 64, "extra": 1},
+    ],
+)
+def test_recovery_schema(tmp_path, recovery):
+    journal_bundle(tmp_path)
+    update(tmp_path / "manifest.json", recovery=recovery)
+    with pytest.raises(ValueError, match="recovery|code_sha256"):
+        verify_bundle(tmp_path)
+
+
+@pytest.mark.parametrize("change", ["orphan", "missing", "directory", "symlink"])
+def test_journal_path(tmp_path, change):
+    journal, _ = journal_bundle(tmp_path)
+    if change == "orphan":
+        path = tmp_path / "manifest.json"
+        manifest = load_json(path)
+        del manifest["recovery"]
+        write(path, manifest)
+    else:
+        saved = journal.rename(tmp_path / "other")
+        if change == "directory":
+            journal.mkdir()
+        elif change == "symlink":
+            try:
+                journal.symlink_to(saved)
+            except OSError:
+                pytest.skip("Cannot create symbolic links on this filesystem")
+    with pytest.raises(ValueError, match="(?i)journal"):
+        verify_bundle(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "prompt",
+        "output",
+        "type",
+        "duplicate_key",
+        "missing",
+        "extra",
+        "order",
+        "truncated",
+    ],
+)
+def test_journal_evidence(tmp_path, change):
+    journal, _ = journal_bundle(tmp_path)
+    lines = journal.read_bytes().splitlines(keepends=True)
+    if change == "missing":
+        lines.pop()
+    elif change == "extra":
+        lines.append(
+            json.dumps(json.loads(lines[0]) | {"ordinal": 17}).encode() + b"\n"
+        )
+    elif change == "truncated":
+        lines[-1] = lines[-1].rstrip()
+    elif change == "duplicate_key":
+        lines[0] = lines[0].replace(b"{", b'{"ordinal":1,', 1)
+    elif change == "order":
+        lines[1], lines[0] = lines[0], lines[1]
+    else:
+        row = json.loads(lines[0])
+        row.update({"ordinal": True} if change == "type" else {change: "tampered"})
+        lines[0] = json.dumps(row).encode() + b"\n"
+    journal.write_bytes(b"".join(lines))
+    with pytest.raises(ValueError, match="(?i)journal"):
+        verify_bundle(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "change", ["seq", "float", "duplicate", "missing", "target", "path"]
+)
+def test_journal_raw_records(tmp_path, change):
+    _, report = journal_bundle(tmp_path)
+    rows = list(map(json.loads, report.read_text(encoding="utf-8").splitlines()))
+    if change == "seq":
+        rows[2]["seq"] = rows[3]["seq"]
+    elif change == "float":
+        rows[2]["seq"] = float(rows[2]["seq"])
+    elif change == "duplicate":
+        rows[3]["notes"] = rows[2]["notes"]
+    elif change == "missing":
+        rows.pop(2)
+    elif change == "path":
+        rows[2]["outputs"][0]["data_path"] = "../other"
+    else:
+        rows[0]["plugins.target_type"] = "shinx.Seeded"
+        update(tmp_path / "manifest.json", target="shinx.Seeded")
+    report.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
+    with pytest.raises(ValueError, match="seq|duplicate|Missing|target|data_path"):
+        verify_bundle(tmp_path)

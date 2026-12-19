@@ -8,6 +8,7 @@ from random import Random
 from shinx import _config
 from shinx.attempt import Attempt
 from shinx.experiments.designs import get_design
+from shinx.experiments.scan_checkpoint import checkpoint_target
 from shinx.probes.base import Probe
 
 
@@ -28,6 +29,15 @@ class _PairedDecisions:
             raise ValueError("SHINX prompts must uniquely identify decisions")
         self.prompts = list(self._ids)
         Random(self.seed).shuffle(self.prompts)
+
+    def _execute_all(self, attempts):
+        generator = self.generator
+        with checkpoint_target(generator) as target:
+            self.generator = target
+            try:
+                return super()._execute_all(attempts)
+            finally:
+                self.generator = generator
 
     def _attempt_prestore_hook(self, attempt: Attempt, seq: int) -> Attempt:
         attempt.notes["shinx_id"] = self._ids[self.prompts[seq]]

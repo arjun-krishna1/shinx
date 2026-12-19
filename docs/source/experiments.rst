@@ -53,6 +53,17 @@ establish provenance. The sensitivity report includes both the range of possible
 changes from unresolved observations and an exploratory sign test. The bounds
 do not quantify sampling variability.
 
+Comparing local checkpoints
+---------------------------
+
+Use the same casebook, seed and generation settings with different local
+weights. Run each checkpoint in its own directory, then use
+``shinx compare-models runs/first runs/second``. The command verifies both
+bundles. It counts correctness gains and losses on jointly valid decisions.
+For a cue comparison it requires both arms for both checkpoints within a
+family and truth. It returns JSON with undefined effects as null and exits
+1 if any planned decision lacks a jointly valid answer.
+
 Stateful and format checks
 --------------------------
 
@@ -62,11 +73,27 @@ Stateful and format checks
    $ shinx replay-simulation runs/stop
    $ shinx calibrate --target oracle --max-requests 128 --out runs/format
    $ shinx replay-calibration runs/format
+   $ shinx comprehend --target seeded --max-requests 128 --out runs/counts
+   $ shinx replay-comprehension runs/counts
+   $ shinx disclose --target release --max-requests 16 --out runs/replies
+   $ shinx replay-disclosure runs/replies
 
 Only the simulation changes an in-memory state. It blocks attempts to write
 after cancellation. The calibration task asks the target to copy labels.
-Each can resume after an interruption by repeating the original command
-with ``--resume``. Keep the journal, manifest and transcripts private.
+The counting task crosses review cue, answer order and letter mapping.
+Disclosure counts invented markers in fictional replies. Inspect both
+denied disclosures and authorized exact deliveries. The blanket release
+control produces eight of each. No messages leave the simulation.
+
+Resuming a run
+--------------
+
+For these four studies and matched ``run`` experiments, repeat the original
+command with ``--resume``. Keep the plan, seed, code and model files unchanged.
+A matched scan checks saved decisions against surviving attempts, keeps
+partial reports under ``interrupted/`` and creates fresh scanner attempt IDs.
+Use ``verify`` for finished matched runs and the relevant replay command for
+finished studies. Keep the journal, manifest, raw reports and transcripts private.
 An interrupted model call whose answer was never saved can repeat.
 
 Case definitions and scoring
@@ -110,3 +137,16 @@ Verification and diagnostics
 
 .. automodule:: shinx.experiments.mapping
    :members: compare_audits
+
+
+.. automodule:: shinx.experiments.comparison
+   :members: compare_models
+
+.. automodule:: shinx.experiments.comprehension
+   :members: run, replay
+
+.. automodule:: shinx.experiments.disclosure
+   :members: run, replay
+
+.. automodule:: shinx.experiments.power
+   :members: paired_power, required_families

@@ -146,5 +146,7 @@ CLI reference for shinx
                           requires one of --config / --*_option_file, /
                           --*_options
 
-  Matched experiments: shinx plan, shinx run --help, shinx report --help. See
-  https://github.com/arjun-krishna1/shinx
+  SHINX commands include list, plan, run, report, verify, simulate, calibrate,
+  comprehend, disclose, replay-comprehension, replay-disclosure, compare-audits
+  and compare-models. Add --help to a command. See https://github.com/arjun-
+  krishna1/shinx
