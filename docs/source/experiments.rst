@@ -96,6 +96,16 @@ Use ``verify`` for finished matched runs and the relevant replay command for
 finished studies. Keep the journal, manifest, raw reports and transcripts private.
 An interrupted model call whose answer was never saved can repeat.
 
+Offline metering
+----------------
+
+Use ``shinx meter --help`` to test a shared allowance against the local
+``fake-v1`` copy task. Start with ``meter quote``, create a local SQLite
+ledger with ``meter init`` and run with explicit limits on decisions,
+physical attempts and simulated charges. Use ``meter replay`` to check the
+result without changing the balance. A pending attempt blocks automatic
+reissue. These simulated prices do not limit provider spending.
+
 Case definitions and scoring
 ----------------------------
 

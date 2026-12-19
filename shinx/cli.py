@@ -70,7 +70,7 @@ def main(arguments=None) -> None:
         epilog=(
             "SHINX commands include list, plan, run, report, verify, simulate, "
             "calibrate, comprehend, disclose, replay-comprehension, "
-            "replay-disclosure, compare-audits and compare-models. "
+            "replay-disclosure, compare-audits, compare-models and meter (offline). "
             "Add --help to a command. "
             "See https://github.com/arjun-krishna1/shinx"
         ),

@@ -1,15 +1,15 @@
 # An offline metering trial for SHINX
 
-**Proposal only.** Start with the fixed [calibration protocol](calibration.md)
-and a local fake. The commands below are proposed interfaces. The trial needs
-no credentials, SDK, network access or real purchases. A future paid evaluation
+The `shinx meter` commands exercise a fixed [calibration protocol](calibration.md)
+and a simulated provider called `fake-v1`. They use a local SQLite file for the
+shared allowance and require no credentials. All charges are fictional. A future paid evaluation
 requires an explicitly approved provider, model, price schedule and spending
 limit, plus review of the data that would leave the machine.
 
 ## Where to meter
 
-In [diagnostic sessions](../shinx/experiments/sessions.py), place a metered
-decision function inside the existing journal wrapper. The calibration protocol
+The [metered runner](../shinx/experiments/metered.py) wraps its decision
+function in the same journal used for other diagnostic sessions. The calibration protocol
 still receives a callable taking one prompt and returning text or null. Journal
 replay bypasses the callable. Before dispatch, match the next prompt against
 the frozen plan. Keep the decision ID, requested label and budget local.
@@ -24,7 +24,7 @@ calls to [Generator.generate](../shinx/generators/base.py) would miss those
 attempts. Leave general scanner behaviour and the paired target allowlist
 unchanged.
 
-## Proposed CLI and price fixture
+## CLI and price fixture
 
 Only the fixed local fake is selectable in this trial. A ledger represents one
 shared allowance. Initialise it once, then use its existing path for every run.
@@ -113,6 +113,22 @@ freeze further dispatches and flag a possible overrun for reconciliation.
 Local accounting cannot constrain users who bypass the ledger or guarantee an
 external invoice. Do not use separate ledger copies or network filesystems as
 a shared budget.
+
+## Handling interruptions
+
+Repeat the original `meter run` command with `--resume`, using the same
+installation, ledger, directory and limits. Use `meter replay` for a finished
+run. Replay reads local files only and checks the code fingerprint. Keep the
+ledger, journal, private receipts, settlement records and manifest together
+on a local disk. Share only the aggregate after reviewing it.
+
+A settled response can be restored even when a crash prevented its journal
+entry. A partial journal line or a reservation without a committed settlement
+blocks automatic recovery. The CLI has no reconciliation or refund command.
+Inspect the preserved files before deciding how to handle an unresolved run.
+Never start a new ledger to bypass a reservation. A copied ledger creates an
+independent allowance. Offline checks cannot authenticate a coordinated
+rewrite of unsigned files.
 
 ## Acceptance checks
 

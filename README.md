@@ -125,6 +125,10 @@ The comparison reports valid, invalid and missing answers separately. Gains and 
 
 `verify` checks matched bundle consistency, including setup, casebook, observed responses, scores and exports. Exit 0 means internally consistent, even if some responses were invalid. Unsigned bundles cannot prove who ran a model. The sensitivity export shows possible changes across all assignments of unresolved binary responses. These bounds exclude sampling uncertainty. Its two-sided sign test assumes independent, equally likely switch directions under the null and uses only complete discordant pairs. It is exploratory and unadjusted for multiple comparisons.
 
+### Test a shared spending limit offline
+
+Use the [metering walkthrough](docs/metering-design.md) to quote a calibration plan, reserve its maximum cost in SQLite and replay the receipts. The `fake-v1` target simulates charges with integer units. These limits apply only to this offline trial. Other scanner generators can still incur real charges.
+
 ## Replay without additional model calls
 
 Use the same installation for replay. The experiment scorer reads the saved observations locally. Use one scanner JSONL file and the same experiment key and software revision used for the run.

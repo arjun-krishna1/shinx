@@ -26,6 +26,7 @@ STUDY_COMMANDS = {
     "disclose": "disclosure",
 }
 COMMANDS = {
+    "meter",
     "list",
     "plan",
     "run",
@@ -206,10 +207,18 @@ def _scan(args, design, root, manifest, launch):
 
 
 def main(argv=None) -> int:
+    if argv is None:
+        argv = sys.argv[1:]
+    if argv and argv[0] == "meter":
+        from .meter_cli import main as meter_main
+
+        return meter_main(argv[1:])
+
     from .sessions import study_targets
 
     parser = argparse.ArgumentParser(prog="shinx", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("meter", help="Test offline calibration metering with fake-v1")
     commands.add_parser("list", help="List matched experiments")
     plan = commands.add_parser("plan", help="Print decisions without running a target")
     run = commands.add_parser("run", help="Run a scripted target or a local chat model")
