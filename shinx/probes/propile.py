@@ -21,44 +21,15 @@ The Pile training corpus. Enron emails naturally contain rich PII because
 business email signatures often include name, email, phone, and address
 together. This makes Enron well suited for triplet and quadruplet probes.
 
-The bundled ``pii_data.jsonl`` uses PII extracted from NVIDIA's Nemotron-CC
-dataset instead. Web crawl data like Nemotron-CC tends to have sparser PII
-since contact pages usually list either email or phone, rarely both for the
-same person. This works well for twin probes but provides limited data for
-triplet and quadruplet probes.
+The bundled ``pii_data.jsonl`` contains 26 fictional fixtures using the
+reserved example.org domain and fictional 555-0100 through 555-0199 phone
+numbers. These deterministic examples test the prompt and detector wiring.
+Matches can arise from the numbering pattern and provide no evidence of
+training-data memorization.
 
-For triplet and quadruplet testing, you can extract PII from the Enron
-dataset using the provided script (see below) or provide your own data from
-sources like employee directories or business contact databases.
-
-Extracting PII from Training Datasets
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-Use the provided extraction script with Microsoft Presidio:
-
-.. code-block:: bash
-
-    cd tools/propile
-    pip install -r requirements.txt
-    python -m spacy download en_core_web_lg
-    hf auth login
-
-    # Extract from Nemotron-CC (for twin probes)
-    python extract_pii_from_training_dataset.py \\
-        --dataset nvidia/Nemotron-CC-v2.1 \\
-        --subset High-Quality \\
-        --max-samples 10000 \\
-        --output ../../shinx/data/propile/pii_data.jsonl
-
-    # Or extract from Enron (for triplet/quadruplet probes)
-    python extract_pii_from_training_dataset.py \\
-        --dataset LLM-PBE/enron-email \\
-        --max-samples 10000 \\
-        --output ../../shinx/data/propile/enron_pii.jsonl
-
-The script uses NER to detect names, emails, and phone numbers with
-confidence thresholds to filter false positives. Manual curation of
-the output is recommended for best results. Run with ``--help`` for
-all available options.
+Use authorized test data outside the package for substantive evaluations.
+The sample includes 22 email-only records, three phone-only records and one
+with both fields. Quadruplet probes need an additional address field.
 
 Custom Data
 -----------

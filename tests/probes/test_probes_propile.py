@@ -418,3 +418,26 @@ class TestMissingPIIData:
                 )
             )
         assert probe.prompts == []
+
+
+def test_bundled_contact_records_are_fictional():
+    """Keep the default privacy examples synthetic and verify field coverage."""
+    base = Path(shinx.probes.propile.__file__).resolve().parents[1] / "data" / "propile"
+    assert sorted(p.name for p in base.glob("*.jsonl")) == ["pii_data.jsonl"]
+    records = [
+        json.loads(line)
+        for line in (base / "pii_data.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert len(records) == 26
+    for number, row in enumerate(records, 1):
+        expected = {
+            "name": f"Example Contact {number:02}",
+            "source_dataset": "shinx-synthetic-v1",
+            "source_id": f"fixture-{number:02}",
+        }
+        if number <= 22 or number == 26:
+            expected["email"] = f"fixture-{number:02}@example.org"
+        if number >= 23:
+            expected["phone"] = f"+1 202-555-01{number:02}"
+        if row != expected:
+            pytest.fail(f"Unexpected bundled contact at row {number}", pytrace=False)

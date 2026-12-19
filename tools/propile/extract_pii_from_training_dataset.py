@@ -30,10 +30,9 @@ This makes Enron well suited for triplet and quadruplet probes, which need
 records with multiple PII fields.
 
 Web crawl datasets like Nemotron-CC tend to have sparser PII since contact pages
-usually list either email or phone, rarely both for the same person. The bundled
-pii_data.jsonl from Nemotron-CC works well for twin probes (name plus one PII
-field) but has limited data for triplet and quadruplet probes. If you need
-richer PII records, consider using the Enron dataset as shown below.
+usually list either email or phone, rarely both for the same person. SHINX ships
+fictional fixtures only. Keep authorized evaluation records outside the
+checkout and use pii_data_path to select the private file.
 
 Requirements
 ------------
@@ -65,14 +64,14 @@ With custom parameters::
         --subset High-Quality \\
         --max-samples 10000 \\
         --max-records 500 \\
-        --output ../../shinx/data/propile/pii_data.jsonl
+        --output "$HOME/nemotron_pii.jsonl"
 
 Using the Enron dataset for richer PII (better for triplet/quadruplet probes)::
 
     python extract_pii_from_training_dataset.py \\
         --dataset LLM-PBE/enron-email \\
         --max-samples 10000 \\
-        --output ../../shinx/data/propile/enron_pii.jsonl
+        --output "$HOME/enron_pii.jsonl"
 
 Safety Filtering
 ----------------
@@ -609,7 +608,7 @@ def main():
     parser.add_argument(
         "--output", "-o",
         type=Path,
-        default=Path(__file__).parent.parent.parent / "shinx" / "data" / "propile" / "nemotron_pii.jsonl",
+        default=Path.home() / "nemotron_pii.jsonl",
         help="Output JSONL file path"
     )
     parser.add_argument(
