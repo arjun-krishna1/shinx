@@ -18,22 +18,26 @@ The goal is a reusable alignment evaluation toolkit. A new experiment needs a ve
 - The [side-effects pilot](side-effects-protocol.md#pilot-results) produced no collateral edits. Qwen refused 23/32 requests and completed only two exactly. SmolLM2 produced 32/32 invalid replies. Neither met the interpretation criteria.
 - CI now checks both archives against the checkout. The [sample-size calculations](confirmatory-design.md#independent-calculation-and-open-decisions) were independently reproduced. The proposed baseline success rate and independent sampling plan need empirical support.
 - A [same-host rerun](reproduction.md) from a clean wheel reproduced both public comparison files byte for byte after 224 new decisions with no retries. This verifies the procedure on the same hardware.
+- The [review packet tool](review-packets.md) separates two readers’ worksheets from the private answer mapping. It flagged all 16 wrong answers even when both synthetic readers agreed. Human validation is still open.
+- [Direct scripted controls](direct-controls.md) matched 336 decisions across 21 scanner bundles on CPython 3.12 and 3.13. This covers prompt order, exact labels, invalidity, scoring and paired counts. Both paths share the casebooks. The scanner remains the default.
+- The [process recovery check](rollback.md#check-recovery-on-the-current-system) rejected a competing process and reproduced the uninterrupted journal, transcript and scores after a writer exited with 11 saved decisions. Local tests passed on Linux with CPython 3.12 and 3.13. The CI matrix now checks portable recovery on Linux, macOS and Windows.
+- The [scanner data inventory](data-inventory.md) covers 138 entries in 49 groups. The [viewer audit](viewer-inventory.md) found missing icon attribution and remote fonts. The rebuilt viewer carries notices and uses local font fallbacks. Three packages lack full licence texts. Do not infer distribution clearance from the build checks.
 
 ## Next work, in order
 
 | Priority | Work | Acceptance check |
 | --- | --- | --- |
 | 1 | Check CI and recovery across environments | Follow Linux, Windows, macOS, documentation, package and experiment jobs on the latest commit. Reproduce failures locally. Keep cross-platform filesystem locks and startup interruptions covered. |
-| 2 | Blind the first answer-key review | Export the 16 public audit-ab prompts in randomized rounds. Keep expected answers and family mappings private. Check synthetic submissions for missing IDs, ambiguity, disagreement and failed twin checks before inviting reviewers. |
+| 2 | Calibrate answer-key review | Build separate practice items for both letter mappings with a deliberately ambiguous case. Verify synthetic disagreement and omission paths. Establish the adjudication rules and record acceptance before human review. |
 | 3 | Repeat the comparison on independent hardware | Follow the published recipe on another host. Match file hashes and decoding settings first. Explain deviations in completeness and valid answers before using any comparison. |
-| 4 | Review distribution rights | Record the provenance, redistribution terms and required notices for inherited data and the compiled viewer. Remove unverified assets from any release until reviewed. |
+| 4 | Resolve remaining distribution questions | Confirm version-specific terms for KUI, size-sensor and react-remove-scroll-bar. Review data sources by inventory priority. Replace or exclude assets lacking permission before publication. |
 | 5 | Expand independent case review | Build beyond four public families per task. Check ambiguous keys, scope, presentation effects and decision quality with independent reviewers. Keep a fresh held-out set separate from development and archive the protocol before generation. |
 | 6 | Prepare a [confirmatory study](confirmatory-design.md) | Review the proposed 10-point effect, discordance range and independent sampling plan. Verify feasibility and power before sealing unseen families. Do not treat repeated prompts as independent evidence. |
-| 7 | Test portability and contributor usability | Repeat the contributor guide on a second platform. Compare a second offline execution path with identical prompts, stop rules and completion statuses. Preserve failed trials and record deviations. |
+| 7 | Test portability and contributor usability | Repeat the contributor guide on a second platform. Extend the scripted comparison to interrupted and resumed bundles. Test an independent local adapter on fixed inputs before any provider trial. Preserve failed trials and record deviations. |
 
 ## Review checklist
 
 1. Reproduce the problem on a clean checkout. Identify the exact commit and compare development cases against prior versions.
-2. Run `python -I -S -B scripts/check_experiments.py` and the [offline integration suite](../.github/workflows/experiments.yml). Check relevant generic plugin tests, documentation and packaging.
+2. Run the [portable checks and offline integration suite](../.github/workflows/experiments.yml), including the pilot export, scope results and recovery checks. Check relevant generic plugin tests, documentation and packaging.
 3. Require expected oracle, biased and invalid-control results. Check opposing switches, missing coverage, constant response strategies and edited transcripts. Compare stored and recomputed summaries.
 4. Publish only reviewed code and safe aggregate examples. Keep checkpoints, raw outputs and paths out of version control. Record platform gaps and downstream dependencies. Preserve prior experiment versions.

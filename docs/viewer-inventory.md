@@ -1,0 +1,121 @@
+# Compiled report viewer inventory
+
+**Release review remains open.** Standalone reports now carry component notices in the footer. Three dependency packages still lack complete licence texts in the supplied archives. Confirm applicable terms for each before release. This is a technical inventory and cannot clear redistribution rights.
+
+## Current build
+
+The [standalone build step](../shinx-report/tools/standalone.ts) identifies packages with rendered JavaScript, including nested versions. It adds the Tailwind and KUI CSS inputs and core notices for generated helpers from Vite, Rollup and esbuild. Exact duplicate bodies share labels. The report carries the root licence and notice, the Lucide and Feather attribution from the KUI stylesheet, the separate Lucide React licence, ECharts and its d3 terms, zrender, both tslib versions and other available package notices. Open **Software licences and notices** below the report to read them. The notice text is inert and displayed as plain text.
+
+The previous template had eight remote JetBrains Mono font references. The build removes those font declarations and rejects remaining network URLs in compiled CSS. The local font stack still includes system monospace fallbacks. The [report regression test](../tests/analyze/test_report_digest.py) checks rendered HTML for credits, the root licence and notice, and remote CSS resources.
+
+Three gaps are explicitly marked in the generated notices.
+
+| Input | Missing evidence |
+| --- | --- |
+| KUI 0.504.1 | Overall distribution terms for code, branding and styles, and the missing third-party notice file described below |
+| react-remove-scroll-bar 2.3.8 | Full licence and copyright text for this version. Its package declares MIT. |
+| size-sensor 1.0.3 | Full licence and copyright text for this version. Its package declares ISC. |
+
+Check the actual rendered code and assets against original upstream notices before making a release decision. A package declaration or a discovered notice may cover only part of the included material. New packages without a licence file fail the build unless explicitly reviewed. Changes to the viewer, the compiled template and root licence files trigger the [pull request check](../.github/workflows/test_report_build.yaml).
+
+### Rebuild evidence
+
+Two Linux builds from an immutable, offline install with lifecycle scripts disabled produced the same HTML bytes with Node 24.22.3, Corepack 0.36.0, Yarn 4.9.2 and Vite 7.3.7. The template SHA-256 was `2f7fdebbf65638ad8ca26c353f5296373806bf4f334e574bbb6a603a95a69dbd`. Both TypeScript projects and ESLint passed. The prior template was also reproduced from a separate dependency tree before making these changes.
+
+The built wheel and source distribution matched the checkout. A clean wheel installation and the source tree rendered the same synthetic seeded scanner digest to byte-identical HTML. Headless Chromium loaded the generated HTML from an intercepted loopback URL. A fresh context at 390 and 1,280 CSS pixels showed the attribution text on expansion without horizontal overflow, script errors or outbound HTTP requests. This checks one fictional digest in one browser. The file URL was blocked by the test environment. Direct file navigation remains untested.
+
+## Original inspection at 452f04dc
+
+The inventory below records the state before the build changes. This first pass was static. It did not load the component code.
+
+The [package configuration](../pyproject.toml) includes the root [LICENSE](../LICENSE)
+and [NOTICE](../NOTICE) and excludes the frontend project from the source
+distribution. The Python package carries the compiled HTML. The
+[report writer](../shinx/analyze/report_digest.py) substitutes the digest into
+that template, so standalone reports can travel separately from package notices.
+The [package audit](release-audit.md) verifies archive coverage for its reviewed
+build. Recheck each new candidate.
+
+SHA-256 at inspection, before any remediation
+
+| File | SHA-256 |
+| --- | --- |
+| `shinx/analyze/ui/index.html` (1,812,156 bytes) | `8dc49f7cd58a5d050315c3f15aae9eaf04aa5df405c1f2aa24d153aa7586e23d` |
+| `shinx-report/yarn.lock` | `73a48e9bf2730f9661e13e90259d441d06b68d429e63156124644d3ba168b3c1` |
+| `shinx-report/src/assets/kui-foundations-react-external-0.504.1.tgz` | `e66593e0142d8abd40bad08588d7d59527d2e69f12eaef46db3cb1e2b431971a` |
+
+### Attribution evidence and gaps
+
+- **Viewer source.** [Header.tsx](../shinx-report/src/components/Header.tsx)
+  and [main.tsx](../shinx-report/src/main.tsx) credit NVIDIA Corporation
+  2023–2026 and identify Apache-2.0. The root NOTICE records the upstream
+  revision and SHINX changes. Its general attribution does not enumerate
+  bundled frontend components.
+- **KUI.** The [manifest](../shinx-report/package.json) resolves `@kui/react`
+  to the local archive above. Its internal `package/package.json` names
+  `@kui/foundations-react-external` 0.504.1 and lists `licenses.txt` under
+  `files`. Among 1,383 archive members there is no such file or separately
+  named licence or notice. The manifest has no `license` field. Obtain
+  version-specific redistribution terms and third-party notices for the code,
+  styles and included brand assets, or replace the unverified material.
+- **Lucide and Feather.** [index.css](../shinx-report/src/index.css) imports
+  KUI's `base.css`. After URL decoding, 20 complete SVG elements from
+  `package/dist/base.css` occur verbatim in the compiled HTML. The CSS header
+  below requires copyright and permission text in copies. The reviewed HTML
+  contains neither the attribution nor the permission text. The [lockfile](../shinx-report/yarn.lock)
+  also resolves the separate `lucide-react` import to 0.555.0. Check that
+  package's complete licence and any Feather notices independently.
+- **Other inputs.** The HTML contains version strings consistent with locked
+  React and React DOM 19.3.1, Apache ECharts 5.6.0 and zrender 5.6.1.
+  The source imports `echarts-for-react` 3.0.6 and Tailwind CSS 4.3.3
+  (locked versions). No `license`, `notice` or `SPDX` text appears in the
+  inspected HTML, ignoring case. No installed dependency tree or Yarn cache
+  was present in the frontend checkout. Obtain exact package archives and
+  check licence texts, copyright lines and upstream NOTICE files for every
+  included module, including transitive and CSS inputs. A lockfile alone
+  cannot distinguish shipped code from unused or build-only code.
+- **Fonts.** Both KUI CSS and the HTML contain eight JetBrains Mono WOFF2
+  URLs on `brand-assets.cne.ngc.nvidia.com`. A browser may contact that host
+  when displaying a report. Static inspection cannot establish whether it
+  will. Prefer local system fallbacks for offline reports or verify rights and
+  notices before bundling font files. Test network isolation with a synthetic
+  report and an empty browser cache.
+
+## Repeat the build checks
+
+1. Start from the full source checkout. The [entry HTML](../shinx-report/index.html)
+   loads `src/main.tsx`. The [Vite configuration](../shinx-report/vite.config.ts)
+   removes the development report script for production, disables public
+   asset copying and inlines JS and CSS into `shinx/analyze/ui/index.html`.
+   Keep `BUILD_EXAMPLE` unset. The example build embeds sample data elsewhere.
+2. Use the [viewer guide](../shinx-report/README.md) with Node 24 and the pinned Yarn version. Record the OS and tool versions. Install the locked dependencies with scripts disabled using `corepack yarn install --immutable --mode=skip-build`. Run `corepack yarn check`, `corepack yarn lint` and `corepack yarn test`.
+3. Run `corepack yarn build` twice. Compare the hashes with each other and the checked-in template. Verify both package archives against the checkout. Generate a fresh fictional report, block remote requests and inspect the expanded notices, layout and network activity on a fresh browser profile. Keep the private report out of version control.
+
+## Verbatim notice from the vendored stylesheet
+
+This is the opening comment of `package/dist/base.css` in the archive above.
+It covers the indicated icon CSS. The following copy in documentation alone
+does not add the notice to a distributed report.
+
+```css
+/**
+ * Lucide Icons CSS (Open Source Alternative)
+ * Maps NVIDIA icon names to Lucide equivalents
+ *
+ * ISC License
+ *
+ * Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.
+ *
+ * Permission to use, copy, modify, and/or distribute this software for any
+ * purpose with or without fee is hereby granted, provided that the above
+ * copyright notice and this permission notice appear in all copies.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+ * WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+ * MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ * ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+ * WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ * ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+ * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+ */
+```

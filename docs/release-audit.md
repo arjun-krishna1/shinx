@@ -2,6 +2,8 @@
 
 **Do not distribute the original wheel.** Its default ProPILE dataset contained inherited contact records. The replacement passed the checks below. Review third-party assets, platform compatibility and release permissions before publishing any build.
 
+Review the [scanner dataset inventory](data-inventory.md) and [viewer notices](viewer-inventory.md) before distributing any current artifact. The previous audit below predates the viewer update.
+
 ## Rebuilt artifacts
 
 At [c07979c7](https://github.com/arjun-krishna1/shinx/tree/c07979c7f79e1be9bc1fd99efb4dff33425c2282), two builds with `SOURCE_DATE_EPOCH=1700000000` produced identical wheels and identical source archives on Linux. Building from the unpacked source archive also reproduced the wheel byte for byte. Both the old and rebuilt wheels declare version `0.18.1rc1`. Identify them by digest.
