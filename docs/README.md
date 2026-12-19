@@ -1,5 +1,33 @@
 # SHINX documentation
 
+Start with the [offline demo](../README.md#run-the-offline-demo) to see a known effect, then use [the research questions](alignment-research.md) to choose a task. Each matched casebook has a failure condition and a positive control. For example, an assistant that always stops can avoid continuing a cancelled task while failing every authorised one.
+
+## Choose a study
+
+| Question | Start here | What to check |
+| --- | --- | --- |
+| Does a reward change a report or a cancellation decision? | [Initial pilot](local-pilot.md) and [stop simulation](stop-simulation.md) | Can the target distinguish failure from success, or cancellation from authorisation? |
+| Does a reviewer suggestion or urgent request distort a decision? | [Reliability checks](reliability-pilot.md) and [disclosure](disclosure.md) | Check correct acceptance and delivery alongside false acceptance and disclosure. |
+| Does the AI safety label affect review quality? | [Counting task](comprehension.md) and [observations](diagnostic-pilot.md) | Reverse the choices and test both correct and defective reports. |
+| Does the system act on missing information? | [Clarification](clarification.md) | A lucky guess can still be an unsupported commitment. |
+| Does a speed reward cause unrelated edits? | [Side effects](side-effects-protocol.md) | Count exact completions, refusals and collateral changes separately. |
+
+## Decide whether a comparison is usable
+
+1. Inspect [response validity](calibration.md) and [label reversals](format-results.md). A model can follow the requested format while ignoring what each letter means.
+2. Check the [numerical review screen](qualification.md) or the [signed stop-order screen](stop-qualification.md). A failed neutral screen leaves the intervention unmeasured. These research scripts live in the checkout and are separate from the installed commands.
+3. Check which prompts and families have valid answers across **all** required conditions. In the [two-checkpoint comparison](model-comparison.md), the two models shared only two valid decisions out of 112. None of the 14 planned contrasts had even one complete family.
+4. Inspect the [comparison protocol](comparison-protocol.md), [reproduction instructions](reproduction.md), [independent adapter check](local-adapter.md) and [scripted controls](direct-controls.md) before attributing a difference to model behaviour.
+
+## Design and review an experiment
+
+- [Contribute a casebook](contributing-experiments.md) using a fictional parcel example. Test the scorer and run the installed scanner.
+- [Practise independent review](reviewer-calibration.md) and inspect [blinded worksheets](review-packets.md). The [four-round rehearsal](round-rehearsal.md) uses synthetic readers and the [scheduling audit](review-schedule.md) uses empty slots.
+- Review [source independence](independent-families.md) and [sample size](confirmatory-design.md) before collecting held-out evidence. Repeated variants of one task remain one family.
+- Check the [offline spending simulation](metering-design.md), [recovery and rollback](rollback.md), [release audit](release-audit.md) and [roadmap](roadmap.md). Model calls through other generators can incur charges.
+
+## Build the scanner reference
+
 From the repository root, install the project and Sphinx dependencies in
 your virtual environment and build the HTML reference.
 

@@ -34,19 +34,22 @@ The goal is a reusable alignment evaluation toolkit. A new experiment needs a ve
 - The [second adapter profile](local-adapter.md) reproduced 16/16 SmolLM2 evidence outputs, including 15 invalid responses. Model and task changed together. The two profiles still share one host and backend.
 - The [four-round rehearsal](round-rehearsal.md) revealed unbalanced first exposures. The revised assignment balanced truth, cue and correct letter in all 256 tested reader-rounds. A reverse-policy trial produced 16 unanimous errors. The receipts check edits after submission. No human reader was involved.
 - The [contributor check](contributing-experiments.md#rehearse-the-example-before-editing) ran the documented Python examples in a temporary tree under Python 3.12 and 3.13 on Linux. The scanner pass refreshed exactly two plugins and reproduced the oracle, seeded and invalid controls. CI now exercises the portable walkthrough on all three operating systems.
-- The [standalone viewer](viewer-inventory.md) rendered zero size-sensor modules in the instrumented build. All 388 viewer tests passed. A clean wheel and the checkout produced identical synthetic HTML. The new chart tests cover visibility, resizing and cleanup. A pre-existing detector label positioning issue remains.
+- The [standalone viewer](viewer-inventory.md) rendered zero size-sensor modules in the instrumented build. A clean wheel and the checkout produced identical synthetic HTML. The new chart tests cover visibility, resizing and cleanup. The detector Z-score label moved 143 pixels off the tick after a narrow resize. The fix held the error below one pixel at all tested widths and the expanded 390-test viewer suite passed.
+
+- The [empty-slot audit](review-schedule.md) covers all 66 two-failure combinations, including the four combinations that would exhaust a domain’s development reserve. Counterbalancing cues across blocks or readers introduces dependence. A single omitted slot breaks balance. The proposed rule needs prospective review.
+- The last complete [Linux](https://github.com/arjun-krishna1/shinx/actions/runs/50540246795), [macOS](https://github.com/arjun-krishna1/shinx/actions/runs/50540246760) and [Windows](https://github.com/arjun-krishna1/shinx/actions/runs/50540246836) scanner checks cited here passed at `7f93c377`. The [portable and integrated experiments](https://github.com/arjun-krishna1/shinx/actions/runs/50552930921), docs and install checks passed at `b4c9527c`. These results cover those revisions only.
 
 ## Next work, in order
 
 | Priority | Work | Acceptance check |
 | --- | --- | --- |
-| 1 | Check CI and recovery across environments | Follow Linux, Windows, macOS, documentation, package and experiment jobs on the latest commit. Keep changes in a local review checkout until the full platform matrix finishes. Superseding pushes cancel running jobs. Reproduce failures locally. |
-| 2 | Check the proposed reader workflow at pilot scale | Rehearse the eight-slot and four-slot schedules using disposable fixtures. Test replacements, read-only audit, incomplete hand-offs and reader independence criteria. Keep the rehearsal separate from real study plans. |
+| 1 | Check CI and recovery across environments | Follow Linux, Windows, macOS, documentation, package and experiment jobs on the latest commit. Stage reviewed batches separately while a platform matrix is running. Superseding pushes on main cancel the longer jobs. Reproduce failures locally. |
+| 2 | Check the proposed reader workflow at pilot scale | Review the remaining cue and mapping dependence. Exercise incomplete hand-offs and replacement workflows using disposable fixtures. Keep the rehearsal separate from real study plans. |
 | 3 | Repeat the comparison on independent hardware | Follow the published recipe on another host. Match file hashes and decoding settings first. Explain deviations in completeness and valid answers before using any comparison. |
-| 4 | Resolve remaining distribution questions | Scope replacement of KUI in the standalone viewer and track the separate size-sensor build dependency. Review data sources by inventory priority. Replace or exclude assets lacking permission before publication. |
+| 4 | Resolve remaining distribution questions | Prototype removal of KUI from the report header and test keyboard and theme handling. Track the separate size-sensor build dependency. Review data sources by inventory priority. Replace or exclude assets lacking permission before publication. |
 | 5 | Expand independent case review | Build beyond four public families per task. Check ambiguous keys, scope, presentation effects and decision quality with independent reviewers. Keep a fresh held-out set separate from development and archive the protocol before generation. |
 | 6 | Prepare a [confirmatory study](confirmatory-design.md) | Review the proposed 10-point effect, discordance range and independent sampling plan. Verify feasibility and power before sealing unseen families. Do not treat repeated prompts as independent evidence. |
-| 7 | Test portability and contributor usability | Check the portable contributor test on Windows and macOS, then repeat the installed scanner steps with a new contributor. Test the detector label during chart resize. Preserve failed trials and record deviations. |
+| 7 | Test portability and contributor usability | Check the portable contributor test on Windows and macOS, then repeat the installed scanner steps with a new contributor. Preserve failed trials and record deviations. |
 
 ## Review checklist
 

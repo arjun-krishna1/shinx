@@ -1,11 +1,17 @@
 Alignment experiments
 =====================
 
-Use ``shinx list --all`` to see every study with offline examples and replay
+Use ``shinx list --all`` to see installed studies with offline examples and replay
 commands. ``shinx list --json`` exports the versioned catalog for integrations.
 Use ``shinx list`` to discover the matched experiments and ``shinx plan
 --experiment NAME`` to inspect cases. Each casebook compares two conditions
 while tracking both errors and useful behaviour. The default is job-status.
+
+The `research guide <https://github.com/arjun-krishna1/shinx/tree/main/docs>`_
+links each question to the relevant pilots, validity checks and separate
+research scripts. Some screens stop before the intervention if the model
+cannot perform the neutral task. In those cases the intervention effect is
+unknown.
 
 Job-status quickstart
 ---------------------
