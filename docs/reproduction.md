@@ -231,3 +231,47 @@ Run each block in a fresh process. Set OpenMP and MKL limits together to the val
 Require all 21 scripted controls before each block. The proposed ceiling is 2,688 scripted decisions and 128 model decisions, with at most 1,536 generated tokens. There are 16 distinct model prompts. Never treat the eight presentations of each as independent tasks. Preserve missing positions and stop incomplete comparisons without rerunning failed cases.
 
 Compare the two repeats within each setting first. If they disagree, report instability and withhold attribution. Otherwise compare one versus two threads within each host, then B versus A at each setting for the same repeat number. Report gains, losses, changed valid labels, matching valid labels and both-invalid positions separately. The result could show sensitivity under these conditions. It could neither identify the cause of the previous discrepancy nor support a model ranking.
+
+## Rehearse a block without inference
+
+The [rehearsal](../scripts/thread_rehearsal.py) checks the original wheel
+and its installed package files, Qwen settings and seven plan hashes. It
+launches 21 scripted controls under the selected thread policy. It has no
+model target. A successful receipt identifies the requested limits and
+the number of decisions. It cannot attest to a host or its runtime limits.
+
+Use an offline Linux environment with the original wheel installed. Start
+outside the checkout with a new private output directory name. Set
+`OFFLINE_GUARD` to the directory containing the network guard used in the
+[reproduction workflow](../.github/workflows/experiments.yml). Use the
+checkout path, wheel file and Qwen directory as absolute paths.
+
+```bash
+umask 077
+export PYTHONPATH="$OFFLINE_GUARD" PYTHONSAFEPATH=1
+export PYTHONPYCACHEPREFIX="$(mktemp -d)"
+python -B "$CHECKOUT/scripts/thread_rehearsal.py" A 1 "$WHEEL" "$MODEL" block-a1
+```
+
+Keep the directory private even if the rehearsal stops. Reusing the output
+directory is an error. The fresh bytecode cache matters because Python can
+read old cached code even with bytecode writes disabled.
+
+A rehearsal for A1 on one Linux host verified 388 installed files and
+completed 336 scripted decisions. There were no model calls. This test
+preceded the final import and output directory checks, which were tested
+separately on fixtures. A dummy worker experiment also found that changing
+environment variables after importing Torch could make requested and
+effective thread settings disagree. No shared image or real worker
+measurement has been verified yet.
+
+The [analysis function](../scripts/thread_comparison.py) expects eight
+complete lists of 16 responses in the same canonical order. Keys are
+`(host, block)` with one-based block numbers. An observed null is an invalid
+reply. Never pad missing positions. The caller must verify prompt identity
+and completion before supplying these lists. The function compares repeat
+two with repeat one, including exact changes in invalid text. Any change
+suppresses both the thread and host comparisons. Otherwise gains point
+toward one thread in `one_vs_two` and toward B in `b_vs_a`. The five
+outcome counts partition 16 positions. The additional `raw_change` count
+overlaps them. These comparisons have only been tested on synthetic data.
