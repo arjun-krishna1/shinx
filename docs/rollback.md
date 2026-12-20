@@ -294,6 +294,32 @@ All three installations matched their respective wheels before and after
 the check. They shared the version string `0.18.1.pre1`. This tests
 distinct builds on one host and leaves recovery across release numbers open.
 
+#### Rebuild the v1 package from a matching revision
+
+From a trusted clone containing the historical commit, use Python 3.12
+and the same offline uv cache as the installed checks. This creates a
+temporary wheel and a separate environment. Keep both private.
+
+```bash
+python -I -S -B scripts/check_legacy_export.py .
+```
+
+The [rebuild check](../scripts/check_legacy_export.py) reads Git objects at
+`895afed10d9799484447afe62ac9b879238d4216` and materializes the calibration
+alias in scratch space. Before installation it checks all 394 package
+members against the original wheel. The inventory is the SHA-256 of the
+concatenated UTF-8 member names in sorted order, each followed by a zero
+byte and the raw SHA-256 of its contents. Wheel metadata and archive
+timestamps are outside that inventory. The revision matches the archived
+package. The original build log cannot uniquely identify its checkout.
+
+A Linux rebuild with `SOURCE_DATE_EPOCH=1700000000` produced wheel SHA-256
+`4b47a53680fa7071360e05aac8952807bcf43077b5365a468ccfc34ba72dda6f`.
+It passed the v1 interruption exercise with 16 calls, two invalid replies
+and zero export calls. Windows CI runs this check after the current wheel
+and editable installation. The rebuild is for compatibility testing only.
+The [data review](release-audit.md) remains open.
+
 ## Prepare two isolated installations
 
 1. Retain each wheel, its independently recorded SHA-256, dependency lock or

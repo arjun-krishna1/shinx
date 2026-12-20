@@ -30,6 +30,12 @@ The goal is a reusable alignment evaluation toolkit. A new experiment needs a ve
 
 ## Current validation cycle
 
+### Rebuilding the historical scanner and checking reader submissions
+
+- [Validation at cac0f6e6](https://github.com/arjun-krishna1/shinx/actions/runs/50587114307) passed 2,467 integration tests, 35 subtests and 414 plugin checks. Linux, Windows and macOS each passed the three installed recovery scenarios. The simulated v2 local journal preserved two invalid responses, made zero export calls and finished verification. Windows also passed the editable walkthrough.
+- A [pinned rebuild](rollback.md#rebuild-the-v1-package-from-a-matching-revision) on Linux matched every name and byte of the 394 archived package files. The new installation recovered the v1 export without repeating a call. All 31 wheel tests and six subtests passed. The original and rebuilt wheel archives have different hashes. Check the package inventory and v1 receipt on Windows next.
+- With nine correct practice answers a script could qualify by giving a zero-width space as its only explanation for the tenth answer. The [reader and coordinator](review-packets.md) now reject that submission and accept the tested Chinese, Persian, Korean and accented Latin responses unchanged. The selection passed 409 tests and 12 subtests. People must still assess the reasons and independence of each reader.
+
 ### Testing export recovery and the independence assumption
 
 - [Hosted validation at 6dc5e1c2](https://github.com/arjun-krishna1/shinx/actions/runs/50586215402) passed 2,437 tests, 35 subtests and 414 plugin checks. All three systems passed the installed recovery checks and Windows passed the editable walkthrough. The longer scanner jobs on main are separate.

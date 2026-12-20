@@ -142,6 +142,19 @@ jobs:
           check("Parcel registration and replay", python, "-I", "-S", "-B",
                 source / "scripts/check_walkthrough.py", "--scanner")
           print("Verified editable Stop run and the Parcel scanner walkthrough.")
+      - uses: actions/checkout@v4
+        if: runner.os == 'Windows'
+        with:
+          ref: 895afed10d9799484447afe62ac9b879238d4216
+          path: legacy-source
+          persist-credentials: false
+      - name: Rebuild the v1 package and verify interrupted local export on Windows
+        if: runner.os == 'Windows'
+        timeout-minutes: 5
+        env:
+          UV_OFFLINE: "1"
+          SOURCE_DATE_EPOCH: "1700000000"
+        run: python -I -S -B scripts/check_legacy_export.py legacy-source
   integration:
     needs: portable
     runs-on: ubuntu-latest
