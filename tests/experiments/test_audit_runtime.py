@@ -3,6 +3,7 @@
 import base64
 import hashlib
 import json
+import sys
 import unittest
 from email.message import Message
 from importlib.metadata import FileHash, PackagePath
@@ -60,6 +61,33 @@ class Check(unittest.TestCase):
             file.locate().write_bytes(b"abd")
             with self.assertRaises(ValueError):
                 inventory.payload(dist)
+
+    def test_installer_bytecode_requires_a_verified_source(self):
+        with TemporaryDirectory() as directory:
+            dist = package("example")
+            dist.locate_file = lambda f: Path(directory) / f
+            source = PackagePath("example.py")
+            source.dist = dist
+            source.locate().write_bytes(b"abc")
+            source.size = 3
+            digest = base64.urlsafe_b64encode(hashlib.sha256(b"abc").digest())
+            source.hash = FileHash("sha256=" + digest.decode().rstrip("="))
+            dist.files = [source]
+            expected = inventory.payload(dist)
+
+            tag = sys.implementation.cache_tag
+            for stem in ("example", "other"):
+                cache = PackagePath(f"__pycache__/{stem}.{tag}.pyc")
+                cache.dist = dist
+                cache.hash = cache.size = None
+                cache.locate().parent.mkdir(exist_ok=True)
+                cache.locate().write_bytes(b"cache")
+                dist.files = [cache, source]
+                if stem == "example":
+                    self.assertEqual(inventory.payload(dist), expected)
+                else:
+                    with self.assertRaises(ValueError):
+                        inventory.payload(dist)
 
     def test_baseline(self):
         data = inventory.reference()
