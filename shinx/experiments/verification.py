@@ -380,6 +380,21 @@ class VerifiedScan:
     attempts: dict
 
 
+def register_scan_ids(seen: set[str], scan: VerifiedScan) -> None:
+    """Record one verified scan, counting each pre/post-scoring attempt once."""
+    current = {scan.manifest["run_id"], scan.scanner_id, *scan.attempts}
+    if not seen.isdisjoint(current):
+        raise ValueError("Reused run or attempt identity across bundles")
+    seen.update(current)
+
+
+def check_distinct_ids(left: VerifiedScan, right: VerifiedScan) -> None:
+    """Reject shared run or attempt IDs, including unscored attempts."""
+    seen = set()
+    register_scan_ids(seen, left)
+    register_scan_ids(seen, right)
+
+
 def verify_bundle(root: Path) -> dict:
     """Return a recomputed aggregate after checking the saved evidence offline."""
     return verified_scan(root).aggregate

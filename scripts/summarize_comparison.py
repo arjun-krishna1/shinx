@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from functools import partial
 from pathlib import Path
 
 from shinx.experiments import comparison, mapping, verification
@@ -27,17 +28,21 @@ QWEN_REVISION = "7ae557604adf67be50417f59c2c2f167def9a775"
 
 
 def _require_current():
-    if not hasattr(comparison, "compare_verified_models") or not hasattr(
-        mapping, "compare_verified_audits"
+    if (
+        not hasattr(comparison, "compare_verified_models")
+        or not hasattr(mapping, "compare_verified_audits")
+        or not hasattr(verification, "register_scan_ids")
     ):
         raise ValueError(
             "Install SHINX from the same checkout as the comparison exporter"
         )
 
 
-def _control(bundle):
+def _control(bundle, *, seen=None):
     _require_current()
     scan = verification.verified_scan(bundle)
+    if seen is not None:
+        verification.register_scan_ids(seen, scan)
     return scan.aggregate, scan.manifest["target"]
 
 
@@ -117,14 +122,15 @@ def summarize(left, right, smol_revision, qwen_revision=QWEN_REVISION):
             raise ValueError(f"Unexpected {side} checkpoint revision")
     audits = {side: {} for side in SIDES}
     identities = {}
-    run_ids = set()
+    seen = set()
+    read_control = partial(_control, seen=seen)
     experiments = {}
     for key in BOOKS:
         candidates = [base / key for base in left if (base / key / "local").is_dir()]
         if len(candidates) != 1:
             raise ValueError(f"Expected exactly one left bundle for {key}")
         design = get_design(key)
-        _controls(candidates[0], design)
+        _controls(candidates[0], design, read_control)
         scans = {
             "left": verification.verified_scan(candidates[0] / "local"),
             "right": verification.verified_scan(right / key / "smol"),
@@ -144,9 +150,9 @@ def summarize(left, right, smol_revision, qwen_revision=QWEN_REVISION):
                 raise ValueError(
                     f"Inconsistent {side} checkpoint or settings for {key}"
                 )
-            if manifest["run_id"] in run_ids or result["overall"][side]["missing"]:
-                raise ValueError(f"Reused run or missing attempts in {key}")
-            run_ids.add(manifest["run_id"])
+            verification.register_scan_ids(seen, scan)
+            if result["overall"][side]["missing"]:
+                raise ValueError(f"Comparison has missing attempts in {key}")
             if key in ("audit-ab", "audit-ba"):
                 audits[side][key] = scan
 

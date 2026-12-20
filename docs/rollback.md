@@ -481,6 +481,13 @@ under both conditions from 16 to zero. The two commands now read each
 of those inputs once. For disclosure runs, `compare-disclosure` uses the
 verified session records directly.
 
+Both commands reject a run, scanner or attempt ID shared between bundles.
+In a synthetic test, reusing a run ID across reversed audit mappings
+previously produced a successful report with 16 matching letters and no
+matching verdicts. Now the command exits 2 without emitting a comparison.
+Repeated records for one attempt before and after scoring within its
+original bundle are expected.
+
 The [two-model exporter](reproduction.md#reusable-commands) reuses verified
 scans across its tables, including the two audit mappings. On the legacy
 fixture it reads 175 evidence files once each for 35 bundles. Replacing a

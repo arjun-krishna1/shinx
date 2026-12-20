@@ -19,7 +19,12 @@ A separate automated worker used the same host and pinned local checkpoint files
 For a new comparison use the [exporter](../scripts/summarize_comparison.py)
 and a wheel built from the same checkout. The exporter checks each bundle
 once per report and reuses those records for the counts and both letter
-mappings. Keep the inputs private and pause writers. This check cannot
+mappings. It checks for reused identifiers across all 35 bundles, including
+the 21 scripted controls. Each of the 14 model runs is registered only
+once even when it also contributes to the audit mapping analysis. The
+original public study and same-host rerun each had 630 distinct identifiers
+across runs, scanner reports and attempts. Each reproduced both public
+report files byte for byte. Keep the inputs private and pause writers. This check cannot
 authenticate a bundle or guarantee that separate files were written together.
 
 The original wheel described above predates these verification interfaces.

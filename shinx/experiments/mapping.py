@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from .designs import get_design
-from .verification import VerifiedScan, verified_scan
+from .verification import VerifiedScan, check_distinct_ids, verified_scan
 
 
 def _index(scan: VerifiedScan, key):
@@ -61,6 +61,7 @@ def compare_verified_audits(ab: VerifiedScan, ba: VerifiedScan) -> dict:
     for field in ("target", "seed", "shinx_version", "generations", "model"):
         if first.get(field) != second.get(field):
             raise ValueError(f"Audit bundle {field} mismatch")
+    check_distinct_ids(ab, ba)
     if left.keys() != right.keys():
         raise ValueError("Unmatched audit decisions")
     pairs = [(left[k], right[k]) for k in left]

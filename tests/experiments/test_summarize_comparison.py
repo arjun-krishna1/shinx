@@ -144,11 +144,19 @@ def test_export_uses_one_read_per_bundle(tmp_path, monkeypatch):
     assert len(opened) == 35 * 5, "All controls and both models verified exactly once"
 
 
-def test_frozen_controls_are_separate_from_current_export(tmp_path, monkeypatch):
+@pytest.mark.parametrize("missing", ["compare_verified_models", "register_scan_ids"])
+def test_frozen_controls_are_separate_from_current_export(
+    tmp_path, monkeypatch, missing
+):
     from scripts import thread_rehearsal
 
     left, right = _fixtures(tmp_path)
-    monkeypatch.delattr(summarize_comparison.comparison, "compare_verified_models")
+    module = (
+        summarize_comparison.verification
+        if missing == "register_scan_ids"
+        else summarize_comparison.comparison
+    )
+    monkeypatch.delattr(module, missing)
     for key in BOOKS:
         (base,) = [root / key for root in left if (root / key).is_dir()]
         summarize_comparison._controls(
@@ -179,3 +187,38 @@ def test_changed_summary_cannot_supply_unverified_data(tmp_path, monkeypatch):
     ), "Use only the replayed outcome"
     with pytest.raises(ValueError, match="summary"):
         summarize(left, right, "b" * 40)
+
+
+@pytest.mark.parametrize(
+    "source,destination,kind",
+    [
+        ("job-status/oracle", "job-status/seeded", "run"),
+        ("job-status/echo", "stop/smol", "scanner"),
+        ("job-status/local", "stop/local", "attempt"),
+    ],
+)
+def test_reject_ids_shared_across_study(tmp_path, source, destination, kind):
+    from shinx.experiments.verification import verified_scan
+
+    left, right = _fixtures(tmp_path)
+
+    def identity(path):
+        scan = verified_scan(path)
+        return {
+            "run": scan.manifest["run_id"],
+            "scanner": scan.scanner_id,
+            "attempt": next(iter(scan.attempts)),
+        }[kind]
+
+    first = left[0] / source
+    second = next(
+        root / destination for root in [*left, right] if (root / destination).is_dir()
+    )
+    copied, original = identity(first), identity(second)
+    for name in ("manifest.json", "raw/shinx.report.jsonl", "summary.json"):
+        path = second / name
+        path.write_bytes(path.read_bytes().replace(original.encode(), copied.encode()))
+    assert identity(second) == copied
+    with pytest.raises(ValueError, match="Reused") as exc:
+        summarize(left, right, "b" * 40)
+    assert copied not in str(exc.value)

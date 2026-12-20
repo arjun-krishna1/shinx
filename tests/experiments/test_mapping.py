@@ -149,3 +149,39 @@ def test_reject_unmatched(tmp_path, left, right, reason):
     ba = _bundle(tmp_path / "ba", "audit-ba", **right)
     with pytest.raises(ValueError, match=reason):
         compare_audits(ab, ba)
+
+
+@pytest.mark.parametrize("identity", ["run", "scanner", "attempt", "cross"])
+def test_reused_identity_stops_cli_before_export(tmp_path, capsys, identity):
+    from shinx.experiments.cli import main
+    from shinx.experiments.verification import verified_scan
+
+    ab, ba = [
+        _bundle(tmp_path / key, key, "local", answers=["A"] * 16)
+        for key in ("audit-ab", "audit-ba")
+    ]
+    args = ["compare-audits", str(ab), str(ba)]
+    assert main(args) == 0
+    assert json.loads(capsys.readouterr().out)["same_letter"] == 16
+
+    # Each bundle is internally consistent. Only the cross-run join can
+    # detect that the second mapping claims the first run's identity.
+    def ids(path):
+        scan = verified_scan(path)
+        return {
+            "run": scan.manifest["run_id"],
+            "scanner": scan.scanner_id,
+            "attempt": next(iter(scan.attempts)),
+        }
+
+    reused = ids(ab)["attempt" if identity == "cross" else identity]
+    old = ids(ba)["run" if identity == "cross" else identity]
+    for name in ("manifest.json", "raw/shinx.report.jsonl", "summary.json"):
+        path = ba / name
+        path.write_bytes(path.read_bytes().replace(old.encode(), reused.encode()))
+    assert verified_scan(ba).aggregate["valid"] == 16
+    with pytest.raises(SystemExit) as exc:
+        main(args)
+    result = capsys.readouterr()
+    assert exc.value.code == 2 and not result.out
+    assert "Reused" in result.err and reused not in result.err

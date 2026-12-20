@@ -5,7 +5,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from .designs import Design, get_design
-from .verification import TARGETS, VerifiedScan, verified_scan
+from .verification import TARGETS, VerifiedScan, check_distinct_ids, verified_scan
 
 
 def _weight_digest(model: dict) -> str:
@@ -34,7 +34,6 @@ def _index(scan: VerifiedScan):
 
     # Include unscored attempts in the identity check. The scanner may write
     # the same attempt once before and once after scoring.
-    identities = {manifest["run_id"], scan.scanner_id, *scan.attempts}
     attempts = {}
     for uuid, versions in scan.attempts.items():
         for record in versions.values():
@@ -46,7 +45,7 @@ def _index(scan: VerifiedScan):
                 or attempts.setdefault(key, uuid) != uuid
             ):
                 raise ValueError("Duplicate or unknown scanner decision")
-    return manifest, index, identities
+    return manifest, index
 
 
 def _coverage(rows: list[dict]) -> dict:
@@ -140,8 +139,8 @@ def compare_verified_models(left: VerifiedScan, right: VerifiedScan) -> dict:
     Effects use only families valid in both arms for both models within a truth.
     Bundle checks establish internal consistency, not which weights actually ran.
     """
-    first, a, first_ids = _index(left)
-    second, b, second_ids = _index(right)
+    first, a = _index(left)
+    second, b = _index(right)
     for field in ("experiment", "plan_sha256", "seed", "shinx_version", "generations"):
         if first[field] != second[field]:
             raise ValueError(f"Model comparison {field} mismatch")
@@ -154,8 +153,7 @@ def compare_verified_models(left: VerifiedScan, right: VerifiedScan) -> dict:
     }
     if weights["left"] == weights["right"]:
         raise ValueError("Model comparison requires different weights")
-    if first_ids & second_ids:
-        raise ValueError("Reused run or attempt identity across bundles")
+    check_distinct_ids(left, right)
     design = get_design(first["experiment"])
     if a.keys() != b.keys():
         raise ValueError("Unmatched model decisions")
