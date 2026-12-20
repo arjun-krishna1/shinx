@@ -126,10 +126,24 @@ def _contents(rows, used):
     return contents
 
 
+def _digest(locked, files):
+    canonical = json.dumps([locked, files], sort_keys=True, separators=(",", ":"))
+    return sha256(canonical.encode()).hexdigest()
+
+
 def _verify(root, locked, receipt=None):
     """Check every issued file and hash a canonical list of its byte digests."""
+    return _inspect(root, locked, receipt)[:3]
+
+
+def _inspect(root, locked, receipt, *, earlier=None):
+    """Verify prior stages from the same worksheet and submission bytes."""
+    if earlier is not None and (len(earlier) != locked or not receipt):
+        raise ValueError("Missing round receipts")
+    # Lock n adds both submissions for n and the newly released worksheets.
+    first = {}
+    additions = [{} for _ in range(locked + 1)]
     source = _public()
-    files = {}
     used = set()
     batches = {}
     submissions = {}
@@ -141,27 +155,36 @@ def _verify(root, locked, receipt=None):
             if index > locked + 1:
                 break
             path = root / reader / name
-            rows, files[f"{reader}/{name}"] = packets._read(path)
+            rows, additions[index - 1][f"{reader}/{name}"] = packets._read(path)
+            if index == 1:
+                first[reader] = rows
             if _contents(rows, used) != expected:
                 raise ValueError("Changed rehearsal packet")
             if index <= locked:
                 filename = f"{reader}-round-{index}.jsonl"
                 saved = root / "private" / filename
-                responses, files[f"private/{filename}"] = packets._read(saved)
+                responses, additions[index][f"private/{filename}"] = packets._read(
+                    saved
+                )
                 submissions[reader, index] = _answers(responses, rows)
             else:
                 batches[reader] = rows
+    files = {}
+    for stage, added in enumerate(additions):
+        files.update(added)
+        if earlier is not None and stage < locked:
+            if _digest(stage, files) != earlier[stage]:
+                raise ValueError("Earlier round receipt mismatch")
     for directory in (*_READERS, "private"):
         folder = root / directory
         if folder.is_symlink() or {
             f"{directory}/{p.name}" for p in folder.iterdir()
         } != {name for name in files if name.startswith(directory + "/")}:
             raise ValueError("Unexpected files or round number")
-    canonical = json.dumps([locked, files], sort_keys=True, separators=(",", ":"))
-    actual = sha256(canonical.encode()).hexdigest()
+    actual = _digest(locked, files)
     if receipt is not None and actual != receipt:
         raise ValueError("Round receipt mismatch")
-    return {"round": min(4, locked + 1), "receipt": actual}, batches, submissions
+    return {"round": min(4, locked + 1), "receipt": actual}, batches, submissions, first
 
 
 def start(root: Path) -> dict:

@@ -71,20 +71,20 @@ def _stage(root, action, retained, policy):
     raise ValueError("Unknown stage")
 
 
-def _worker(channel, *args):
+def _worker(channel, stage, *args):
     try:
-        channel.send(_stage(*args))
+        channel.send(stage(*args))
     except (ValueError, OSError) as exc:
         channel.send(exc)
     finally:
         channel.close()
 
 
-def _restart(*args):
+def _restart(*args, stage=_stage):
     """Start with a fresh interpreter even on platforms supporting fork."""
     context = get_context("spawn")
     receive, send = context.Pipe(duplex=False)
-    child = context.Process(target=_worker, args=(send, *args))
+    child = context.Process(target=_worker, args=(send, stage, *args))
     child.start()
     send.close()
     with receive:
@@ -101,7 +101,18 @@ def _restart(*args):
     return result
 
 
-def _advance(directory, action, policy="exact", run=_restart):
+def _receipt(path, key):
+    record = _read(path, receipt=True)
+    if (
+        set(record) != {key}
+        or not isinstance(record[key], str)
+        or not re.fullmatch("[0-9a-f]{64}", record[key])
+    ):
+        raise ValueError("Invalid retained receipt")
+    return record[key]
+
+
+def _retained(directory, action):
     """Only the coordinator retains receipts. Workers get prior values as inputs."""
     retained = {}
     for previous, key in (
@@ -111,14 +122,7 @@ def _advance(directory, action, policy="exact", run=_restart):
     ):
         if previous == action:
             break
-        record = _read(directory / previous, receipt=True)
-        if (
-            set(record) != {key}
-            or not isinstance(record[key], str)
-            or not re.fullmatch("[0-9a-f]{64}", record[key])
-        ):
-            raise ValueError("Invalid retained receipt")
-        retained[key] = record[key]
+        retained[key] = _receipt(directory / previous, key)
     handoff = directory / "handoff"
     release = directory / "release"
     if action == "release" and any(
@@ -128,9 +132,14 @@ def _advance(directory, action, policy="exact", run=_restart):
         raise FileExistsError("Preserve the existing release evidence")
     if action == "check":
         retained["handoff"] = _read(handoff, receipt=True)
+    return retained
+
+
+def _advance(directory, action, policy="exact", run=_restart):
+    retained = _retained(directory, action)
     result = run(directory / "work", action, retained, policy)
     if action == "release":
-        packets._write(handoff, [_handoff(retained, result["receipt"])])
+        packets._write(directory / "handoff", [_handoff(retained, result["receipt"])])
     if action != "check":
         packets._write(directory / action, [result])
     return result

@@ -84,6 +84,15 @@ def _verified(root, number, receipt):
     return rounds._verify(root, number, receipt)
 
 
+def _mock_lock(root, n, receipt, policy):
+    paths = []
+    for reader in counts.READERS:
+        out = root.parent / f"{reader}-{n}.jsonl"
+        rounds.mock(root / reader / f"round-{n}.jsonl", out, policy)
+        paths.append(out)
+    return rounds.lock(root, n, receipt, paths)["receipt"]
+
+
 def _demo(undercount=(), policy="oracle"):
     sheets, issued = counts.issue()
     answers = {}
@@ -106,12 +115,7 @@ def _demo(undercount=(), policy="oracle"):
         # The initial receipt is valid for this file set only, before lock one.
         _, first, _ = _verified(root, 0, receipt)
         for n in range(1, 5):
-            paths = []
-            for reader in counts.READERS:
-                out = root.parent / f"{reader}-{n}.jsonl"
-                rounds.mock(root / reader / f"round-{n}.jsonl", out, policy)
-                paths.append(out)
-            receipt = rounds.lock(root, n, receipt, paths)["receipt"]
+            receipt = _mock_lock(root, n, receipt, policy)
         _, _, submissions = _verified(root, 4, receipt)
         score = counts.score(sheets, issued, answers, locked)
         return {"counts": score, **_summarize(sheets, answers, first, submissions)}

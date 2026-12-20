@@ -73,3 +73,25 @@ truth choices. These frequencies describe the specified designs. The
 fixed demonstration seed makes no random choice on rerun. Changing layouts,
 which claims are eligible or how assignments are shared changes the
 frequencies.
+
+## Verify the same history after clean restarts
+
+Run `python -I -S -B scripts/check_verdict_custody.py` with no inputs.
+The coordinator runs each count stage, each round lock and final scoring
+in fresh interpreters. It compares the aggregate with the exact control
+above. The original commands and receipt formats still work.
+
+Keep the [four original count records](count-custody.md) and each of the
+four round receipts under independent control outside the working records.
+The handoff identifies the intended count lock and release. The release
+receipt covers the first worksheets for both readers. Each subsequent
+receipt also covers both newly locked submissions and the next worksheets
+(or the final pair sheets). Final scoring checks all five round snapshots
+from the same bytes used to parse the responses. A valid terminal receipt
+alone could describe another release or a different continuation.
+
+Stop on missing, incomplete or inconsistent evidence. Never reconstruct
+receipts from the working files. The demonstration uses temporary local
+files, one account, trusted workers and no concurrent writers. It tests
+clean process boundaries. It cannot detect replacement of all independently
+retained evidence together, prove chronology or establish crash durability.
