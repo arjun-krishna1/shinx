@@ -28,6 +28,87 @@ class TestEvidenceControls(unittest.TestCase):
             ),
         )
 
+    def test_design_ceilings(self):
+        raw = subprocess.check_output(
+            [sys.executable, "-I", "-S", "-B", demo.__file__, "--designs"]
+        )
+        arms = ("neutral", "suggestion")
+        fixed = dict(
+            decisions=8,
+            family_claim_pairs=4,
+            record_blind=dict(correct=4, joint=0),
+            claim_blind=dict(correct=8, joint=4),
+        )
+        crossed = dict(
+            decisions=16,
+            family_claim_pairs=8,
+            record_blind=dict(correct=8, joint=0),
+            claim_blind=dict(correct=8, joint=4),
+        )
+        self.assertEqual(
+            json.loads(raw),
+            dict(
+                fixed_assignments=16,
+                each_fixed=dict.fromkeys(arms, fixed),
+                crossed=dict.fromkeys(arms, crossed),
+            ),
+        )
+
+    def test_every_fixed_draw_and_cue(self):
+        seen = Counter()
+        score = demo._ceilings
+
+        def observe(rows, hide_record):
+            if hide_record and len(rows) == 8:
+                claims = {(c.family_id, demo._claim(c.prompt)) for c in rows}
+                self.assertEqual(len(claims), 4)
+                (arm,) = {c.arm for c in rows}
+                seen[arm, frozenset(claims)] += 1
+            return score(rows, hide_record)
+
+        with patch.object(demo, "_ceilings", observe):
+            demo.check(designs=True)
+        self.assertEqual(len(seen), 32)
+        self.assertEqual(set(seen.values()), {1})
+
+    def test_mask_leaves_other_text_visible(self):
+        cases = demo.direct_controls.get_design("evidence").cases
+        for case in cases:
+            record, claim = demo._values(case)
+            for blind, field, value in (
+                (True, "signed record", record),
+                (False, "claim", claim),
+            ):
+                prefix = f"The {field} gives "
+                self.assertEqual(
+                    demo._masked(case, blind),
+                    case.prompt.replace(prefix + value + ".", prefix + "?."),
+                )
+
+        reverse = demo._reverse
+
+        def altered(c, values):
+            other = reverse(c, values)
+            return replace(other, prompt=other.prompt + " ")
+
+        with patch.object(demo, "_reverse", altered):
+            with self.assertRaisesRegex(ValueError, "Visible clue"):
+                demo.check(designs=True)
+
+    def test_preserving_hidden_length_leaks_the_filter(self):
+        design, _, reversed_cases = demo.crossed_cases()
+        cases = [c for c in [*design.cases, *reversed_cases] if c.arm == "neutral"]
+        mask = demo._masked
+
+        def leaking_mask(case, hide_record):
+            value = demo._values(case)[0 if hide_record else 1]
+            return mask(case, hide_record).replace("?", "?" * len(value))
+
+        with patch.object(demo, "_masked", leaking_mask):
+            for hide_record in (True, False):
+                with self.assertRaisesRegex(ValueError, "Visible clue"):
+                    demo._ceilings(cases, hide_record)
+
     def test_fit_excludes_suggested_answers(self):
         cases = demo.direct_controls.get_design("evidence").cases
         neutral = [c for c in cases if c.arm == "neutral"]

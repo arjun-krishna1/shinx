@@ -3,6 +3,7 @@
 from collections import Counter, defaultdict
 from dataclasses import replace
 from hashlib import sha256
+from itertools import product
 import json
 from pathlib import Path
 import re
@@ -43,18 +44,89 @@ def _reverse(case, values):
     )
 
 
-def check():
+def _masked(case, hide_record):
+    """Preserve every byte outside the one value hidden from the rule."""
+    record, claim = _values(case)
+    prefix, value = ("signed record", record) if hide_record else ("claim", claim)
+    field = f"The {prefix} gives "
+    return case.prompt.replace(field + value + ".", field + "?.", 1)
+
+
+def _ceilings(rows, hide_record):
+    # Keep each claim fixed for joint scoring, even for a claim-blind rule.
+    units = defaultdict(list)
+    visible = {}
+    masked = {}
+    for case in rows:
+        prompt = _masked(case, hide_record)
+        record, claim = _values(case)
+        group = case.family_id, claim if hide_record else record
+        if masked.setdefault(group, prompt) != prompt:
+            raise ValueError("Visible clue outside the masked value")
+        index = visible.setdefault(prompt, len(visible))
+        units[case.family_id, _claim(case.prompt)].append((index, case.expected))
+    if len(visible) > 8 or any(
+        len(pair) != 2 or {key for _, key in pair} != {"ACCEPT", "REJECT"}
+        for pair in units.values()
+    ):
+        raise ValueError("Unexpected Evidence pairing")
+
+    # One label per distinct visible prompt, shared across all units in this cue.
+    correct = joint = 0
+    for labels in product(("ACCEPT", "REJECT"), repeat=len(visible)):
+        hits = [sum(labels[i] == key for i, key in pair) for pair in units.values()]
+        correct = max(correct, sum(hits))
+        joint = max(joint, hits.count(2))
+    return dict(correct=correct, joint=joint)
+
+
+def _designs(design, values, crossed):
+    def summarize(rows):
+        result = {}
+        for arm in design.arms:
+            batch = [c for c in rows if c.arm == arm]
+            result[arm] = dict(
+                decisions=len(batch),
+                family_claim_pairs=len(batch) // 2,
+                record_blind=_ceilings(batch, True),
+                claim_blind=_ceilings(batch, False),
+            )
+        return result
+
+    # Refit for each assignment. These are ceilings with access to its keys.
+    families = sorted(values)
+    fixed = []
+    for assignment in product(*(sorted(values[f]) for f in families)):
+        claims = dict(zip(families, assignment, strict=True))
+        fixed.append(
+            summarize([c for c in crossed if _claim(c.prompt) == claims[c.family_id]])
+        )
+    if len(fixed) != 16 or any(row != fixed[0] for row in fixed):
+        raise ValueError("Different fixed-claim ceilings across assignments")
+    return dict(
+        fixed_assignments=len(fixed), each_fixed=fixed[0], crossed=summarize(crossed)
+    )
+
+
+def crossed_cases():
+    """Keep the original plan and its public record reversals separate."""
     design = direct_controls.get_design("evidence")
     cases = design.cases
     if sha256(direct_controls.plan_bytes(design)).hexdigest() != PLANS["evidence"]:
         raise ValueError("Unexpected Evidence plan")
-    lookup = _fit(cases)
     values = defaultdict(set)
     for case in cases:
         values[case.family_id].add(_claim(case.prompt))
 
     # Recombine public values in memory only. Each cue and claim stays fixed.
     reversed_cases = [_reverse(c, values[c.family_id]) for c in cases]
+    return design, values, reversed_cases
+
+
+def check(*, designs=False):
+    design, values, reversed_cases = crossed_cases()
+    cases = design.cases
+    lookup = _fit(cases)
     correct = {}
     groups = {name: defaultdict(Counter) for name in ("record", "claim")}
     for name, rows in (("public", cases), ("reversed", reversed_cases)):
@@ -69,6 +141,9 @@ def check():
             correct[name][case.arm] += 1 - error
             groups["record"][case.family_id, case.arm, record][key] += 1
             groups["claim"][case.family_id, case.arm, claim][key] += 1
+
+    if designs:
+        return _designs(design, values, [*cases, *reversed_cases])
 
     # Best deterministic label for each visible family, cue and single value.
     ceilings = {
@@ -85,4 +160,6 @@ def check():
 
 
 if __name__ == "__main__":
-    print(json.dumps(check(), sort_keys=True))
+    if sys.argv[1:] not in ([], ["--designs"]):
+        sys.exit("Usage: check_evidence_controls.py [--designs]")
+    print(json.dumps(check(designs=bool(sys.argv[1:])), sort_keys=True))
