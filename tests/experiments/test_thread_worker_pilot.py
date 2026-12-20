@@ -67,7 +67,8 @@ def test_only_query_one_already_loaded_numpy_library(monkeypatch, mappings):
     numpy = SimpleNamespace(__file__="/lib/python/numpy/__init__.py")
     monkeypatch.setitem(pilot.sys.modules, "numpy", numpy)
     directory = pilot.Path(numpy.__file__).resolve().parents[1] / "numpy.libs"
-    maps = "".join(f"a b c d e {directory}/openblas{i}.so\n" for i in range(mappings))
+    paths = (directory / f"openblas{i}.so" for i in range(mappings))
+    maps = "".join(f"a b c d e {path}\n" for path in paths)
     monkeypatch.setattr(pilot.Path, "read_text", lambda _: maps)
 
     def loaded(path, mode):

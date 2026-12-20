@@ -30,11 +30,15 @@ The goal is a reusable alignment evaluation toolkit. A new experiment needs a ve
 
 ## Current validation cycle
 
+### Portable CPU worker test
+
+- At `6cb3f249` the [macOS matrix](https://github.com/arjun-krishna1/shinx/actions/runs/50575753107) passed. [Windows Python 3.14](https://github.com/arjun-krishna1/shinx/actions/runs/50575753124) passed 9,747 tests and failed one. The remaining Windows jobs were cancelled. The fake OpenBLAS mapping appended a forward slash to a Windows directory and then compared the string with a native path. A Windows path simulation reproduced the mismatch. The fixture now uses native path joining and preserves the strict loader assertion. All 93 thread tests passed on Linux. Repeat on Windows. The runtime check still requires Linux.
+
 ### Rehearsing a new experiment after registration
 
 - Running the [contributor guide](contributing-experiments.md) after registering Parcel used to insert a second copy of both plugins and skip the expected cache changes. Three tests failed. The rehearsal now reuses the copied snippets and removes only Parcel’s entries from its temporary cache. Both direct and scanner checks passed after registration. The source cache stayed unchanged.
 - In a separate checkout with Parcel registered, 2,301 experiment, portability and scanner tests passed on Linux with Python 3.12. The first attempt lost its temporary directory during concurrent tests and reported a ledger failure and 382 setup errors. The ledger test passed on its own and the complete run passed with isolated temporary storage. A separate clean Parcel wheel reproduced all 48 scripted decisions on replay. The oracle gave a zero-point change, the seeded control gave +50 points and the echo control gave 16 invalid replies with no estimate.
-- All 415 [viewer](viewer-inventory.md) tests passed. Chromium and Firefox each passed eight keyboard checks for the revised sort options. Both archives matched 395 package files in the standard build. The installed wheel matched the checkout’s synthetic HTML and digest and replayed 16 seeded decisions. The [previous experiment checks](https://github.com/arjun-krishna1/shinx/actions/runs/50577948294) passed at `e2663f59`. The full platform matrix is still running at `6cb3f249`.
+- All 415 [viewer](viewer-inventory.md) tests passed. Chromium and Firefox each passed eight keyboard checks for the revised sort options. Both archives matched 395 package files in the standard build. The installed wheel matched the checkout’s synthetic HTML and digest and replayed 16 seeded decisions. The [previous experiment checks](https://github.com/arjun-krishna1/shinx/actions/runs/50577948294) passed at `e2663f59`. The [report build](https://github.com/arjun-krishna1/shinx/actions/runs/50579100262) passed at `eecd57a3`.
 
 ### Reading observed differences alongside the full plan
 
