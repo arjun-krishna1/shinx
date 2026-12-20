@@ -51,3 +51,23 @@ def test_worked_example():
     fit, reserved = maps.pools(8)
     assert "EEWW" in reserved and "EWWW" in fit, "second site follows by exclusion"
     assert "WEWW" in reserved, "first site remains ambiguous"
+
+
+def test_fair_site_masks_can_expose_the_requested_code():
+    blocks = maps.check()["blocks"]
+    assert blocks == {
+        "complete": {"maps": 16, "cases": 64, "site_hidden": 32, "code_hidden": 48},
+        "sparse": {"maps": 7, "cases": 16, "site_hidden": 8, "code_hidden": 14},
+    }, "counts use different visible information for the two masks"
+    for name, pairs in maps._blocks().items():
+        assert len(set(pairs)) == len(pairs), "each eligible pair occurs once"
+        for start in (0, 2):
+            patterns = Counter(row[i : i + 2] for row, i in pairs if i == start)
+            assert patterns == Counter({p: len(pairs) // 8 for p in maps.PATTERNS})
+        for row, start in pairs:
+            for i in (start, start + 1):
+                partner = (maps._opposite(row, i), start)
+                assert partner in pairs, "equally weighted site-flip partner"
+        if name == "sparse":
+            counts = Counter(row for row, _ in pairs)
+            assert {row for row, n in counts.items() if n == 2} == {"WWEE"}

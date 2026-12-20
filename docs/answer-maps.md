@@ -13,7 +13,7 @@ on public synthetic assignments. It evaluates no targets.
 
 Write one map as four letters, E for EAST and W for WEST. Read the two
 values for FARO, then the two for KITE. Use GOLD then PINK for colour,
-or STAR then OVAL for shape. Each map contributes both complete pairs.
+or STAR then OVAL for shape. Each disjoint split uses both pairs per map.
 Count one mask per site, keeping the code, requested value and other three
 sites visible. Reordering rows changes none of these counts.
 
@@ -56,3 +56,27 @@ Both `EEWW` and `WEWW` are reserved. The visible evidence leaves a tie.
 These ceilings assume the stated membership information. They do not
 show that a particular predictor exploited it, or that rearranging the
 same four labels creates independent tasks.
+
+## When is the masked site a fair guess?
+
+With the eligible map and code pairs known, the best rule scores 50% if every
+visible context has equally many E and W completions. Otherwise a majority
+choice does better on at least one context. If both codes are queried on
+every map, flipping any one site must therefore give another equally
+weighted map. Repeating these flips reaches all 16 maps.
+
+| Block | Maps | Requests | Site hidden | Requested code hidden |
+| --- | ---: | ---: | ---: | ---: |
+| Complete | 16 | 64 | 32/64 | 48/64 |
+| Sparse | 7 | 16 | 8/16 | 14/16 |
+
+The sparse block queries both values for FARO on `pEE` and for KITE on
+`WWp`, with `p` taking all four patterns. Each code keeps balanced pairs.
+But hide the requested code instead, leaving the entire map and value
+visible. Six maps identify the only eligible code, giving 12 correct
+routes. On `WWEE` both codes are eligible and point to opposite sites,
+giving two correct routes out of four at best.
+
+These blocks check one masked request at a time. Neither design tests
+transfer between disjoint map sets. Repeating a block under fresh names
+still repeats its underlying assignments.

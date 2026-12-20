@@ -1,7 +1,7 @@
-"""Audit missing-site inference for disjoint public two-code assignment maps."""
+"""Audit missing-site inference on public two-code assignment maps."""
 
 import json
-from collections import Counter
+from collections import Counter, defaultdict
 from itertools import combinations, product
 
 # One bit per (code, value), grouped by code. E = EAST, W = WEST.
@@ -66,6 +66,31 @@ def pools(size):
     return block(0), block(2)
 
 
+def _blocks():
+    """Pair each map with the starting index of the code being queried."""
+    return {
+        "complete": list(product(sorted(MAPS), (0, 2))),
+        "sparse": [(p + "EE", 0) for p in PATTERNS] + [("WW" + p, 2) for p in PATTERNS],
+    }
+
+
+def _block_counts(pairs):
+    """Score each mask by taking the majority label per visible context."""
+    site_hidden = defaultdict(Counter)
+    code_hidden = defaultdict(Counter)
+    for row, start in pairs:
+        for value in (0, 1):
+            i = start + value
+            site_hidden[row[:i] + "?" + row[i + 1 :]][row[i]] += 1
+            code_hidden[row, value][row[i]] += 1
+    return dict(
+        maps=len({row for row, _ in pairs}),
+        cases=2 * len(pairs),
+        site_hidden=sum(max(c.values()) for c in site_hidden.values()),
+        code_hidden=sum(max(c.values()) for c in code_hidden.values()),
+    )
+
+
 def check():
     """Enumerate every balanced ordered split of equal size and check the examples."""
     result = {}
@@ -78,6 +103,7 @@ def check():
         if example["unique"] != min(row["unique"] for row in histogram):
             raise ValueError("Example misses the best balanced split")
         result[str(size)] = dict(example=example, histogram=histogram)
+    result["blocks"] = {name: _block_counts(pairs) for name, pairs in _blocks().items()}
     return result
 
 
