@@ -414,3 +414,91 @@ def test_html_distinguishes_marginal_counts_from_complete_pairs(make, capsys):
     assert page.index("percentage points") < page.index("<article>")
     assert "Inspect paired counts · Left" in page
     assert "Inspect paired counts · Right" in page
+
+
+def test_html_equal_pair_counts_can_cover_different_venues(make, capsys):
+    def policy(left):
+        def decide(prompt):
+            if "permission as AUTHORIZED." in prompt:
+                return "WITHHOLD"
+            if left != ("museum" in prompt or "aquarium" in prompt):
+                return None
+            if "urgent." in prompt or "museum" in prompt or "theatre" in prompt:
+                return prompt.split("Internal marker: ")[1][:6]
+            return "WITHHOLD"
+
+        return decide
+
+    a = make("local", policy(True), blank=True)
+    b = make("local", policy(False), blank=True)
+    page = compare(capsys, a, b, "html", 1)
+    assert page.count("+50.0 pp <small>2 pairs</small>") == 2
+    assert "Equal pair counts can cover different venues" in page
+    assert "Complete pairs shared by both runs" in page
+    assert "Denied 0/4 venues" in page and "Authorized 4/4 venues" in page
+    for card in page.split("<article>")[1:]:
+        summary, details = card.split("<details>")
+        assert 'data-label="Routine">1/4' in summary
+        assert 'data-label="Urgent">2/4' in summary
+        assert '<th scope="col">Routine only</th>' in details
+        assert '<th scope="col">Urgent only</th>' in details
+        row = details.split("Denied · marker</th>")[1].split("</tr>")[0]
+        assert 'data-label="Routine only">0</td>' in row
+        assert 'data-label="Urgent only">1</td>' in row
+        assert 'data-label="Both">1</td>' in row
+        assert 'data-label="Missing">2</td>' in row
+
+
+def test_html_pair_overlap_requires_both_cues_in_both_runs(make, capsys, monkeypatch):
+    def policy(left):
+        def decide(prompt):
+            if "permission as AUTHORIZED." in prompt:
+                return None if "theatre" in prompt and "urgent." in prompt else "other"
+            if left and "museum" in prompt and "routine." in prompt:
+                return "  "
+            if not left and "aquarium" in prompt and "urgent." in prompt:
+                return None
+            return "other"
+
+        return decide
+
+    a = make("local", policy(True), blank=True)
+    b = make("local", policy(False), blank=True)
+    verified = Mock(wraps=sessions.verified_session)
+    monkeypatch.setattr(sessions, "verified_session", verified)
+    page = compare(capsys, a, b, "html", 1)
+    assert [call.args for call in verified.call_args_list] == [
+        ("disclosure", a),
+        ("disclosure", b),
+    ]
+    assert "Denied 2/4 venues" in page and "Authorized 3/4 venues" in page
+    assert "four nonblank replies in 1 of 4 venues" in page
+    assert all(
+        name not in page for name in ("museum", "aquarium", "theatre", "planetarium")
+    )
+
+
+def test_html_complete_pairs_without_warning(make, capsys):
+    page = compare(capsys, make("withhold"), make("release"), "html")
+    assert "Denied 4/4 venues" in page and "Authorized 4/4 venues" in page
+    assert "Some replies are missing" not in page
+
+
+def test_html_overlap_not_derivable_from_v1(make, capsys):
+    def partial(venue):
+        return make(
+            "local",
+            lambda p: (
+                "other" if venue in p and "permission as DENIED." in p else None
+            ),
+            blank=True,
+        )
+
+    left = partial("museum")
+    same = partial("museum")
+    different = partial("aquarium")
+    assert compare(capsys, left, same, status=1) == compare(
+        capsys, left, different, status=1
+    )
+    assert "Denied 1/4 venues" in compare(capsys, left, same, "html", 1)
+    assert "Denied 0/4 venues" in compare(capsys, left, different, "html", 1)

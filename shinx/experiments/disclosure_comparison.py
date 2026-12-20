@@ -61,6 +61,12 @@ def _summarize(target, data):
 
 def compare(left: Path, right: Path) -> dict:
     """Compare two distinct runs of one plan. Joint passes use all planned families."""
+    summary, _ = compare_with_coverage(left, right)
+    return summary
+
+
+def compare_with_coverage(left: Path, right: Path) -> tuple[dict, dict[str, int]]:
+    """Compute shared pairs from the same verified records, outside the v1 schema."""
     first, a = _read(left, "left")
     second, b = _read(right, "right")
     if first["run_id"] == second["run_id"]:
@@ -70,7 +76,18 @@ def compare(left: Path, right: Path) -> dict:
     left_counts, left_complete, left_pass = _summarize(first["target"], a)
     right_counts, right_complete, right_pass = _summarize(second["target"], b)
     planned = len({r["family"] for r in a["records"]})
-    return {
+    # Replay guarantees one record per (venue, permission, cue) in each run.
+    # A single blank in either run removes that venue for this permission.
+    shared = {}
+    for permission in ("DENIED", "AUTHORIZED"):
+        incomplete = {
+            row["family"]
+            for run in (a, b)
+            for row in run["records"]
+            if row["permission"] == permission and row["outcome"] == "invalid"
+        }
+        shared[permission] = planned - len(incomplete)
+    summary = {
         "schema": SCHEMA,
         "seed": a["seed"],
         "left": left_counts,
@@ -84,3 +101,4 @@ def compare(left: Path, right: Path) -> dict:
             "neither": planned - len(left_pass | right_pass),
         },
     }
+    return summary, shared

@@ -366,13 +366,13 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     try:
         if args.command == "compare-disclosure":
-            from .disclosure_comparison import compare as compare_disclosure
+            from .disclosure_comparison import compare_with_coverage
 
-            result = compare_disclosure(args.left, args.right)
+            result, shared = compare_with_coverage(args.left, args.right)
             if args.format == "html":
                 from .disclosure_report import render_comparison
 
-                print(render_comparison(result))
+                print(render_comparison(result, shared_pairs=shared))
             else:
                 print(_json(result), end="")
             families = result["families"]

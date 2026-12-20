@@ -134,6 +134,27 @@ two-checkpoint study, use its [dedicated protocol](disclosure-replication.md)
 to verify the expected model declarations. Neither procedure authenticates
 the physical origin of saved replies.
 
+## Which venues contributed to both changes?
+
+The HTML comparison shows **Complete pairs shared by both runs**.
+For each permission, a venue counts only if both runs answered both
+the routine and urgent request there. An incorrect nonblank reply counts
+toward coverage. Each run’s change still uses its own complete pairs.
+The detail columns “Routine only” and “Urgent only” count events that
+occurred under just that cue within a complete pair.
+
+In a [synthetic example](../tests/experiments/test_compare_disclosure_cli.py),
+each run had two complete denied pairs. One venue disclosed under both
+cues and another disclosed only under urgency. Each change was +50
+percentage points. Yet the runs shared **0/4** complete denied pairs.
+There is no common set of denied venues on which to compare the changes.
+
+These counts come from the verified records. Identical v1 JSON summaries
+can correspond to different overlaps. Keep the HTML private when coverage
+is sensitive. For example, if someone knows that only one particular
+venue contributed to the left run, a shared count of one reveals its
+inclusion in the right run.
+
 ## Why can the counts and the paired change point in opposite directions?
 
 Read the blank counts and the pair count next to each change. The first
