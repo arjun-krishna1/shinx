@@ -31,6 +31,19 @@ def require(condition, message):
         fail(message)
 
 
+def stop_after_raw(run):
+    """Interrupt the first v2 export resume after the move, before the next one."""
+    rename = Path.rename
+
+    def move(path, target):
+        result = rename(path, target)
+        if path == run / "raw":
+            os._exit(89)
+        return result
+
+    Path.rename = move
+
+
 def fake_local(root, local_export):
     if "shinx" in sys.orig_argv:
         from shinx.experiments import cli
@@ -58,6 +71,13 @@ def fake_local(root, local_export):
                 verification, "LOCAL_RECOVERY_SCHEMA", verification.RECOVERY_SCHEMA
             )
             (root / "schema").write_text(schema, encoding="ascii")
+        elif (
+            local_export
+            and "--resume" in sys.orig_argv
+            and (root / "schema").read_text(encoding="ascii") == "shinx.scan-journal.v2"
+            and not (root / "r/interrupted").exists()
+        ):
+            stop_after_raw(root / "r")
     if "shinx.experiments.scan_worker" not in sys.orig_argv:
         return
 
@@ -165,20 +185,21 @@ def snapshot(run):
     }
 
 
-def check_archive(previous, current):
-    """One new attempt per resume. Earlier archives must survive in place."""
+def check_archive(previous, current, *, raw_only=False):
+    """Check the newly created folder and preserve earlier archives in place."""
     parent = Path("interrupted")
     old = {p for p in previous if p.parent == parent}
     new = {p for p in current if p.parent == parent} - old
-    require(len(new) == 1, "Expected one new seeded archive.")
+    require(len(new) == 1, "Expected one new archive.")
     (archive,) = new
     expected = {p: data for p, (_, data) in previous.items() if parent in p.parents}
     expected[archive] = None
+    moved = ("raw",) if raw_only else ("raw", "summary.json", "report.html")
     for p, (_, data) in previous.items():
-        if p.parts and p.parts[0] in ("raw", "summary.json", "report.html"):
+        if p.parts and p.parts[0] in moved:
             expected[archive / p] = data
     actual = {p: data for p, (_, data) in current.items() if parent in p.parents}
-    require(actual == expected, "Changed seeded archive.")
+    require(actual == expected, "Changed interrupted archive.")
 
 
 def check_refusal(root, invoke, inspector, resume):
@@ -360,6 +381,21 @@ def check_local_export(root, invoke, inspector, resume):
         == ["incomplete", TOTAL, TOTAL, TOTAL - 2, 2, 0],
         "Check pre-export evidence and incomplete scoring.",
     )
+    if not legacy:
+        invoke("archive interruption", resume, 89)
+        split = snapshot(run)
+        check_archive(before, split, raw_only=True)
+        require(
+            not (run / "raw").exists()
+            and not (run / "aggregate.json").exists()
+            and all((run / name).read_bytes() == saved[name] for name in reports[2:])
+            and all((run / name).read_bytes() == data for name, data in fixed.items())
+            and json.loads(invoke(state, inspector).stdout)["status"] == state
+            and snapshot(run) == split
+            and (root / "workers").read_bytes() == b"x"
+            and (root / "calls").read_bytes() == calls,
+            "Check split archive, inspection and local calls before replay.",
+        )
     invoke("resume", resume, 1)
     require(
         (root / "workers").read_bytes() == b"xx"
@@ -367,12 +403,15 @@ def check_local_export(root, invoke, inspector, resume):
         and all((run / name).read_bytes() == data for name, data in fixed.items()),
         "Check local export replay hooks, repeated calls and saved evidence.",
     )
-    (archive,) = (run / "interrupted").iterdir()
-    require(
-        all((archive / name).read_bytes() == data for name, data in saved.items()),
-        "Local export archive differs.",
-    )
     after = snapshot(run)
+    if legacy:
+        (archive,) = (run / "interrupted").iterdir()
+        require(
+            all((archive / name).read_bytes() == data for name, data in saved.items()),
+            "Local export archive differs.",
+        )
+    else:
+        check_archive(split, after)
     status = json.loads(invoke("finished", inspector).stdout)
     verified = json.loads(invoke("verify", ["-m", "shinx", "verify", str(run)]).stdout)
     # The pinned v1 installation predates both joint export commands.

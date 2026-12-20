@@ -2,12 +2,39 @@
 
 from hashlib import sha256
 import json
+from pathlib import Path
+import subprocess
+import sys
 from random import Random
 from subprocess import CompletedProcess
 
 import pytest
 
 from scripts.check_wheel_recovery import check_joint, check_local_export
+
+
+def test_exit_after_raw_move(tmp_path):
+    script = Path(__file__).resolve().parents[2] / "scripts/check_wheel_recovery.py"
+    (tmp_path / "raw").mkdir()
+    (tmp_path / "summary.json").touch()
+    program = """
+from pathlib import Path
+import runpy, sys
+run = Path.cwd()
+runpy.run_path(sys.argv[1])["stop_after_raw"](run)
+archive = run / "interrupted" / "first"
+archive.mkdir(parents=True)
+for name in ("raw", "summary.json"):
+    (run / name).rename(archive / name)
+"""
+    result = subprocess.run(
+        [sys.executable, "-I", "-S", "-B", "-c", program, str(script)],
+        cwd=tmp_path,
+        timeout=20,
+    )
+    assert result.returncode == 89
+    assert (tmp_path / "interrupted/first/raw").is_dir()
+    assert (tmp_path / "summary.json").exists()
 
 
 def _joint():
@@ -128,18 +155,27 @@ def test_local_export(tmp_path, capsys, legacy, fault):
             output = dict(status=start, action="Use the original installation.")
             if fault == "reason":
                 output.update(status="blocked", action="private")
+        elif stage == "archive interruption":
+            assert not legacy and expected == 89
+            first = run / "interrupted/first"
+            first.mkdir(parents=True)
+            (run / "raw").rename(first / "raw")
+            output = {}
         elif stage == "resume":
             assert expected == 1
             if fault != "hook":
                 workers.write_bytes(b"xx")
             if fault == "repeat":
                 calls.write_bytes(calls.read_bytes() + b"private")
-            archive = run / "interrupted/first"
-            (archive / "raw").mkdir(parents=True)
-            for name in reports:
+            first = run / "interrupted/first"
+            archive = first if legacy else first.with_name("second")
+            archive.mkdir(parents=True)
+            if legacy:
+                (run / "raw").rename(archive / "raw")
+            for name in reports[2:]:
                 (run / name).rename(archive / name)
             if fault == "archive":
-                (archive / reports[1]).write_bytes(b"changed")
+                (first / reports[1]).write_bytes(b"changed")
             (run / "aggregate.json").write_text(json.dumps(aggregate))
             output = {}
         elif stage in ("joint report", "joint verify"):
@@ -158,7 +194,8 @@ def test_local_export(tmp_path, capsys, legacy, fault):
     if fault == "none":
         check_local_export(tmp_path, invoke, "inspect", "resume")
         extra = [] if legacy else ["joint report", "joint verify"]
-        assert seen == [start, "rescore", "resume", "finished", "verify", *extra]
+        cut = [] if legacy else ["archive interruption", start]
+        assert seen == [start, "rescore", *cut, "resume", "finished", "verify", *extra]
         assert json.loads(capsys.readouterr().out) == dict(
             schema=schema,
             fake_calls=16,
@@ -180,3 +217,24 @@ def test_local_export(tmp_path, capsys, legacy, fault):
         }:
             assert "resume" not in seen
         assert "private" not in str(exc.value) and not capsys.readouterr().out
+
+
+def test_split_rejects_duplicate_raw_file(tmp_path):
+    from scripts.check_wheel_recovery import check_archive, snapshot
+
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    (raw / "log").write_bytes(b"private")
+    (tmp_path / "summary.json").write_bytes(b"summary")
+    before = snapshot(tmp_path)
+    first = tmp_path / "interrupted/first"
+    first.mkdir(parents=True)
+    raw.rename(first / "raw")
+    split = snapshot(tmp_path)
+    check_archive(before, split, raw_only=True)
+    second = first.with_name("second")
+    (second / "raw").mkdir(parents=True)
+    (tmp_path / "summary.json").rename(second / "summary.json")
+    (second / "raw/log").write_bytes(b"private")
+    with pytest.raises(SystemExit, match="archive"):
+        check_archive(split, snapshot(tmp_path))

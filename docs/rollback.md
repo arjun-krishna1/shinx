@@ -267,8 +267,13 @@ recorded calls before replay. For a v1 local journal it requires the current
 inspector to report `blocked` and direct the operator to the original
 installation. Only the installation that created the evidence resumes it.
 The same command in the installed CI job exercises a fresh v2 wheel.
-It requires `export-only` and preserves all reservations. Both paths
-require one fresh replay worker, zero new calls and a finished export.
+On the first resume it exits again after moving the raw directory, before
+moving the summary and HTML. Inspection must still report `export-only`.
+This step must launch no worker. The next resume keeps all reservations
+and preserves the original files exactly once across two archive folders.
+The v2 check also compares the raw and verified joint counts, including
+both invalid replies. Both versions require one fresh replay worker,
+zero new calls and a finished export.
 The receipt names the tested schema. A v2 result alone leaves v1
 compatibility untested on that host.
 
