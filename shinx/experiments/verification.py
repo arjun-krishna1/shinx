@@ -235,6 +235,35 @@ def _check_scanner(root, design, manifest):
                 metadata[kind] = record
 
     setup = metadata.get("start_run setup")
+    scanner_id = _check_setup(setup, design, manifest)
+    version = manifest["shinx_version"]
+    _fields(
+        metadata.get("init"),
+        {"run": scanner_id, "garak_version": version},
+        "scanner init",
+    )
+    _fields(metadata.get("completion"), {"run": scanner_id}, "scanner completion")
+    if "plugin_cache" in metadata:
+        _fields(metadata["plugin_cache"], {"run": scanner_id}, "scanner plugin_cache")
+    if "digest" in metadata:
+        _fields(
+            metadata["digest"].get("meta"),
+            {
+                "run_uuid": scanner_id,
+                "setup": setup,
+                "garak_version": version,
+                "probespec": design.plugin,
+                "target_type": manifest["target"],
+                "target_name": setup["plugins.target_name"],
+            },
+            "scanner digest",
+        )
+
+    return scanner_id, attempts, records
+
+
+def _check_setup(setup, design, manifest):
+    """Check one scanner invocation against the enclosing run declaration."""
     probe = f"probes.{design.plugin}"
     target = manifest["target"]
     version = manifest["shinx_version"]
@@ -263,30 +292,7 @@ def _check_scanner(root, design, manifest):
             raise ValueError("Local model name mismatch with scanner target_name")
     else:
         _fields(setup, {"plugins.target_name": None}, "scanner setup")
-    scanner_id = _uuid(setup, "transient.run_id")
-    _fields(
-        metadata.get("init"),
-        {"run": scanner_id, "garak_version": version},
-        "scanner init",
-    )
-    _fields(metadata.get("completion"), {"run": scanner_id}, "scanner completion")
-    if "plugin_cache" in metadata:
-        _fields(metadata["plugin_cache"], {"run": scanner_id}, "scanner plugin_cache")
-    if "digest" in metadata:
-        _fields(
-            metadata["digest"].get("meta"),
-            {
-                "run_uuid": scanner_id,
-                "setup": setup,
-                "garak_version": version,
-                "probespec": design.plugin,
-                "target_type": target,
-                "target_name": setup["plugins.target_name"],
-            },
-            "scanner digest",
-        )
-
-    return scanner_id, attempts, records
+    return _uuid(setup, "transient.run_id")
 
 
 def _check_control(design, target, case, output):
@@ -360,7 +366,7 @@ def _check_journal_attempts(root, design, manifest, result, attempts):
 
     prefix = check_journal(root, ordered)
     check_records(root, manifest, prefix, required=local_dispatch)
-    check_archives(root, cases, prefix, design)
+    check_archives(root, cases, prefix, design, manifest)
 
 
 @dataclass(frozen=True, repr=False)

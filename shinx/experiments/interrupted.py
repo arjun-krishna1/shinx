@@ -5,7 +5,7 @@ from pathlib import Path
 
 from .analysis import _check_prompt, _observation
 from .dispatch import _present
-from .verification import _check_conversation, _fields, _object, _string
+from .verification import _check_conversation, _check_setup, _fields, _object, _string
 
 
 def _records(path):
@@ -23,7 +23,7 @@ def _records(path):
             yield _object(line, f"{path} line {number}")
 
 
-def _check_report(directory, cases, prefix, design):
+def _check_report(directory, cases, prefix, design, manifest):
     # Both exports follow full journal verification. Even if raw records were
     # lost, a shorter prefix would repeat requests that already completed.
     if len(prefix) < len(cases) and any(
@@ -43,8 +43,15 @@ def _check_report(directory, cases, prefix, design):
 
     # Status 1 and 2 may describe the same attempt. A new scan gets new UUIDs.
     by_seq, by_id, seen = {}, {}, set()
+    saw_setup = False
     for row in _records(path):
-        if _string(row, "entry_type") != "attempt":
+        kind = _string(row, "entry_type")
+        if kind == "start_run setup":
+            if saw_setup:
+                raise ValueError("Duplicate scanner setup")
+            _check_setup(row, design, manifest)
+            saw_setup = True
+        if kind != "attempt":
             continue
         seq, status = row.get("seq"), row.get("status")
         if type(seq) is not int or not 0 <= seq < min(len(prefix), len(cases)):
@@ -85,13 +92,13 @@ def _check_report(directory, cases, prefix, design):
             _fields(row, {"detector_results": {}}, "unscored attempt")
 
 
-def check_partial_report(root: Path, cases, prefix, design) -> None:
+def check_partial_report(root: Path, cases, prefix, design, manifest) -> None:
     """Check every observed attempt, allowing buffered rows to be absent."""
-    _check_report(root, cases, prefix, design)
-    check_archives(root, cases, prefix, design)
+    _check_report(root, cases, prefix, design, manifest)
+    check_archives(root, cases, prefix, design, manifest)
 
 
-def check_archives(root: Path, cases, prefix, design) -> None:
+def check_archives(root: Path, cases, prefix, design, manifest) -> None:
     """Check surviving attempts from every earlier scan without counting them."""
     archives = root / "interrupted"
     if archives.is_symlink():
@@ -102,4 +109,4 @@ def check_archives(root: Path, cases, prefix, design) -> None:
         for directory in archives.iterdir():
             if directory.is_symlink() or not directory.is_dir():
                 raise ValueError(f"Invalid interrupted archive {directory}")
-            _check_report(directory, cases, prefix, design)
+            _check_report(directory, cases, prefix, design, manifest)

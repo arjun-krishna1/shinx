@@ -106,7 +106,7 @@ def _unfinished(root, stream):
         reason = "Check interrupted reports and surviving exports."
         if any((root / name).is_symlink() for name in ("summary.json", "report.html")):
             raise ValueError("Unexpected symlink")
-        check_partial_report(root, cases, rows, design)
+        check_partial_report(root, cases, rows, design, manifest)
         if legacy and len(rows) < len(cases):
             return (
                 "legacy-uncertain",

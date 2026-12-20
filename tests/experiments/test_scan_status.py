@@ -230,7 +230,9 @@ def test_local_export_only_after_worker_recovery(tmp_path, monkeypatch):
             manifest["recovery"]["schema"] = "shinx.scan-journal.v1"
             (copy / "dispatch.jsonl").unlink()
         write(copy / "manifest.json", manifest)
-        _inspect(copy, "blocked", "original installation")
+        # Only the version edit contradicts the surviving scanner setup.
+        action = "reports" if change == "version" else "original installation"
+        _inspect(copy, "blocked", action)
         before = _snapshot(copy)
         with monkeypatch.context() as blocked:
             blocked.setattr(
@@ -246,3 +248,35 @@ def test_local_export_only_after_worker_recovery(tmp_path, monkeypatch):
     assert calls.read_text("ascii").splitlines() == expected
     _inspect(root, "finished")
     assert cli.main(["verify", str(root)]) == 0
+
+
+@pytest.mark.parametrize("n", [6, 16, None])
+def test_conflicting_scanner_setup(tmp_path, n):
+    """A complete setup line can survive even when all attempts were buffered."""
+    _, report = journal_bundle(tmp_path, local=True)
+    setup = json.loads(report.read_bytes().splitlines()[0])
+    root = tmp_path / "private"
+    manifest = _bundle(root, n, "legacy" if n is None else "local")
+    directory = root if n is not None else root / "interrupted" / "previous"
+    path = directory / "raw/shinx.report.jsonl"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    setup["_config.version"] = manifest["shinx_version"]
+    write(path, setup)
+    _inspect(root, {6: "prefix", 16: "export-only", None: "finished"}[n])
+    write(path, setup | {"plugins.target_name": "/absent/different"})
+    before = _snapshot(root)
+    _check(root, manifest, "blocked", "verify" if n is None else "reports")
+    assert before == _snapshot(root)
+
+
+def test_duplicate_interrupted_setup(tmp_path):
+    _, report = journal_bundle(tmp_path)
+    setup = json.loads(report.read_bytes().splitlines()[0])
+    root = tmp_path / "private"
+    manifest = _bundle(root, 6, "control")
+    setup["_config.version"] = manifest["shinx_version"]
+    path = root / "raw/shinx.report.jsonl"
+    write(path, setup)
+    _inspect(root, "prefix")
+    path.write_bytes((path.read_bytes() + b"\n") * 2)
+    _check(root, manifest, "blocked", "reports")

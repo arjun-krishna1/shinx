@@ -56,7 +56,7 @@ def _resume(root, manifest, plan, design):
             journal.saved_prefix,
             required=manifest["recovery"]["schema"] == LOCAL_RECOVERY_SCHEMA,
         )
-        check_partial_report(root, cases, journal.saved_prefix, design)
+        check_partial_report(root, cases, journal.saved_prefix, design, manifest)
         archive = root / "interrupted" / str(uuid4())
         archive.mkdir(parents=True)
         for name in ("raw", "summary.json", "report.html"):

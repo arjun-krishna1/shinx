@@ -51,7 +51,7 @@ def _write(path, *rows, tail=b""):
 @pytest.mark.parametrize("tail", [b"", b'{"entry_type":', b'{"x":"\xc3'])
 def test_buffered_rows_and_torn_tail(tmp_path, partial, tail):
     path, cases, prefix = partial
-    check_partial_report(tmp_path, cases, prefix, get_design("stop"))
+    check_partial_report(tmp_path, cases, prefix, get_design("stop"), {})
     _write(
         path,
         {"entry_type": "init"},
@@ -62,7 +62,7 @@ def test_buffered_rows_and_torn_tail(tmp_path, partial, tail):
         tail=tail,
     )
     original = path.read_bytes()
-    check_partial_report(tmp_path, cases, prefix, get_design("stop"))
+    check_partial_report(tmp_path, cases, prefix, get_design("stop"), {})
     assert path.read_bytes() == original, "Do not repair or truncate original evidence"
 
 
@@ -93,7 +93,7 @@ def test_reject_conflicts_even_without_final_newline(tmp_path, partial, change):
     row.update(change)
     _write(path, tail=json.dumps(row).encode())
     with pytest.raises(ValueError):
-        check_partial_report(tmp_path, cases, prefix, get_design("stop"))
+        check_partial_report(tmp_path, cases, prefix, get_design("stop"), {})
 
 
 @pytest.mark.parametrize(
@@ -104,7 +104,7 @@ def test_malformed_complete_record(tmp_path, partial, tail):
     path, cases, prefix = partial
     _write(path, tail=tail)
     with pytest.raises(ValueError):
-        check_partial_report(tmp_path, cases, prefix, get_design("stop"))
+        check_partial_report(tmp_path, cases, prefix, get_design("stop"), {})
 
 
 @pytest.mark.parametrize(
@@ -116,7 +116,7 @@ def test_duplicates_and_identity(tmp_path, partial, seq, status, uid):
     other["uuid"] = uid
     _write(path, _attempt(cases, prefix), other)
     with pytest.raises(ValueError, match="Duplicate|Conflicting"):
-        check_partial_report(tmp_path, cases, prefix, get_design("stop"))
+        check_partial_report(tmp_path, cases, prefix, get_design("stop"), {})
 
 
 def test_previous_scans_constrain_the_prefix(tmp_path, partial):
@@ -125,10 +125,10 @@ def test_previous_scans_constrain_the_prefix(tmp_path, partial):
     archived.parent.mkdir(parents=True)
     _write(archived, _attempt(cases, prefix, 1))
     _write(path, dict(_attempt(cases, prefix, 1), uuid="fresh-id"))
-    check_partial_report(tmp_path, cases, prefix, get_design("stop"))
+    check_partial_report(tmp_path, cases, prefix, get_design("stop"), {})
     path.unlink()
     with pytest.raises(ValueError, match="prefix"):
-        check_partial_report(tmp_path, cases, prefix[:1], get_design("stop"))
+        check_partial_report(tmp_path, cases, prefix[:1], get_design("stop"), {})
     prefix[1]["output"] = "different"
     with pytest.raises(ValueError, match="output"):
-        check_partial_report(tmp_path, cases, prefix, get_design("stop"))
+        check_partial_report(tmp_path, cases, prefix, get_design("stop"), {})
