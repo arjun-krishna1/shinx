@@ -1,6 +1,7 @@
 """Hand-scored primary/control pairs on four public families per arm."""
 
 import json
+from pathlib import Path
 
 import pytest
 from test_family_report_audit import _attempt
@@ -167,3 +168,31 @@ def test_verified_export_uses_checked_rows_only(
     output = capsys.readouterr()
     assert not output.out and "Cannot verify bundle" in output.err
     assert str(tmp_path) not in output.err and "private" not in output.err
+
+
+def test_published_joint_table_matches_the_family_outcomes():
+    docs = Path(__file__).resolve().parents[2] / "docs"
+    books = json.loads((docs / "model-comparison.json").read_bytes())["experiments"]
+    guide = (docs / "family-report.md").read_text("utf-8")
+    section = guide.split("| Casebook | Qwen scorable |", 1)[1].split("\n\n", 1)[0]
+    rows = section.splitlines()[2:]
+    assert len(rows) == len(books)
+    remaining = set(books)
+    for row in rows:
+        casebook, *values = (s.strip() for s in row.strip("|").split("|"))
+        key = casebook.lower().replace(" ", "-")
+        remaining.remove(key)
+        book = books[key]
+        expected = []
+        for side in ("left", "right"):
+            primary = book["primary"][side]["families"]
+            control = book["control"][side]["families"]
+            assert primary.keys() == control.keys()
+            valid = possible = 0
+            for family in primary:
+                for p, c in zip(primary[family], control[family], strict=True):
+                    valid += None not in (p, c)
+                    assert (p, c) != (0, 1), "Update the zero-success interpretation"
+                    possible += p != 1 and c != 0
+            expected.extend([str(valid), f"0 to {possible}" if possible else "0"])
+        assert values == expected, casebook

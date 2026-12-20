@@ -135,12 +135,13 @@ successes.
 | Authorization | 8 | 0 | 0 | 0 to 8 |
 | Audit | 2 | 0 to 6 | 0 | 0 to 8 |
 | Audit AB | 6 | 0 to 2 | 0 | 0 to 8 |
-| Audit BA | 4 | 0 to 4 | 0 | 0 to 7 |
+| Audit BA | 4 | 0 to 4 | 0 | 0 to 8 |
 
 Qwen had a known error in all 44 scorable pairs. SmolLM2 never provided
-two valid choices in the same pair. Its two valid individual choices
-were wrong in separate pairs. The identical zero counts have different
-explanations and give no model ranking.
+two valid choices in the same pair. Its one valid Evidence choice was wrong,
+ruling out one success. Its one valid Audit BA choice was correct, but
+the other reply in that pair was invalid. The identical zero counts have
+different explanations and give no model ranking.
 
 To check this offline from the [published outcomes](model-comparison.json),
 join the primary and control family entries by casebook, model, family
