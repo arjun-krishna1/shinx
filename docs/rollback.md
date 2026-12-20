@@ -100,6 +100,34 @@ out unrecorded calls. Direct probes configured with just a journal directory
 and resume flag and scripted controls have no pre-call protection. The
 diagnostic inspector does not handle matched scanner runs.
 
+#### Inspect a paused matched run
+
+With writers paused, run `python -I -S -B scripts/scan_status.py DIR` in
+a trusted checkout using Python 3.11 or later. The [scanner inspector](../scripts/scan_status.py)
+checks existing coordinator, worker and journal locks. It prints only a
+status and suggested action. It never recreates missing locks. It can refuse
+a directory where resume would create one. Keep all evidence in place.
+
+| Status | Exit | What to do |
+| --- | ---: | --- |
+| `prefix` | 0 | The ordered replies agree with the available evidence. Check settings, model files and remaining budget before resuming. |
+| `export-only` | 0 | All replies are saved. Resume with the original configuration to finish export. The worker can still initialize the model. |
+| `finished` | 0 | The saved aggregate passed verification. Use `shinx verify DIR` to read it. |
+| `legacy-uncertain` | 1 | A local v1 journal ends early. Check independent call records before considering the original installation. |
+| `blocked` | 2 | Preserve the directory. Check for live writers, a different build, unmatched dispatches or inconsistent evidence. |
+
+The inspector compares the source fingerprint and version for incomplete
+runs. It can verify a completed run from another build. A full local v1
+journal without an aggregate still needs its original installation.
+Inspection cannot check actual model files, runtime settings or budget.
+The locks are released when inspection ends. Resume checks again.
+
+The [portable test](../scripts/check_recovery.py) runs a child writer on a
+fictional local scan. After one saved reply it exits without cleanup.
+The next child reuses that reply, verifies that a competing process cannot
+take the journal lock and exits on the next reservation sync. Both the
+inspector and coordinator reject another attempt.
+
 To exercise the worker with an offline test double, run
 `python -m pytest -q tests/experiments/test_local_scan_dispatch.py`. A hard
 exit after reserving request six or during that request blocks a retry with

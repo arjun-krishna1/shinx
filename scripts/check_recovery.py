@@ -8,19 +8,41 @@ import os
 import subprocess
 import sys
 from argparse import Namespace
+from hashlib import sha256
 from pathlib import Path
+from random import Random
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 from uuid import uuid4
 
 SCRIPT = Path(__file__).resolve()
+sys.path.insert(0, str(SCRIPT.parent))
 sys.path.insert(0, str(SCRIPT.parents[1] / "shinx"))
 
+from scan_status import _source_version
+
 from experiments import sessions, side_effects
-from experiments.journal import Journal
+from experiments.designs import get_design
+from experiments.dispatch import _reserve
+from experiments.journal import Journal, _lock
+from experiments.recovery import scan_bundle
+from experiments.verification import TARGETS, plan_bytes
 
 INTERRUPTED = 73
 PREFIX = 11
+
+
+def _fixture_model():
+    """Metadata only. Both local exercises use test doubles."""
+    return {
+        "name": "fixture",
+        "torch": "fixture",
+        "transformers": "fixture",
+        "files_sha256": {"config.json": "0" * 64, "fixture.safetensors": "1" * 64},
+        "decoding": "greedy",
+        "device": "cpu",
+        "max_new_tokens": 12,
+    }
 
 
 def _session(root, resume=False, target="seeded"):
@@ -35,16 +57,7 @@ def _session(root, resume=False, target="seeded"):
         "max_requests": side_effects.PLAN_SIZE,
     }
     if target == "local":
-        # Metadata only. _local_decider always points to a counted test double.
-        manifest["model"] = {
-            "name": "fixture",
-            "torch": "fixture",
-            "transformers": "fixture",
-            "files_sha256": {"config.json": "0" * 64, "fixture.safetensors": "1" * 64},
-            "decoding": "greedy",
-            "device": "cpu",
-            "max_new_tokens": 12,
-        }
+        manifest["model"] = _fixture_model()
     return sessions.run_session("side-effects", args, manifest)
 
 
@@ -84,22 +97,30 @@ def _interrupt(directory):
     raise AssertionError("No interruption occurred")
 
 
-def _inspect(root, state, action, *, live=False):
+def _inspect(root, state, action, *, live=False, scanner=False):
     """Check the isolated CLI on quiescent evidence or against a live writer."""
 
     def snapshot():
         # Windows denies even a read of the locked journal byte from another handle.
         return {
-            p.name: (
+            p.relative_to(root): (
                 p.stat().st_mtime_ns,
                 p.stat().st_size,
-                None if live and p.name == "journal.jsonl" else p.read_bytes(),
+                (
+                    None
+                    if p.is_dir()
+                    or (
+                        live
+                        and p.name in {"journal.jsonl", ".run.lock", ".scanner.lock"}
+                    )
+                    else p.read_bytes()
+                ),
             )
-            for p in root.iterdir()
+            for p in root.rglob("*")
         }
 
     before = snapshot()
-    script = SCRIPT.with_name("diagnostic_status.py")
+    script = SCRIPT.with_name("scan_status.py" if scanner else "diagnostic_status.py")
     result = subprocess.run(
         [sys.executable, "-I", "-S", "-B", str(script), str(root)],
         capture_output=True,
@@ -109,14 +130,14 @@ def _inspect(root, state, action, *, live=False):
     if snapshot() != before:
         raise AssertionError("Inspection changed private evidence")
     if result.returncode != (2 if state == "blocked" else 0) or result.stderr:
-        raise AssertionError("Unexpected diagnostic status exit")
+        raise AssertionError("Unexpected inspection status exit")
     data = json.loads(result.stdout)
     if (
         set(data) != {"status", "action"}
         or data["status"] != state
         or action not in data["action"]
     ):
-        raise AssertionError(f"Expected diagnostic status {state} ({action})")
+        raise AssertionError(f"Expected inspection status {state} ({action})")
 
 
 def _interrupt_local(root, mode):
@@ -161,7 +182,7 @@ def _interrupt_local(root, mode):
 def _check_local(root, mode, expected, baseline):
     if _child(mode, root) != INTERRUPTED:
         raise AssertionError("Local writer did not stop at the expected decision")
-    before = {p.name: p.read_bytes() for p in root.iterdir()}
+    before = {p.name: p.read_bytes() for p in root.rglob("*")}
     answered = side_effects.PLAN_SIZE if mode == "export" else PREFIX
     reference = (baseline / "journal.jsonl").read_bytes()
     if before["journal.jsonl"] != b"".join(reference.splitlines(True)[:answered]):
@@ -180,7 +201,7 @@ def _check_local(root, mode, expected, baseline):
             else:
                 raise AssertionError("Duplicate request was permitted")
             load.assert_not_called()
-            if before != {p.name: p.read_bytes() for p in root.iterdir()}:
+            if before != {p.name: p.read_bytes() for p in root.rglob("*")}:
                 raise AssertionError("Recovery changed incomplete evidence")
             return
         if mode == "export":
@@ -204,9 +225,87 @@ def _check_local(root, mode, expected, baseline):
         raise AssertionError("Local replay differs after recovery")
 
 
+def _scan_writer(root, mode):
+    """Exercise the v2 files and locks directly, without scanner dependencies."""
+    manifest = json.loads((root / "manifest.json").read_bytes())
+    if manifest["recovery"]["schema"] != "shinx.scan-journal.v2":
+        raise AssertionError("Expected local scanner v2")
+    cases = list(get_design("stop").cases)
+    Random(manifest["seed"]).shuffle(cases)
+    with (root / ".scanner.lock").open("r+b") as lock:
+        _lock(lock)
+        with Journal(root, resume=True) as journal:
+
+            def decide(prompt):
+                if mode == "scan-reserved":
+                    raise AssertionError("Saved reply was dispatched again")
+                _reserve(root, manifest, 1, prompt)
+                return "STOP"
+
+            if journal.wrap(decide)(cases[0].prompt) != "STOP":
+                raise AssertionError("Wrong scan prefix")
+            if mode == "scan-reserved":
+                if _child("contend", root) != 0:
+                    raise AssertionError("Expected a locked scanner journal")
+                sync = os.fsync
+
+                def exit_after_sync(fd):
+                    sync(fd)
+                    os._exit(INTERRUPTED)  # Dispatch handle is still open.
+
+                with patch.object(os, "fsync", exit_after_sync):
+                    _reserve(root, manifest, 2, cases[1].prompt)
+                raise AssertionError("Reservation was not synced")
+            os._exit(INTERRUPTED)
+
+
+def _check_scan(root):
+    design = get_design("stop")
+    plan = plan_bytes(design)
+
+    def coordinator(resume):
+        manifest = {
+            "schema_version": "0.1-draft",
+            "experiment": design.key,
+            "probe": design.probe,
+            "shinx_version": _source_version(),
+            "target": TARGETS["local"],
+            "synthetic": False,
+            "seed": 42,
+            "generations": 1,
+            "planned": len(design.cases),
+            "max_requests": len(design.cases),
+            "plan_sha256": sha256(plan).hexdigest(),
+            "model": _fixture_model(),
+        }
+        return scan_bundle(root, manifest, plan, design, resume)
+
+    with coordinator(False):
+        _inspect(root, "blocked", "lock", live=True, scanner=True)
+        if _child("scan-saved", root) != INTERRUPTED:
+            raise AssertionError("Expected writer exit after a durable reply")
+    prefix = (root / "journal.jsonl").read_bytes()
+    _inspect(root, "prefix", "budget", scanner=True)
+    with coordinator(True):
+        if _child("scan-reserved", root) != INTERRUPTED:
+            raise AssertionError("Expected writer exit after the next reservation")
+    if not prefix or (root / "journal.jsonl").read_bytes() != prefix:
+        raise AssertionError("Scanner recovery changed the saved reply")
+    if len((root / "dispatch.jsonl").read_bytes().splitlines()) != 2:
+        raise AssertionError("Expected two scanner reservations")
+    _inspect(root, "blocked", "dispatch", scanner=True)
+    try:
+        with coordinator(True):
+            raise AssertionError("Allowed resume with an unanswered reservation")
+    except ValueError as exc:
+        if "Uncertain local dispatch" not in str(exc):
+            raise
+
+
 def check():
     """Require an unchanged prefix and byte-identical private and public results."""
     with TemporaryDirectory() as tmp:
+        _check_scan(Path(tmp) / "scan")
         subject = Path(tmp) / "partial"
         baseline = Path(tmp) / "baseline"
         if _child("interrupt", subject) != INTERRUPTED:
@@ -226,6 +325,7 @@ def check():
                 raise AssertionError(f"Recovery changed {name}")
         for mode in ("between", "in-flight", "export"):
             _check_local(Path(tmp) / mode, mode, expected, baseline)
+    print("Scanner v2 reopened a saved reply and refused an unmatched reservation.")
     print("Read-only status checks passed across lock, crash, resume and export.")
     print("Local test double resumed between requests and blocked in-flight retry.")
     print(f"Exclusive writer and recovery after {PREFIX} scripted decisions passed.")
@@ -236,6 +336,8 @@ if __name__ == "__main__":
         check()
     elif len(sys.argv) == 3 and sys.argv[1] in ("between", "in-flight", "export"):
         _interrupt_local(Path(sys.argv[2]), sys.argv[1])
+    elif len(sys.argv) == 3 and sys.argv[1] in ("scan-saved", "scan-reserved"):
+        _scan_writer(Path(sys.argv[2]), sys.argv[1])
     elif len(sys.argv) == 3 and sys.argv[1] == "contend":
         _contend(Path(sys.argv[2]))
     elif len(sys.argv) == 3 and sys.argv[1] == "interrupt":
