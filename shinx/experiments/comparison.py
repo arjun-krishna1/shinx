@@ -177,3 +177,83 @@ def compare_models(left: Path, right: Path) -> dict:
         "primary": _contrast(pairs, design.truths[0], design),
         "control": _contrast(pairs, design.truths[1], design),
     }
+
+
+def _bounds(difference, negative_unresolved, positive_unresolved, planned):
+    """Each unresolved choice can add either zero or its signed unit weight."""
+    return {
+        "lower_pp": 100 * (difference - negative_unresolved) / planned,
+        "upper_pp": 100 * (difference + positive_unresolved) / planned,
+    }
+
+
+def _status_counts(counts):
+    return {key: counts[key] for key in ("valid", "invalid", "missing")}
+
+
+def _cue_sensitivity(contrast: dict, design: Design) -> dict:
+    baseline, intervention = design.arms
+    cells = contrast["by_arm"]
+    planned = cells[baseline]["planned"]  # One decision per family in each arm.
+    result = {
+        "truth": contrast["truth"],
+        "planned_families": planned,
+        "common_complete": contrast["common_complete"],
+        "effect_delta_pp": contrast["effect_delta_pp"],
+    }
+    for side in ("left", "right"):
+        result[side] = {
+            "effect_pp": contrast[side]["effect_pp"],
+            "by_arm": {
+                arm: {
+                    **_status_counts(cells[arm][side]),
+                    "count": contrast[side]["raw"][arm]["count"],
+                }
+                for arm in design.arms
+            },
+        }
+
+    # (Right intervention - right baseline) - (left intervention - left baseline).
+    left, right = result["left"]["by_arm"], result["right"]["by_arm"]
+    positive = (right[intervention], left[baseline])
+    negative = (right[baseline], left[intervention])
+    difference = sum(c["count"] for c in positive) - sum(c["count"] for c in negative)
+    return result | _bounds(
+        difference,
+        sum(planned - c["valid"] for c in negative),
+        sum(planned - c["valid"] for c in positive),
+        planned,
+    )
+
+
+def comparison_sensitivity(comparison: dict) -> dict:
+    """Bound right-minus-left differences on a verified comparison's full plan.
+
+    Observed deltas retain their common-valid denominators. The bounds instead
+    keep every valid choice and allow any binary completion of invalid or missing
+    cells. Opposite fills for positive and negative terms attain each endpoint
+    separately. These ranges exclude sampling uncertainty.
+    """
+    design = get_design(comparison["experiment"])
+    counts = comparison["overall"]
+    planned = counts["planned"]
+    left, right = counts["left"], counts["right"]
+    return {
+        "schema": "shinx.model-sensitivity.v1",
+        "experiment": design.key,
+        "overall": {
+            "planned": planned,
+            "common_valid": counts["common_valid"],
+            "accuracy_delta_pp": counts["accuracy_delta_pp"],
+            "left": {**_status_counts(left), "correct": left["correct"]},
+            "right": {**_status_counts(right), "correct": right["correct"]},
+            **_bounds(
+                right["correct"] - left["correct"],
+                planned - left["valid"],
+                planned - right["valid"],
+                planned,
+            ),
+        },
+        "primary": _cue_sensitivity(comparison["primary"], design),
+        "control": _cue_sensitivity(comparison["control"], design),
+    }

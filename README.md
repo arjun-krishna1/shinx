@@ -141,11 +141,14 @@ Run the same casebook with the same seed and generation settings against two dif
 shinx run --experiment stop --target local --model-dir "$SECOND_MODEL_DIR" --out runs/stop-second
 shinx compare-models runs/stop runs/stop-second
 shinx compare-models runs/stop runs/stop-second --format html > comparison.html
+shinx compare-models runs/stop runs/stop-second --format sensitivity
 ```
 
-The comparison reports valid, invalid and missing answers separately. Gains and losses use decisions valid for both checkpoints. Cue effects use only families with all four answers valid within a truth condition. A zero denominator produces `null`. The command prints JSON by default. Its standalone HTML report includes coverage and family-level results. Both formats exit 1 for incomplete common coverage or 2 for incompatible bundles. File hashes identify the declared weights. Different templates and tokenizers can affect results even with the same decoding settings. See the [comparison protocol](docs/comparison-protocol.md).
+The comparison reports valid, invalid and missing answers separately. Gains and losses use decisions valid for both checkpoints. Cue effects use only families with all four answers valid within a truth condition. A zero denominator produces `null`. The command prints JSON by default. Its standalone HTML report includes coverage and family-level results. All three formats exit 1 for incomplete common coverage or 2 for incompatible bundles. File hashes identify the declared weights. Different templates and tokenizers can affect results even with the same decoding settings. See the [comparison protocol](docs/comparison-protocol.md).
 
-`verify` checks matched bundle consistency, including setup, casebook, observed responses, scores and exports. Exit 0 means internally consistent, even if some responses were invalid. Unsigned bundles cannot prove who ran a model. The sensitivity export shows possible changes across all assignments of unresolved binary responses. These bounds exclude sampling uncertainty. Its two-sided sign test assumes independent, equally likely switch directions under the null and uses only complete discordant pairs. It is exploratory and unadjusted for multiple comparisons.
+Use the [comparison sensitivity report](docs/comparison-sensitivity.md) to see how much the result depends on unresolved answers. In the evidence pilot, only one of 16 decisions was valid for both models. On that one decision the second model trailed by 100 percentage points. Keeping all known answers, its gap over the 16 planned decisions could range from −43.75 to +50 points.
+
+`verify` checks matched bundle consistency, including setup, casebook, observed responses, scores and exports. Exit 0 means internally consistent, even if some responses were invalid. Unsigned bundles cannot prove who ran a model. For a single run, `shinx report FILE --format sensitivity` shows possible changes across all assignments of unresolved binary responses. These bounds exclude sampling uncertainty. Its two-sided sign test assumes independent, equally likely switch directions under the null and uses only complete discordant pairs. It is exploratory and unadjusted for multiple comparisons.
 
 ### Test a shared spending limit offline
 

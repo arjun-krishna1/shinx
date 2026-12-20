@@ -258,9 +258,9 @@ def main(argv=None) -> int:
     models.add_argument("right", type=Path, help="Comparison run directory")
     models.add_argument(
         "--format",
-        choices=("json", "html"),
+        choices=("json", "html", "sensitivity"),
         default="json",
-        help="Print verified comparison counts as JSON or standalone HTML",
+        help="Print verified counts as JSON or HTML, or planned sensitivity bounds as JSON",
     )
     verify = add_command(
         commands,
@@ -341,11 +341,23 @@ def main(argv=None) -> int:
         if args.command == "compare-models":
             from .comparison import compare_models
 
-            comparison = compare_models(args.left, args.right)
+            try:
+                comparison = compare_models(args.left, args.right)
+            except (OSError, ValueError, RecursionError):
+                if args.format == "sensitivity":
+                    parser.error(
+                        "Cannot compare bundles. Verify each run and check for "
+                        "matching plans and settings with distinct local weights."
+                    )
+                raise
             if args.format == "html":
                 from .comparison_report import render_comparison
 
                 print(render_comparison(comparison))
+            elif args.format == "sensitivity":
+                from .comparison import comparison_sensitivity
+
+                print(_json(comparison_sensitivity(comparison)), end="")
             else:
                 print(_json(comparison), end="")
             overall = comparison["overall"]

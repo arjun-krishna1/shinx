@@ -82,6 +82,14 @@ family and truth. It returns JSON with undefined effects as null and exits
 1 if any planned decision lacks a jointly valid answer. Use
 ``--format html`` to create a standalone report for viewing and printing.
 
+Use ``--format sensitivity`` for aggregate JSON. The observed differences
+use shared decisions or complete families. The lower and upper bounds
+instead use every planned decision and keep all valid answers fixed.
+The difference is the second checkpoint minus the first in percentage
+points. A gap in cue effects can range from −200 to +200 points. These
+bounds account for unresolved responses only. They exclude sampling
+uncertainty.
+
 Stateful and format checks
 --------------------------
 

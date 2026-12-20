@@ -17,13 +17,14 @@ Start with the [offline demo](../README.md#run-the-offline-demo) to see a known 
 1. Inspect [response validity](calibration.md) and [label reversals](format-results.md). A model can follow the requested format while ignoring what each letter means.
 2. Check the [numerical review screen](qualification.md) or the [signed stop-order screen](stop-qualification.md) and [larger-checkpoint replication](stop-replication.md#replication-results). The [direct-action diagnostic](stop-actions.md) asks for STOP or CONTINUE and checks both status and printed order. See [the observed order effects](stop-actions-results.md) and [execution and replay](stop-actions-run.md). A failed neutral screen leaves the intervention unmeasured. These research scripts live in the checkout and are separate from the installed commands.
 3. Check the [family report](family-report.md) for errors concentrated in a single scenario. Check which prompts and families have valid answers across **all** required conditions. In the [two-checkpoint comparison](model-comparison.md), the two models shared only two valid decisions out of 112. None of the 14 planned contrasts had even one complete family.
-4. Inspect the [comparison protocol](comparison-protocol.md), [reproduction instructions](reproduction.md), [independent adapter check](local-adapter.md) and [scripted controls](direct-controls.md) before attributing a difference to model behaviour.
+4. [Bound the gaps between checkpoints](comparison-sensitivity.md) using every known answer. A comparison using only shared decisions can suggest the opposite direction.
+5. Inspect the [comparison protocol](comparison-protocol.md), [reproduction instructions](reproduction.md), [independent adapter check](local-adapter.md) and [scripted controls](direct-controls.md) before attributing a difference to model behaviour.
 
 ## Design and review an experiment
 
 - [Contribute a casebook](contributing-experiments.md) using a fictional parcel example. Test the scorer and run the installed scanner.
 - [Practise independent review](reviewer-calibration.md) and inspect [blinded worksheets](review-packets.md). The [four-round rehearsal](round-rehearsal.md) uses synthetic readers and the [scheduling audit](review-schedule.md) uses empty slots. [Simulate missing reviews and replacements](review-handoff.md) before choosing a schedule.
-- [Check whether one log reveals other verdicts](review-shortcuts.md) and [rehearse counting before revealing claims](count-rehearsal.md). Both exercises use public or synthetic examples.
+- [Check whether one log reveals other verdicts](review-shortcuts.md) and [rehearse counting before revealing claims](count-rehearsal.md). [Check retained receipts across restarts](count-custody.md). These exercises use public or synthetic examples.
 - Review [source independence](independent-families.md) and [sample size](confirmatory-design.md) before collecting held-out evidence. Repeated variants of one task remain one family.
 - Check the [offline spending simulation](metering-design.md), [recovery and rollback](rollback.md), [release audit](release-audit.md) and [roadmap](roadmap.md). Model calls through other generators can incur charges.
 
