@@ -4,6 +4,12 @@
 
 Start with the [12-family feasibility proposal](independent-families.md) to examine author recruitment, source independence and review failures. Its stricter exclusion rule leaves at most **177 unused numerical pattern classes** after the four public long logs. It cannot supply 433 distinct classes. Resolve pattern reuse and its impact on dependence before adopting the illustrative sample size below.
 
+The [sampling comparison](count-capacity.md#does-one-use-per-pattern-preserve-independent-sampling)
+shows why this decision affects inference. Within-study numerical repeats
+are certain for 433 independent draws under the ten-trial proposal. Retiring
+patterns instead changes the pool for later families. Specify the target
+population, reuse rule and exclusions before relying on the power below.
+
 ## One primary pair per family
 
 Use Qwen2.5-0.5B-Instruct at the revision and file hashes under `MODEL` in the [checkpoint freeze](comparison-freeze.json). Keep its chat template, CPU, package versions, greedy decoding, one beam, 12 new tokens, one fresh user turn and one generation. Use seed 42 for dispatch order. Record the exact runner commit, software environment, model hashes, randomisation algorithm and private assignment seed before execution.

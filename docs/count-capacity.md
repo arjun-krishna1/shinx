@@ -45,3 +45,58 @@ The [first-draw shortcut check](count-positions.md) concerns log-only
 accuracy under the current ten-trial design. Rerun that analysis and
 reassess model performance with separate development material before
 adopting a different length or count rule.
+
+## Does one use per pattern preserve independent sampling?
+
+No. The [pilot](independent-families.md) retires an entire class after each
+draw. For a future study, first decide whether the numerical component may
+recur within the study. Freeze prior exclusions in either case. Independent
+authors alone cannot make draws from a shrinking pool independent.
+
+Consider an alternative that restores the pool after each draw. The numbers
+below assume centered pairs and exclude just the four public ten-trial
+classes. A repeat means two logs in the same class, including reversals and
+complements. Twelve and fourteen are fixed draw counts for illustration,
+not forecasts of how many authors will finish. The pilot allows at most
+14 submissions across 20 roster positions.
+
+| Trials | Repeat by draw 12 | Repeat by draw 14 | No repeat in 433 draws |
+| ---: | ---: | ---: | ---: |
+| 10 | 34.09% | 43.83% | 0 |
+| 12 | 10.46% | 14.14% | 3.36 × 10⁻⁹⁰ |
+| 14 | 2.94% | 4.03% | 3.61 × 10⁻²⁰ |
+
+Each pool gets half the probability. In a pool of T strings a class of size
+s has probability s/(2T). The two outer counts have equal weight and equal
+numbers of strings. At ten trials, 15 middle classes have two strings each
+and 54 have four. The outer numbers are 10 and 98. Giving every class equal
+weight would change the rule. For n independent draws, multiply the
+coefficient of xⁿ in the product of (1 + p x) over class probabilities p by
+n factorial. Each term selects distinct classes and the factorial counts
+their possible orders.
+
+**What retirement changes.** For 12 trials, 42 middle classes have two
+strings and 210 have four. The smaller classes supply 4.55% of all first
+draws. Among successful 433-slot studies with retirement, their expected
+share reaches **6.61%**. Larger classes tend to be removed earlier. If
+patterns affect accuracy, changing the mixture can change the average
+effect. The [independent-pair power calculation](confirmatory-design.md)
+cannot establish power for this procedure.
+
+The [sampling check](../scripts/check_count_sampling.py) tracks how many small
+classes remain after each middle request, weighting the next class by its
+remaining strings. It averages over the binomial number of middle requests
+conditional on both pools fitting. Repeat probabilities use exact fractions,
+while the retirement calculation uses floating point.
+
+```sh
+python -I -S -B scripts/check_count_sampling.py
+python -m pytest -q tests/experiments/test_count_sampling.py
+```
+
+For the ten-trial target, consider independent draws from a fixed eligible
+pool and report within-study repeats. Still require independent sources
+and stateless execution. A repeated numerical pattern supplies no evidence
+of transfer to a new pattern. If numerical novelty is required, change the
+design and validate the sampling model, test and interval before collecting
+families. No new logs or assignments were drawn for this calculation.
