@@ -23,6 +23,16 @@ def _read(path):
     return rows[0]
 
 
+def _handoff(retained, receipt):
+    """Associate round one with the two receipts checked at release."""
+    return {
+        "schema": "shinx.count-handoff.v1",
+        "issued": retained["issued"],
+        "locked": retained["locked"],
+        "receipt": receipt,
+    }
+
+
 def _stage(root, action, retained, policy):
     if action == "issue":
         sheets, issued = counts.issue()
@@ -54,6 +64,8 @@ def _stage(root, action, retained, policy):
     if action == "release":
         return {"receipt": counts.release(root / "rounds", *args)["receipt"]}
     if action == "check":
+        if retained.get("handoff") != _handoff(retained, retained["receipt"]):
+            raise ValueError("Changed count handoff")
         counts.rounds._verify(root / "rounds", 0, retained["receipt"])
         return counts.score(*args)
     raise ValueError("Unknown stage")
@@ -107,7 +119,12 @@ def _advance(directory, action, policy="exact", run=_restart):
         ):
             raise ValueError("Invalid retained receipt")
         retained[key] = record[key]
+    handoff = directory / "handoff"
+    if action == "check":
+        retained["handoff"] = _read(handoff)
     result = run(directory / "work", action, retained, policy)
+    if action == "release":
+        packets._write(handoff, [_handoff(retained, result["receipt"])])
     if action != "check":
         packets._write(directory / action, [result])
     return result

@@ -3,6 +3,7 @@
 import json
 import subprocess
 import sys
+from shutil import copytree
 
 import pytest
 
@@ -77,3 +78,71 @@ def test_round_receipt_checks_bytes(tmp_path):
     worksheet.write_bytes(worksheet.read_bytes().replace(b"{", b"{ ", 1))
     with pytest.raises(ValueError, match="Round receipt mismatch"):
         custody._advance(directory, "check")
+
+
+@pytest.mark.parametrize("shared", ["none", "issue", "lock"])
+def test_substitute_intact_round_with_own_receipt(tmp_path, shared):
+    first, other = tmp_path / "first", tmp_path / "other"
+    first.mkdir()
+    custody._advance(first, "issue", run=custody._stage)
+    if shared == "issue":
+        copytree(first, other)
+        custody._advance(other, "lock", "decline", custody._stage)
+    custody._advance(first, "lock", run=custody._stage)
+    if shared == "lock":
+        copytree(first, other)
+    if shared == "none":
+        custody._exercise(other, "exact", custody._stage)
+    else:
+        custody._advance(other, "release", run=custody._stage)
+    custody._advance(first, "release", run=custody._stage)
+    for directory, expected in ((first, 8), (other, 7 if shared == "issue" else 8)):
+        score = custody._advance(directory, "check", run=custody._stage)
+        assert score["correct"] == expected, "each original handoff checks out"
+
+    copytree(other / "work/rounds", first / "work/rounds", dirs_exist_ok=True)
+    receipt = (other / "release").read_bytes()
+    (first / "release").write_bytes(receipt)
+    # The donor's original receipt still matches the transplanted worksheets.
+    custody.counts.rounds._verify(
+        first / "work/rounds", 0, json.loads(receipt)["receipt"]
+    )
+    with pytest.raises(ValueError, match="Changed count handoff"):
+        custody._advance(first, "check")
+    if shared != "lock":
+        # Even a donor handoff fails when an earlier receipt differs.
+        (first / "handoff").write_bytes((other / "handoff").read_bytes())
+        with pytest.raises(ValueError, match="Changed count handoff"):
+            custody._advance(first, "check", run=custody._stage)
+
+
+@pytest.mark.parametrize("change", ["missing", "extra", "duplicate", "version"])
+def test_require_original_handoff_before_scoring(tmp_path, monkeypatch, change):
+    root = tmp_path / "run"
+    custody._exercise(root, "exact", custody._stage)
+    path = root / "handoff"
+    saved = path.read_bytes()
+    record = json.loads(saved)
+    assert record == {
+        "schema": "shinx.count-handoff.v1",
+        **custody._read(root / "issue"),
+        **custody._read(root / "lock"),
+        **custody._read(root / "release"),
+    }, "coordinator binds the original three receipts only"
+    if change == "missing":
+        path.unlink()
+    elif change == "duplicate":
+        path.write_bytes(saved + saved)
+    elif change == "extra":
+        path.write_text(json.dumps(record | {"extra": True}), encoding="utf-8")
+    else:
+        path.write_text(json.dumps(record | {"schema": "other"}), encoding="utf-8")
+
+    def forbidden(*args):
+        pytest.fail("Never score without an intact handoff")
+
+    monkeypatch.setattr(custody.counts, "score", forbidden)
+    with pytest.raises(ValueError):
+        custody._advance(root, "check", run=custody._stage)
+    if change == "missing":
+        assert not path.exists(), "never reconstruct a missing handoff during replay"

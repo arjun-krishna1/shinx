@@ -20,8 +20,11 @@ back the required receipts before starting each next process.
 2. Save both submissions and lock them without grading. An omission leaves
    the incomplete evidence in the temporary run with no lock or claim release.
 3. Recheck the issue and lock before releasing [round one](round-rehearsal.md).
-   Save its receipt separately. No later rounds run.
-4. Verify the released worksheets and score the locked count records. Compare
+   At release the coordinator saves a separate, create-once `handoff` record
+   with schema `shinx.count-handoff.v1`. It records the retained issue and lock
+   receipts and the new round-one receipt. No later rounds run.
+4. Require the original handoff and match all three receipts before checking
+   the released worksheets and scoring the locked count records. Compare
    the result with a direct replay of those same records and with the original
    uninterrupted run. Fresh orders and IDs mean independent runs have different
    receipts.
@@ -35,13 +38,21 @@ back the required receipts before starting each next process.
 Reversing one script's submitted rows preserves every answer and score but
 fails the lock check. Count receipts bind ordered JSON values. Round receipts
 also bind worksheet bytes. The tests substitute a different run's receipt at
-each stage and change whitespace in a released worksheet. Each check fails.
+each stage and change whitespace in a released worksheet. They also replace
+the entire first round together with its matching receipt. The individual
+round check still passes in that case, but the original handoff rejects the
+substitution. This works for distinct issues, for two submissions to the
+same issue (one includes a decline), and for two fresh releases from the
+same lock. Only the original handoff identifies the intended release.
 
-**Trust boundary.** Preserve the original three receipts together under
-independent control when comparing records. Stop on a missing or mismatched
-receipt. Recomputing it from suspect records defeats the check. Separate
-processes here share one local account. Anyone able to replace records and
-receipts together can produce a consistent replay. Round one has its own
-receipt and no embedded link to the count lock. This simulation cannot prove
-custodian independence, release chronology, crash durability or reader
-performance. It tests clean process boundaries only.
+**Trust boundary.** Retain the original handoff under independent control
+outside the working records. Keep the three original receipts too. Stop if
+any record is missing or inconsistent. Older receipts and round files keep
+their original formats. A historical run without a handoff can still be
+checked in parts, but cannot pass this combined check. Never backfill the
+handoff from the files being verified.
+
+The rehearsal uses one local account. Anyone who can replace the handoff
+and all matching records together can produce a consistent replay. This
+simulation cannot prove custodian independence, release chronology, crash
+durability or reader performance. It tests clean process boundaries only.
