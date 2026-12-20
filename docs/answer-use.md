@@ -48,4 +48,6 @@ The seeded script uses only the catalog and answer on follow-ups. It gets all or
 
 An [independent audit](../tests/experiments/test_answer_use_audit.py) found that memorized row positions, visible sites, catalog, request and answer suffice for a perfect score without reading the table's code, color or shape columns. The question field also identifies the split code, so a script can solve every follow-up without the requested item. This test can detect sensitivity to the answer. It cannot establish that the target understood the table. The [previous model pilot](ambiguity-results.md) collected only one assigned answer per path and cannot supply the missing pairs.
 
+A [separate control check](answer-controls.md) tests another shortcut. When the two sites always differ, reading just one matching row and switching on a mismatched answer gets every follow-up right. Mixing in tables where the routes agree exposes this rule. The additional controls use a separate design and leave the original results unchanged.
+
 Before testing new models, vary row positions and the association between question and code. Measure the best score possible when a script cannot see the request or its rows. Retain a separate check of reading and allowed actions. Register new tasks independently before drawing conclusions about generalization.
