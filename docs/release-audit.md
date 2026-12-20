@@ -4,6 +4,17 @@
 
 Review the [scanner dataset inventory](data-inventory.md) and [viewer notices](viewer-inventory.md) before distributing any current artifact. The previous audit below predates the viewer update.
 
+## Literature subset check
+
+An offline comparison against `0c8ea1f077f706a67004f5c6a0ece0b092663fcf`
+used Flit Core 3.12.0 to build direct wheels and wheels from source archives.
+After [retiring the lightweight subset](data-inventory.md#literature-subset),
+both wheels passed the 392-file package check and agreed in all 398 members.
+Compared with the previous wheels, only the retired file disappeared and
+RECORD changed. The 404 remaining regular files in the source archive
+matched byte for byte. The 48 distribution tests and 25 LeakReplay structure
+tests passed. These checks used no model generation.
+
 ## Confidence interval resource check
 
 A [data inventory follow-up](data-inventory.md#change-since-the-pinned-inventory)

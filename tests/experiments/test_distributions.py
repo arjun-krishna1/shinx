@@ -240,8 +240,18 @@ def test_source_identity(source):
 
 
 @pytest.mark.parametrize("location", ["wheel", "sdist", "source", "all"])
-def test_reject_obsolete_intervals_by_path(source, location, monkeypatch):
-    name = "shinx/data/confidence_intervals/confidence_intervals.pkl"
+@pytest.mark.parametrize(
+    "name,resource",
+    [
+        (
+            "shinx/data/confidence_intervals/confidence_intervals.pkl",
+            "confidence intervals",
+        ),
+        ("shinx/data/book_cloze_80.tsv", "literature subset"),
+        ("SHINX/DATA/BOOK_CLOZE_80.TSV", "literature subset"),
+    ],
+)
+def test_reject_obsolete_by_path(source, location, monkeypatch, name, resource):
     pair = _archives(
         source,
         wheel_change=lambda files: (
@@ -252,7 +262,7 @@ def test_reject_obsolete_intervals_by_path(source, location, monkeypatch):
         ),
     )
     if location in ("source", "all"):
-        # Simulate the directory entry without creating or reading a pickle.
+        # Simulate the directory entry without using any retired data.
         original = Path.rglob
 
         def inventory(path, pattern):
@@ -261,5 +271,5 @@ def test_reject_obsolete_intervals_by_path(source, location, monkeypatch):
                 yield source / name
 
         monkeypatch.setattr(Path, "rglob", inventory)
-    with pytest.raises(ValueError, match="Obsolete confidence intervals"):
+    with pytest.raises(ValueError, match=f"Obsolete {resource}"):
         checker.check(*pair, source)

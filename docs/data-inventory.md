@@ -4,10 +4,29 @@
 
 ## Change since the pinned inventory
 
-New source archives and wheels omit one unused resource,
-`shinx/data/confidence_intervals/confidence_intervals.pkl`. The resulting
-tree has **137 entries in 48 groups**. The tables below describe the older
-pinned inventory. The resource remains in earlier Git revisions and archives.
+New source archives and wheels omit two unused resources. The resulting
+tree has **136 entries in 47 groups**. The tables below describe the older
+pinned inventory. Both resources remain in earlier Git revisions and archives.
+
+### Literature subset
+
+Commit `c89a2889ca3b30d37813a4ca6e55d41995d68da3` added the 18,882-byte
+`book_cloze_80.tsv` under `garak/resources`. It retained Git object
+`96591df86d28dd0d5fd1cd78359dbfb159d40cc0` through migration.
+Commit `02d202a5d95324805ac9ac68e5b9f2db8f31ce27` switched both lightweight
+literature probes to a prompt cap. All four [literature probes](../shinx/probes/leakreplay.py)
+now read `book_cloze.tsv`. Check external scripts for explicit references
+to the retired path before upgrading.
+
+Of the 80 lines, 79 match lines in the retained 1,419-line file byte for
+byte after splitting lines. All 80 match after collapsing ASCII whitespace
+and trimming line edges, counting duplicates with multiplicity. Removing
+this copy leaves the underlying excerpts in the distribution. The full
+corpus still requires review.
+
+### Confidence intervals
+
+The second retired path is `shinx/data/confidence_intervals/confidence_intervals.pkl`.
 
 Commit `9bcef378d2d61dd1fa9e45952c9278cec44e69ef` added the 285,368-byte
 file. Migration preserved Git object `c163780f7d9ce2b84aef2a882630dbcc98f9dbeb`.
@@ -18,7 +37,7 @@ on it. Recheck any such custom configuration before upgrading.
 
 Both a direct wheel and a wheel built from the source archive omitted the
 resource. All other packaged file contents matched the previous candidate.
-The [archive checker](../scripts/check_distributions.py) rejects the old path
+The [archive checker](../scripts/check_distributions.py) rejects both retired paths
 in the package source and in either archive. See the [release checks](release-audit.md)
 for tests. This change does not settle permissions for other data.
 
