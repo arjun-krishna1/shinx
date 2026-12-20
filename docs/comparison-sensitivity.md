@@ -1,10 +1,11 @@
 # How much could unresolved answers change a comparison?
 
 Run this offline with two saved local bundles from the same matched experiment.
-The command verifies the bundles and prints aggregate JSON.
+Both commands verify the bundles. Choose aggregate JSON for analysis or a standalone HTML report for review.
 
 ```bash
 python -m shinx compare-models "$left" "$right" --format sensitivity
+python -m shinx compare-models "$left" "$right" --format html > comparison.html
 ```
 
 Exit 0 means every planned decision was valid for both models. Exit 1 still
@@ -27,6 +28,21 @@ All gaps are **right minus left**, in percentage points (pp).
   attainable separately. These bounds cover unresolved answers only and
   exclude sampling uncertainty. A difference of two cue effects can reach
   ±200 pp.
+
+In the HTML table, **Shared / planned** counts decisions for accuracy and
+families for each cue. A shared estimate can be undefined even when the
+full plan fixes the direction. For example, suppose the left checkpoint
+changes from the second label to the first in every family, a change of
+−100 points. The right checkpoint starts with the first label and has no
+valid intervention answers. Its change must be between 0 and +100 points.
+The difference therefore lies between +100 and +200 points, with no
+complete family shared across checkpoints.
+
+Read the ranges separately. If every answer is correct except one unresolved
+right-hand intervention on a primary case, a correct completion leaves both
+gaps at zero. An error produces a −6.25 point accuracy gap and a +25 point
+primary cue gap. The best accuracy and the largest primary error increase
+cannot occur together.
 
 ## Seven earlier comparisons
 

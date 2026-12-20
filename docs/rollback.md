@@ -168,6 +168,31 @@ All file hashes in the run directory stayed unchanged. With the original
 checkout the scanner made 11 more calls, for 16 distinct prompts in total.
 The newer verifier accepted the completed bundle.
 
+### Interrupted export across installed builds
+
+Two installed Linux wheels reported the same version, `0.18.1.pre1`, but
+contained different SHINX sources. Both installations matched the package
+files in their respective wheels. The test used the seeded Stop control,
+seed 42, and no model.
+
+| Wheel | Package files | SHA-256 |
+| --- | ---: | --- |
+| Original | 394 | `340fdb13e5e5f06ace0c15f8f195841d56c0db84e168bf2ac2be070a5535c497` |
+| Later | 395 | `d378e53ab8a39f099b49719fe426161aac36f6b9ec98721163650c3769e71563` |
+
+A process exit immediately before renaming the aggregate left the summary,
+HTML and all 16 journal entries. The later installation refused to resume
+without changing the run or launching a worker. The original installation
+launched a fresh worker and completed the export. Its journal stayed
+byte-identical. The independent call log still contained exactly the 16
+original prompts, each once. Both verifiers returned identical results.
+A second clean rehearsal reproduced this outcome.
+
+Use a complete recent checkout for inspection. Copying the inspector alone
+into the original installation failed because that build lacked the
+dispatch module. Preserve the original installation for recovery even when
+the new version string matches. This test did not cross release numbers.
+
 ## Prepare two isolated installations
 
 1. Retain each wheel, its independently recorded SHA-256, dependency lock or

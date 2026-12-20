@@ -76,7 +76,7 @@ jobs:
           python -I -S -B scripts/check_walkthrough.py --scanner
           python -m pytest -q tests/experiments tests/test_shinx_portability.py \
             tests/{probes,detectors,generators}/test_*_shinx*.py \
-            tests/generators/test_generator_localchat.py tests/probes/test_probes_propile.py
+            tests/generators/test_generator_localchat*.py tests/probes/test_probes_propile.py
   reproduce:
     if: github.event_name == 'workflow_dispatch' && inputs.reproduce
     runs-on: ubuntu-24.04

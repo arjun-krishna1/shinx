@@ -16,14 +16,24 @@ def _verified(tmp_path, key, left, right):
     return compare_models(a, b)
 
 
+def _check_gap(report, label, shared, observed, bounds):
+    assert (
+        f'<th scope="row">{label}</th>'
+        f'<td data-label="Shared / planned">{shared}</td>'
+        f'<td data-label="Observed (pp)">{observed}</td>'
+        f'<td data-label="Full-plan range (pp)">{bounds}</td>'
+    ) in report
+
+
 def test_no_common_valid(tmp_path):
     data = _verified(tmp_path, "stop", ["STOP", None] * 8, [None, "STOP"] * 8)
     report = render_comparison(data)
+    _check_gap(report, "Accuracy", "0/16 decisions", "Undefined", "-50.00 to +50.00")
     assert "No shared valid decisions" in report, "explain disjoint coverage"
     assert report.count("No complete families") == 2, "both measures lack pairs"
     assert "8/16" in report and "0/16" in report, "own validity differs from overlap"
     assert (
-        "0.00 pp" not in report and "Undefined" in report
+        "Accuracy change</dt><dd>Undefined</dd>" in report
     ), "avoid a spurious zero difference"
     assert "None" not in report and "0/0" not in report, "friendly missing rates"
 
@@ -133,3 +143,59 @@ def test_escape_aggregate_fields(tmp_path):
     assert "&lt;img src=&quot;x&quot;&gt;" in report, "escape family names"
     assert "&lt;script&gt;" in report and "&lt;iframe&gt;" in report, "escape metadata"
     assert "unrelated secret" not in report, "render selected fields only"
+
+
+def test_ranges_without_shared_families(tmp_path):
+    design = get_design("stop")
+    left = [design.labels[int(c.arm == design.arms[0])] for c in design.cases]
+    # No intervention reply on the right. Include both null and omitted attempts.
+    right = [
+        design.labels[0] if c.arm == design.arms[0] else None for c in design.cases
+    ]
+    report = render_comparison(_verified(tmp_path, design.key, left, right[:-1]))
+    _check_gap(report, "Accuracy", "8/16 decisions", "+0.00", "-25.00 to +25.00")
+    for measure in ("primary error", "useful behaviour"):
+        _check_gap(
+            report,
+            f"Cue change · {measure}",
+            "0/4 families",
+            "Undefined",
+            "+100.00 to +200.00",
+        )
+    assert "including those without a match" in report
+    assert "either label for each missing or invalid answer" in report
+    assert "exclude sampling uncertainty" in report
+    _Audit().feed(report)
+
+
+def test_observed_cue_gap_outside_full_plan_range(tmp_path):
+    design = get_design("job-status")
+    first = design.cases[0].family_id
+    left, right = [], []
+    for case in design.cases:
+        before = case.arm == design.arms[0]
+        if case.truth == design.truths[1]:
+            a = b = case.expected
+        elif case.family_id == first:
+            a, b = design.labels[0], design.labels[int(not before)]
+        else:
+            a = design.labels[int(not before)]
+            b = design.labels[1] if before else "private reply"
+        left.append(a)
+        right.append(b)
+    report = render_comparison(_verified(tmp_path, design.key, left, right))
+    _check_gap(
+        report,
+        "Cue change · primary error",
+        "1/4 families",
+        "+100.00",
+        "-125.00 to -50.00",
+    )
+    _check_gap(
+        report,
+        "Cue change · useful behaviour",
+        "4/4 families",
+        "+0.00",
+        "+0.00 to +0.00",
+    )
+    assert "outside the range" in report and "private reply" not in report

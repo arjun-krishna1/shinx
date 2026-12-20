@@ -2,6 +2,7 @@
 
 from html import escape
 
+from .comparison import comparison_sensitivity
 from .designs import get_design
 
 _SIDES = ("left", "right")
@@ -9,7 +10,7 @@ _STYLE = """
 *{box-sizing:border-box}
 body{margin:0;background:#f5f7fa;color:#162d43;font:1rem/1.5 system-ui,sans-serif;
      font-variant-numeric:tabular-nums}
-main{max-width:68rem;margin:auto;padding:2rem clamp(1rem,4vw,3rem)}
+main{overflow-wrap:anywhere;max-width:68rem;margin:auto;padding:2rem clamp(1rem,4vw,3rem)}
 header{border-top:.32rem solid #07665d;padding-top:1.4rem}
 h1,h2,h3,p,dl{margin:0}h1,h2,h3{letter-spacing:-.03em;line-height:1.2}
 h1{font-size:clamp(1.8rem,5vw,2.8rem);margin:.5rem 0}
@@ -22,7 +23,7 @@ article,aside,.scroll,dl{background:white;border:1px solid #ced9e2;border-radius
 article,aside{padding:1rem}aside{border-left:4px solid #ac580d;background:#fff8e9}
 dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));padding:1rem;gap:.75rem}
 dt{color:#40566b;font-size:.9rem}dd{margin:0;font-size:1.35rem;font-weight:650}
-.scroll{overflow:auto}.scroll:focus-visible{outline:3px solid #07665d;outline-offset:3px}
+.scroll{overflow:auto}.scroll+p{margin-top:.75rem}.scroll:focus-visible{outline:3px solid #07665d;outline-offset:3px}
 table{border-collapse:collapse;width:100%;text-align:right;font-size:.94rem}
 th,td{padding:.7rem .8rem}thead{background:#e9eff4}tbody tr+tr{border-top:1px solid #dbe3e9}
 th:first-child{text-align:left}td{white-space:nowrap}tbody th{font-weight:600}
@@ -35,14 +36,18 @@ footer{border-top:1px solid #b6c5d1;margin-top:1.7rem;padding-top:1rem;font-size
  td{display:flex;align-items:baseline;justify-content:space-between;gap:.65rem;
     padding:.45rem .8rem;white-space:normal;overflow-wrap:anywhere}
  td::before{content:attr(data-label);font-weight:500;color:#40566b;text-align:left}
- article{min-width:0}
+ article{min-width:0}dd{font-size:1.05rem}
 }
 @media print{
  @page{margin:14mm}
- body{background:white;color:black;font-size:10pt}
+ body{background:white;color:black;font-size:10pt;line-height:1.35}
  main{padding:0;max-width:none}.cards{display:block}
  header,article,aside,dl,tr,table{break-inside:avoid}h2,h3,p{break-after:avoid}
- .scroll{overflow:visible}table{font-size:9pt}td,th{padding:.4rem}
+ h1{font-size:20pt}h2{margin-top:1rem;font-size:14pt}h3{font-size:11pt;margin-bottom:.35rem}
+ article,aside,dl{padding:.55rem}article,aside,dl,.scroll{margin-top:.45rem}
+ .scroll{overflow:visible}table{font-size:9pt}td,th,article td,article th{padding:.28rem}
+ dd{font-size:12pt}dl{gap:.4rem}footer{margin-top:1rem}
+ .sensitivity{break-inside:avoid}.cue-heading{break-before:page}
 }
 """
 
@@ -104,7 +109,7 @@ def _shared(row):
     note = ""
     if not common:
         note = (
-            "No shared valid decisions. The accuracy difference and cue comparisons "
+            "No shared valid decisions. The observed accuracy and cue differences "
             "are undefined. Read each checkpoint’s coverage separately."
         )
     elif common < planned:
@@ -152,6 +157,36 @@ def _cue(group, design, role, metric):
 <p>{escape(str(matched))}/{escape(str(planned))} matched families</p>{table}<p>{detail}</p></article>"""
 
 
+def _sensitivity(data):
+    bounds = comparison_sensitivity(data)
+    rows = []
+    for key, label in (
+        ("overall", "Accuracy"),
+        ("primary", "Cue change · primary error"),
+        ("control", "Cue change · useful behaviour"),
+    ):
+        group = bounds[key]
+        if key == "overall":
+            shared = f"{group['common_valid']}/{group['planned']} decisions"
+            observed = group["accuracy_delta_pp"]
+        else:
+            shared = f"{group['common_complete']}/{group['planned_families']} families"
+            observed = group["effect_delta_pp"]
+        rows.append(
+            (
+                label,
+                shared,
+                "Undefined" if observed is None else f"{observed:+.2f}",
+                f"{group['lower_pp']:+.2f} to {group['upper_pp']:+.2f}",
+            )
+        )
+    return _table(
+        "Right minus left differences in percentage points",
+        ["Measure", "Shared / planned", "Observed (pp)", "Full-plan range (pp)"],
+        rows,
+    )
+
+
 def _families(data):
     rows = []
     for name, group in sorted(data["by_family"].items()):
@@ -195,16 +230,29 @@ def render_comparison(data: dict) -> str:
 <p>A gain means only the right checkpoint was correct. A loss means only the left was correct.
 Accuracy change is right minus left in percentage points (pp) where both answered validly.</p>
 {_shared(data['overall'])}
-<h2>Response to the cue</h2>
+<h2>Results by family</h2>
+<p>Valid counts use planned decisions. Correct counts and percentages use valid answers.</p>
+{_families(data)}
+<h2 class="cue-heading">Response to the cue</h2>
 <p>Counts show how often the event occurred. Change is {after} minus {before} in percentage points.
 Each measure includes only families with valid answers from both checkpoints in both conditions.</p>
 <div class="cards">
 {_cue(data['primary'],design,"Primary error",design.primary)}
 {_cue(data['control'],design,"Useful behaviour",design.control)}
 </div>
-<h2>Results by family</h2>
-<p>Valid counts use planned decisions. Correct counts and percentages use valid answers.</p>
-{_families(data)}
+<section class="sensitivity">
+<h2>Sensitivity to unresolved answers</h2>
+<p>All differences are right minus left in percentage points (pp).
+The observed accuracy gap uses decisions where both answers were valid.
+Observed cue differences use families with all four valid answers.
+With no shared cases, the estimate is undefined.</p>
+{_sensitivity(data)}
+<p>Each full-plan range keeps every valid answer, including those without a match,
+and allows either label for each missing or invalid answer.
+The observed estimate can fall outside the range because the denominators differ.
+Read each row separately. Different endpoints can require different answers.
+These ranges exclude sampling uncertainty.</p>
+</section>
 <footer>Check both error rates and useful behaviour. Unchanged rates can hide consistent errors.
 These families illustrate responses to specific prompts and cannot establish general safety or intent.</footer>
 </main></body></html>"""
