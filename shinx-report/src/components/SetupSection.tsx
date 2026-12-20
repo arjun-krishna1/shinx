@@ -12,6 +12,7 @@ import type { SetupSectionProps } from "../types/SetupSection";
 import { useValueFormatter } from "../hooks/useValueFormatter";
 import { isRunSpecObject, runSpecTokens, type RunSpecObject } from "../utils/runSpec";
 import { Tabs, Text, Stack, Flex } from "@kui/react";
+import "./SetupSection.css";
 
 /** Grouped configuration sections by category */
 type GroupedSections = Record<string, Record<string, unknown>>;
@@ -30,14 +31,19 @@ const SetupSection = ({ setup }: SetupSectionProps) => {
   const groupedSections = useMemo(() => {
     if (!setup) return {};
     return Object.entries(setup).reduce<GroupedSections>((acc, [key, value]) => {
-      const [category, field] = key.split(".");
-      if (!category || !field) return acc;
+      // Only the first dot separates the category. Keep nested names
+      // distinct, including when a key matches a built-in object member.
+      const separator = key.indexOf(".");
+      if (separator <= 0) return acc;
+      const category = key.slice(0, separator);
+      const field = key.slice(separator + 1);
+      if (!field || field.startsWith(".")) return acc;
       // For _config category, only include config_files
       if (category === "_config" && field !== "config_files") return acc;
-      if (!acc[category]) acc[category] = {};
+      if (!acc[category]) acc[category] = Object.create(null);
       acc[category][field] = value;
       return acc;
-    }, {});
+    }, Object.create(null));
   }, [setup]);
 
   const sectionKeys = Object.keys(groupedSections);
@@ -46,6 +52,8 @@ const SetupSection = ({ setup }: SetupSectionProps) => {
 
   return (
     <Tabs
+      hideOverflowButtons
+      attributes={{ TabsList: { className: "shinx-setup-tabs", "aria-label": "Setup categories" } }}
       items={sectionKeys.map(section => {
         const fields = groupedSections[section];
 
@@ -97,15 +105,9 @@ const SetupSection = ({ setup }: SetupSectionProps) => {
                     </Stack>
                   </Stack>
                 ) : (
-                  <Flex key={key} gap="density-xs" align="baseline">
-                    <Text kind="label/bold/sm" className="whitespace-nowrap">
-                      {key.replace(/_/g, " ")}:
-                    </Text>
-                    <Text
-                      kind="body/regular/sm"
-                      className="flex-1"
-                      title={typeof display === "string" ? display : ""}
-                    >
+                  <Flex key={key} gap="density-xs" align="baseline" wrap="wrap">
+                    <Text kind="label/bold/sm">{key.replace(/_/g, " ")}:</Text>
+                    <Text kind="body/regular/sm" title={typeof display === "string" ? display : ""}>
                       {display}
                     </Text>
                   </Flex>

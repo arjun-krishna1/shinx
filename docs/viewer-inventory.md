@@ -22,6 +22,23 @@ The [size-sensor release tree](https://github.com/hustcc/size-sensor/tree/b9be27
 
 Check the actual rendered code and assets against original upstream notices before making a release decision. A package declaration or a discovered notice may cover only part of the included material. New packages without a licence file fail the build unless explicitly reviewed. Changes to the viewer, the compiled template and root licence files trigger the [pull request check](../.github/workflows/test_report_build.yaml).
 
+### Setup categories on small screens
+
+The Setup strip could leave the active tab outside the visible area after
+resizing. The [Setup view](../shinx-report/src/components/SetupSection.tsx)
+now wraps the tabs and lets a short value move below its label. The first
+dot separates a category from its field. Later dots remain part of the
+name, so two settings such as `model.name` and `model.limit` stay distinct.
+
+Chromium kept the selected category in view through a sequence of 1,280,
+320, 390, 568, 1,280 and 320 CSS pixels. Arrow keys, Home and End retained
+one navigation sequence. Long names and values stayed inside the sheet.
+The browser preserved the reading position as tab rows changed height.
+Wrapping consumes extra vertical space and depends on KUI's tab container.
+A regression test checks that class. Two builds had SHA-256
+`a1cbea8ea81282f3640696e77d6084ef713ade15d268046d720dc209749ebd6c`
+and unchanged notices. All 404 viewer tests passed.
+
 ### Report details dialog
 
 The report summary now opens a native modal dialog. A single button covers
@@ -35,8 +52,8 @@ Escape left it open and there was no visible Close control. The native
 version passed offline checks in Chromium at widths from 320 to 1,280 CSS
 pixels, with both themes, a long target name and simulated touch. The
 background report stayed inert. Tab can still move through browser chrome.
-Shrinking the window to 320 pixels can leave a selected Setup tab outside
-the visible strip. Its contents remain accessible. Test other browsers
+That build still clipped the selected Setup tab at 320 pixels. The later
+wrapping change addresses this case. Test other browsers
 and assistive technology separately.
 
 Repeat builds produced SHA-256

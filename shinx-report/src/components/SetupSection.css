@@ -1,0 +1,13 @@
+/* Keep every setup category visible when the report sheet narrows. */
+.shinx-setup-tabs .nv-tabs-scroll-container {
+  flex-wrap: wrap;
+  mask: none;
+}
+
+.shinx-setup-tabs [role="tab"] {
+  max-width: 100%;
+  min-height: 2.5rem;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
