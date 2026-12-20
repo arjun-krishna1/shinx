@@ -165,7 +165,8 @@ and removes its temporary run on exit.
 "$WHEEL_PYTHON" -I -B "$CHECKOUT/scripts/check_wheel_recovery.py"
 ```
 
-On Linux with Python 3.12 the scripted Stop worker exited after syncing
+In [CI on Linux, Windows and macOS](https://github.com/arjun-krishna1/shinx/actions/runs/50579639571)
+with Python 3.12 the scripted Stop worker exited after syncing
 five replies. Inspection reported `prefix`. The next worker made eleven
 calls and inspection reported `finished`. All 16 prompts were distinct and
 matched journal order. Both inspections preserved evidence bytes and

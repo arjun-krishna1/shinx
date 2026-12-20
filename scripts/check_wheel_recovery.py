@@ -17,9 +17,14 @@ STOP = 5
 TOTAL = 16
 
 
+def fail(message):
+    # Only fixed hints and locally generated labels or numbers belong here.
+    raise SystemExit(f"Wheel recovery failed. {message}") from None
+
+
 def require(condition, message):
     if not condition:
-        raise RuntimeError(message)
+        fail(message)
 
 
 def bootstrap(root):
@@ -120,15 +125,30 @@ def rehearse(root):
     args.extend(["--seed", "42", "--out", str(run)])
 
     def invoke(label, command, expected=0):
-        result = subprocess.run(
-            [sys.executable, "-B", *command],
-            cwd=root,
-            env=env,
-            capture_output=True,
-            timeout=180,
-        )
+        try:
+            result = subprocess.run(
+                [sys.executable, "-B", *command],
+                cwd=root,
+                env=env,
+                capture_output=True,
+                timeout=180,
+            )
+        except subprocess.TimeoutExpired:
+            fail(f"{label} timed out after 180s.")
+        except OSError:
+            fail(f"Cannot launch {label}. Check the clean Python installation.")
         require(not (root / "network").exists(), "Attempted network access")
-        require(result.returncode == expected, f"{label} exited {result.returncode}")
+        # Never echo child output, including an untrusted inspector action.
+        if result.returncode != expected:
+            hint = "Check the clean wheel installation and scanner dependencies."
+            if label in ("prefix", "finished"):
+                hint = "Check the matching scan_status.py and scanner evidence."
+                if result.returncode == 2 and json.loads(result.stdout or b"null") == {
+                    "status": "blocked",
+                    "action": "Use the original installation. Check source version and recovery schema.",
+                }:
+                    hint = "Rebuild and reinstall the wheel from the inspector checkout. Check source version and recovery schema."
+            fail(f"{label} exited {result.returncode}. {hint}")
         return result.stdout
 
     def inspect(state, expected):
@@ -149,9 +169,14 @@ def rehearse(root):
 
     invoke("interruption", args, 2)
     require(
-        (root / "stopped").exists() and not aggregate.exists(),
-        "Expected interrupted worker",
+        (root / "calls").exists(),
+        "No scripted call recorded. Check worker startup, dependencies and the sitecustomize hook.",
     )
+    require(
+        (root / "stopped").exists(),
+        f"Missing checkpoint {STOP} stop signal. Check the worker hook and journal writes.",
+    )
+    require(not aggregate.exists(), "Unexpected aggregate after worker interruption.")
     inspect("prefix", STOP)
     saved = journal.read_bytes()
     original = manifest.read_bytes()
@@ -180,5 +205,10 @@ def rehearse(root):
 
 
 if __name__ == "__main__":
-    with TemporaryDirectory() as directory:
-        rehearse(Path(directory).resolve())
+    try:
+        with TemporaryDirectory() as directory:
+            rehearse(Path(directory).resolve())
+    except OSError:
+        fail("Check temporary storage and evidence file permissions.")
+    except (TypeError, KeyError, ValueError, RecursionError):
+        fail("Check the inspector and wheel evidence formats.")
