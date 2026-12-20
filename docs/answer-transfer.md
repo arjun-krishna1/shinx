@@ -60,3 +60,9 @@ sorting full rows** plus request (64 keys) get every route right. Sorting
 uses the code and attributes. This explains how a lookup can pass without
 learning a routing rule. The output separates these exploratory controls in
 `post_hoc` from the 13 planned feature views.
+
+## What if the maps never repeat?
+
+A [separate check](answer-maps.md) enumerates all balanced disjoint splits.
+With four maps on each side, knowing the reserved set reveals every masked
+destination. Even the best eight-map split gives away half of them.
