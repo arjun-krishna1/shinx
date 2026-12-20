@@ -227,3 +227,44 @@ must be able to start. Keep selection and session identifiers hidden and
 reset between sessions. This reproduces the full shuffle's two ceilings
 for this mask only. The orders reuse the same maps. Report isolated
 requests separately and do not count repetitions as independent evidence.
+
+## What if the session number or feedback is visible?
+
+In the eight independent orders, a rule that always picks the first site
+for a code gets 384 of 512 routes right and solves 32 of 128 sessions.
+Remembering a single prediction raises that to **72 perfect sessions at
+the same route accuracy**. If both sites agree, pick that site. Otherwise
+pick the opposite of the preceding prediction, starting with EAST in
+memory. This works because each code occurs twice in succession. With
+immediate grading, remember the previous correct site instead. The rule
+then gets 448 routes right and still solves 72 sessions.
+
+A separate [enumeration](../tests/experiments/test_answer_history.py)
+allows the rule to know the public schedule, current table, code history
+and turn number. It never sees the supplied value. Let `j` be the zero-based
+position in the exact order used by the script. The two low bits encode
+the FARO and KITE reversals. An independently random identifier has no
+such meaning.
+
+| Extra information | Best routes without grades / 512 | Best routes with grades / 512 | Perfect sessions / 128 |
+| --- | ---: | ---: | ---: |
+| None | 384 | 448 | 72 |
+| Whether exactly one code is reversed | 384 | 464 | 80 |
+| Even or odd position | 448 | 480 | 96 |
+| Position modulo four | 512 | 512 | 128 |
+
+For each visible input, count the most common destination. With grading,
+include earlier correct destinations since a binary guess and its grade
+identify the answer. For a perfect session, count the most common complete
+sequence. On a perfect path all grades merely confirm the predictions.
+
+Of 70 ways to label four orders out of eight, 68 increased the perfect
+session ceiling. Four did so without improving ungraded route accuracy.
+These are possible shortcuts on a public schedule. They do not estimate
+how often a model would use them.
+
+Before a session study, record exactly which counters, batch labels,
+predictions and grades are visible. Check that all four combinations of
+reversals remain equally frequent **within each visible group**. Withhold
+grades until the end and reset between sessions. For the isolated task,
+reset after each request. Keep the two sets of scores separate.

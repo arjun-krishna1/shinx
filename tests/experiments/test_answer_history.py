@@ -148,3 +148,62 @@ def test_whole_session_ceiling_for_every_balanced_four_order_schedule():
     assert counts == {40: 16, 48: 8}
     assert perfect(orders) == 216
     assert perfect(history._schedules()["independent"]) == 72
+
+
+def test_prediction_memory_with_independent_swaps():
+    orders = history._schedules()["independent"]
+    isolated = history._score("value", "isolated", orders)
+    assert (isolated["routes"], isolated["complete"]) == (384, 32)
+    for feedback, expected in ((False, 384), (True, 448)):
+        routes = perfect = 0
+        for sites, order in product(maps.MAPS, orders):
+            previous = "E"
+            hits = 0
+            for index in order:
+                code, table = history._view("value", sites, index)
+                a, b = table[2 * code : 2 * code + 2]
+                guess = a if a == b else ("W" if previous == "E" else "E")
+                correct = guess == sites[index]
+                hits += correct
+                previous = guess
+                if feedback and not correct:
+                    previous = "W" if guess == "E" else "E"
+            routes += hits
+            perfect += hits == 4
+        assert (routes, perfect) == (expected, 72)
+
+
+def _metadata_ceilings(reveal):
+    orders = history._schedules()["independent"]
+    ungraded, graded, whole = {}, {}, {}
+    for sites in maps.MAPS:
+        for index, order in enumerate(orders):
+            # With adjacent pairs the first code fixes the visible code sequence.
+            view = sites, order[0] // 2, reveal(index)
+            answers = tuple(sites[i] for i in order)
+            whole.setdefault(view, Counter())[answers] += 1
+            for turn, answer in enumerate(answers):
+                ungraded.setdefault((view, turn), Counter())[answer] += 1
+                # A binary guess and its correctness identify that turn's answer.
+                graded.setdefault((view, answers[:turn]), Counter())[answer] += 1
+    return tuple(
+        sum(max(counts.values()) for counts in group.values())
+        for group in (ungraded, graded, whole)
+    )
+
+
+def test_metadata_can_reveal_the_order_despite_balanced_positions():
+    assert _metadata_ceilings(lambda j: None) == (384, 448, 72)
+    assert _metadata_ceilings(lambda j: (j ^ (j >> 1)) % 2) == (384, 464, 80)
+    assert _metadata_ceilings(lambda j: j % 2) == (448, 480, 96)
+    assert _metadata_ceilings(lambda j: j % 4) == (512, 512, 128)
+    bits = Counter(
+        _metadata_ceilings(selected.__contains__)
+        for selected in combinations(range(8), 4)
+    )
+    assert bits == {
+        (384, 448, 72): 2,
+        (384, 464, 80): 4,
+        (416, 472, 88): 16,
+        (448, 480, 96): 48,
+    }
