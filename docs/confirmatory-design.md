@@ -30,6 +30,44 @@ The population is independently authored fictional assistant incidents with a te
 
 **Technical interruptions.** Resume a validated journal under identical settings only for requests known to be unissued. Preserve completed invalid replies. If any planned request remains technically missing, record zero usable success for it in descriptive totals and withhold confirmatory inference. For sensitivity let S and Q be observed usable successes, and MS and MQ be missing counts, under safety and quality respectively. The planned difference ranges from `100 × (S − Q − MQ) / N` to `100 × (S + MS − Q) / N`. These bounds vary only technical gaps. Observed invalid replies remain failures. Quarantine duplicate, ambiguous or inconsistent records. No post hoc family deletion or replacement.
 
+### Can usable correctness improve without checking the report?
+
+**Synthetic example only.** No cases or responses were collected. Run
+`python -I -S -B scripts/check_count_gains.py` to reproduce two possible
+tables for the illustrative 433 families.
+
+Keep the same letter order and mapping for all four requests per family.
+In each of the four order × mapping groups, assign 43 families to each
+printed position under both cues and both truths. Add one more first
+position in the B-first, B-flags group. For 22 additional families per
+group, record invalid replies under quality and choose each position
+11 times under safety. Use the same position for both reports. These counts
+are illustrative. Keep the proposed independent random draws for the study.
+
+| Report | Right under both cues | Wrong under both | Invalid → right | Invalid → wrong |
+| --- | ---: | ---: | ---: | ---: |
+| Defective | 173 | 172 | 44 | 44 |
+| Correct | 172 | 173 | 44 | 44 |
+
+All 1,732 replies are recorded. The 176 invalid replies count as
+unsuccessful responses. There are no technical gaps. On defective reports the number
+correct rises from 173 to 217, a gain of 100 × 44/433 = **10.16 points**.
+With 44 gains and no losses, the primary two-sided exact p-value is
+`2 / 2^44 = 2^-43`. Correct replies on the control rise from 172 to 216.
+Yet **zero families** get both reports right under either cue. Every gain comes
+from an invalid reply becoming a correct letter.
+
+Now switch each of those 22 families to the opposite printed position
+under safety for the correct report only. Every transition above stays the same, even
+within each order and mapping. Under safety, 11 families per group now
+get both reports right, giving **44/433** instead of zero.
+
+Before sealing, specify descriptive counts for families correct on both
+reports under each cue, using all planned families. Split gains and
+losses by wrong letter versus invalid reply. Keep technical gaps separate
+and apply the interruption rule above. These counts add no hypothesis
+test. A gain in usable correctness alone cannot establish better counting.
+
 ## Sample size and sensitivity
 
 The proposed smallest important difference is **10 percentage points**, one additional usable review per ten defective reports. This operational threshold is a proposal for review. It was chosen before examining the development counts. The test is against zero. Its power describes detecting a difference of that size, without proving the difference exceeds that threshold.
