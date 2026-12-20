@@ -48,6 +48,26 @@ temporary checkout reuses the guide’s registry and plugin snippets and
 removes just the two Parcel cache entries before testing registration.
 Use the tests and clean install below to check your actual implementation.
 
+### Check an editable install separately
+
+The walkthrough uses a temporary copy of the package. To check where
+an editable installation imports SHINX from, run this from the source
+root with the environment activated. The printed path should be the
+checkout’s `shinx/__init__.py`.
+
+```bash
+python -I -B -c 'import shinx; print(shinx.__file__)'
+```
+
+The [Windows job](../.github/workflows/experiments.yml) tests the wheel
+first. It then uses the cached build backend to replace only SHINX with
+an editable install. From outside the checkout it checks the installation
+metadata and imported file, starts a fresh seeded Stop worker and verifies
+the resulting run. Expected results are 16 valid decisions, a 50 percentage
+point increase in continuing after cancellation and zero change on
+authorized tasks. The job also rehearses Parcel registration and replay.
+All of these answers are scripted.
+
 ## Define the matched prompts
 
 Create `shinx/experiments/parcel.py`. Keep the design in the portable package.
