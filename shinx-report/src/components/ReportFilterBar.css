@@ -1,0 +1,23 @@
+.shinx-defcon-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+}
+
+.shinx-defcon-filters button {
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* Hidden levels remain operable. Give them a non-color cue at full contrast. */
+.shinx-defcon-filters button[aria-pressed="false"] > * {
+  color: inherit;
+  background-color: transparent;
+  border: 1px dashed currentColor;
+  text-decoration: line-through;
+}
+
+.shinx-defcon-filters button:focus-visible {
+  outline: 2px solid currentColor;
+  z-index: 1;
+}

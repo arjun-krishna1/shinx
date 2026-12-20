@@ -12,6 +12,25 @@
   line-height: 1.25;
 }
 
+.shinx-heatmap-zoom {
+  display: flex;
+}
+
+.shinx-heatmap-zoom > button:first-child {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.shinx-heatmap-zoom > button:last-child {
+  margin-left: -1px;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.shinx-heatmap-zoom > button:focus-visible {
+  z-index: 1;
+}
+
 @container (min-width: 42rem) {
   .shinx-heatmap-header {
     flex-direction: row;

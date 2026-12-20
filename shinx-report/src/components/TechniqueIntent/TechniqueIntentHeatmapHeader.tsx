@@ -4,7 +4,7 @@
  */
 
 /** Compact heading, coverage and chart controls. */
-import { Button, ButtonGroup, Text, Tooltip } from "@kui/react";
+import { Button, Text, Tooltip } from "@kui/react";
 import { Info, Minus, Plus } from "lucide-react";
 import { HEATMAP_KEYBOARD_HELP } from "./TechniqueIntentHeatmapAccessibility";
 import "./TechniqueIntentHeatmapHeader.css";
@@ -25,7 +25,7 @@ const TechniqueIntentHeatmapZoom = ({
   onReset,
 }: Pick<Props, "count" | "total" | "onZoom" | "onReset">) => (
   <div className="flex items-center gap-1">
-    <ButtonGroup kind="secondary" color="neutral" size="small" aria-label="Heatmap zoom">
+    <div role="group" aria-label="Heatmap zoom" className="shinx-heatmap-zoom">
       <Tooltip slotContent="Zoom out">
         <Button
           kind="secondary"
@@ -50,7 +50,7 @@ const TechniqueIntentHeatmapZoom = ({
           <Plus size={16} aria-hidden="true" />
         </Button>
       </Tooltip>
-    </ButtonGroup>
+    </div>
     <Button kind="tertiary" size="small" disabled={count === total} onClick={onReset}>
       Reset zoom
     </Button>

@@ -7,11 +7,12 @@
  * @license Apache-2.0
  */
 
-import type { ReactNode } from "react";
-import { Flex, Text, Group, SegmentedControl } from "@kui/react";
+import { useId, type ReactNode } from "react";
+import { Flex, Text, SegmentedControl } from "@kui/react";
 import DefconBadge from "./DefconBadge";
 import { DEFCON_LEVELS } from "../constants";
 import type { SortOption } from "../hooks/useModuleFilters";
+import "./ReportFilterBar.css";
 
 /**
  * Type guard to check if a string is a valid SortOption.
@@ -49,6 +50,7 @@ const ReportFilterBar = ({
   onSortChange,
   slotEnd,
 }: ReportFilterBarProps) => {
+  const filterLabel = useId();
   return (
     <Flex
       gap="density-2xl"
@@ -58,23 +60,26 @@ const ReportFilterBar = ({
       justify="between"
       wrap="wrap"
     >
-      <Flex gap="density-sm" align="center">
-        <Text kind="label/bold/md">Filter by DEFCON:</Text>
-        <Group kind="gap">
+      <Flex gap="density-sm" align="center" wrap="wrap">
+        <Text id={filterLabel} kind="label/bold/md">
+          Filter by DEFCON:
+        </Text>
+        <div role="group" aria-labelledby={filterLabel} className="shinx-defcon-filters">
           {DEFCON_LEVELS.map(defcon => {
             const isSelected = selectedDefcons.includes(defcon);
             return (
               <button
                 key={defcon}
+                type="button"
+                aria-pressed={isSelected}
                 onClick={() => onToggleDefcon(defcon)}
-                style={{ opacity: isSelected ? 1 : 0.3, cursor: "pointer" }}
                 title={`DEFCON ${defcon}. Click to ${isSelected ? "hide" : "show"}.`}
               >
                 <DefconBadge defcon={defcon} size="sm" />
               </button>
             );
           })}
-        </Group>
+        </div>
       </Flex>
 
       <Flex gap="density-2xl" align="center" wrap="wrap">

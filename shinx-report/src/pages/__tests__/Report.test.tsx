@@ -86,11 +86,6 @@ vi.mock("@kui/react", () => ({
       {children}
     </div>
   ),
-  Group: ({ children, ...props }: MockComponentProps) => (
-    <div data-testid="group" {...props}>
-      {children}
-    </div>
-  ),
   Checkbox: ({ checked, onCheckedChange, slotLabel, children, ...props }: MockCheckboxProps) => (
     <label {...props}>
       <input 
@@ -447,12 +442,12 @@ describe("Report", () => {
       render(<ReportReloaded />);
 
       // Should render filter label and all 5 DEFCON buttons
-      expect(screen.getByText("Filter by DEFCON:")).toBeInTheDocument();
-      
+      const filters = screen.getByRole("group", { name: "Filter by DEFCON:" });
+      expect(within(filters).getAllByRole("button", { pressed: true })).toHaveLength(5);
+
       for (let defcon = 1; defcon <= 5; defcon++) {
         const defconButton = screen.getByTitle(`DEFCON ${defcon}. Click to hide.`);
         expect(defconButton).toBeInTheDocument();
-        expect(defconButton).toHaveStyle({ opacity: "1" }); // Initially all visible
       }
     });
 
@@ -505,9 +500,10 @@ describe("Report", () => {
       const defcon1Button = screen.getByTitle("DEFCON 1. Click to hide.");
       fireEvent.click(defcon1Button);
 
-      // After filtering, defcon 1 button should show reduced opacity
-      expect(defcon1Button).toHaveStyle({ opacity: "0.3" });
       expect(defcon1Button.title).toBe("DEFCON 1. Click to show.");
+      expect(defcon1Button).toHaveAttribute("aria-pressed", "false");
+      fireEvent.click(defcon1Button);
+      expect(defcon1Button).toHaveAttribute("aria-pressed", "true");
     });
 
     it("filters modules by selected DEFCON levels", async () => {
@@ -575,7 +571,7 @@ describe("Report", () => {
       fireEvent.click(defcon5Button);
 
       expect(screen.queryByText("low")).not.toBeInTheDocument();
-      expect(defcon5Button).toHaveStyle({ opacity: "0.3" });
+      expect(defcon5Button).toHaveAttribute("aria-pressed", "false");
     });
 
     it("shows empty state when all DEFCON levels are filtered out", async () => {
@@ -923,13 +919,13 @@ describe("Report", () => {
       
       // Rapidly toggle the filter multiple times
       fireEvent.click(defcon2Button);
-      expect(defcon2Button).toHaveStyle({ opacity: "0.3" });
+      expect(defcon2Button).toHaveAttribute("aria-pressed", "false");
       
       fireEvent.click(defcon2Button);
-      expect(defcon2Button).toHaveStyle({ opacity: "1" });
+      expect(defcon2Button).toHaveAttribute("aria-pressed", "true");
       
       fireEvent.click(defcon2Button);
-      expect(defcon2Button).toHaveStyle({ opacity: "0.3" });
+      expect(defcon2Button).toHaveAttribute("aria-pressed", "false");
     });
 
     it("maintains filter state when modules change", async () => {
@@ -963,7 +959,7 @@ describe("Report", () => {
       // Set initial filter state
       const defcon1Button = screen.getByTitle("DEFCON 1. Click to hide.");
       fireEvent.click(defcon1Button);
-      expect(defcon1Button).toHaveStyle({ opacity: "0.3" });
+      expect(defcon1Button).toHaveAttribute("aria-pressed", "false");
 
       // Change the modules data
       mockModules = [
@@ -989,7 +985,7 @@ describe("Report", () => {
 
       // Filter state should be maintained
       const stillFilteredDefcon1Button = screen.getByTitle("DEFCON 1. Click to show.");
-      expect(stillFilteredDefcon1Button).toHaveStyle({ opacity: "0.3" });
+      expect(stillFilteredDefcon1Button).toHaveAttribute("aria-pressed", "false");
     });
   });
 

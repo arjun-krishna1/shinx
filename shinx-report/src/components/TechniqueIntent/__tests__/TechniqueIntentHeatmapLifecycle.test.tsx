@@ -5,7 +5,7 @@
 
 import { largeView } from "./heatmapFixtures";
 import TestHeatmap from "./HeatmapHarness";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { StrictMode } from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { buildMatrixView } from "../../../utils/techniqueIntentRollup";
@@ -76,9 +76,11 @@ describe("heatmap lifecycle", () => {
   });
   it("zooms in and returns to the full overview", () => {
     render(<TestHeatmap view={largeView(20)} />);
-    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+    const zoom = within(screen.getByRole("group", { name: "Heatmap zoom" }));
+    expect(zoom.getAllByRole("button")).toHaveLength(2);
+    fireEvent.click(zoom.getByRole("button", { name: "Zoom in" }));
     expect(screen.getByText("1 techniques · Intents 1–10 of 20")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+    fireEvent.click(zoom.getByRole("button", { name: "Zoom out" }));
     expect(screen.getByText("1 techniques · 20 intents")).toBeVisible();
     for (let n = 0; n < 5; n++) fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
     expect(

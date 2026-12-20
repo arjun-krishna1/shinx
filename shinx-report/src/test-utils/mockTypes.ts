@@ -55,11 +55,6 @@ export interface MockGridProps extends MockComponentProps {
   padding?: string;
 }
 
-/** Props for Group mock component */
-export interface MockGroupProps extends MockComponentProps {
-  kind?: string;
-}
-
 // ============================================================================
 // Text and Typography
 // ============================================================================

@@ -2,6 +2,12 @@
 
 **Release review remains open.** Standalone reports now carry component notices in the footer. KUI is the remaining bundled dependency without verified full terms. This is a technical inventory and cannot clear redistribution rights.
 
+## Filter and zoom controls
+
+The report now exposes the five DEFCON filters as a named group of buttons with pressed states. Hidden levels use a dashed border and struck-through label. The previous faded labels measured only 1.55–1.98 to 1 against the background in Chromium. With the new treatment the inactive labels measured over 15 to 1 in both themes. Keyboard focus retains a solid two-pixel outline when toggled. At 320 and 390 pixels wide the filters wrap below the group label, keeping each level on one line.
+
+The heatmap zoom pair keeps its group name, tooltips, keyboard commands and live range. Removing Group and ButtonGroup reduced rendered KUI modules from 73 of 774 to 69 of 770. The notices stayed identical. All 410 tests passed before the final contrast adjustment, followed by 26 focused tests, a repeated build and keyboard and forced-color checks. Browser evidence is limited to desktop Chromium. No screen reader or physical device was tested.
+
 ## Heatmap heading and security summary
 
 The heatmap now uses a native heading with responsive controls. The security summary uses a labelled section with a decorative icon. The status thresholds, module counts, shared-result explanation and live zoom range are unchanged. Replacing PageHeader and Notification reduced rendered KUI modules from 93 of 792 to 73 of 774. The standalone report shrank by 4,339 bytes and the notices stayed identical. KUI still supplies shared controls, theme variables and styles.
