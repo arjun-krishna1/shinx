@@ -245,6 +245,49 @@ Require all 21 scripted controls before each block. The proposed ceiling is 2,68
 
 Compare the two repeats within each setting first. If they disagree, report instability and withhold attribution. Otherwise compare one versus two threads within each host, then B versus A at each setting for the same repeat number. Report gains, losses, changed valid labels, matching valid labels and both-invalid positions separately. The result could show sensitivity under these conditions. It could neither identify the cause of the previous discrepancy nor support a model ranking.
 
+## Compare the installed CPU environment
+
+The [installed reference](audit-runtime.json) describes the preserved
+Linux x86-64 environment for the original comparison wheel. Check it from
+a trusted environment using its own CPython 3.12.14 interpreter. The
+[checker](../scripts/check_audit_runtime.py) uses the installed
+`packaging` library and Python distribution metadata. It needs no model,
+checkpoint, network connection or SHINX import. Python startup can still
+run installed code.
+
+```bash
+"$FROZEN_PYTHON" -I -B "$CHECKOUT/scripts/check_audit_runtime.py"
+```
+
+Exit 0 prints the reference digest and counts. A mismatch or unreadable
+installation stops the check without printing a receipt. Use an isolated
+environment. Extra packages, including test tools, change the reference
+set. Keep a mismatch for investigation. Never replace the reference with
+a new capture just to make the check pass.
+
+| What was checked | Reference |
+| --- | ---: |
+| Direct dependencies of SHINX | 44 |
+| All installed distributions including SHINX | 180 |
+| Active dependency relationships | 359 |
+| Distributions with a file ending in `.so` | 40 |
+| Selected files verified against installed RECORD entries | 39,096 |
+
+The checker follows declared requirements for this platform, including
+requested extras. It verifies file sizes and SHA-256 values, then compares
+per-package fingerprints of relative names and contents, package versions,
+the interpreter binary digest and the glibc version. The fingerprints
+include METADATA and WHEEL. They omit other installation metadata,
+entry-point wrappers outside site-packages and files absent from RECORD.
+The separate wheel check still applies. A second package listing agreed
+on the 180 versions. A development environment with extra packages failed.
+
+These installed fingerprints cannot replace wheel archive hashes. Retain
+the exact 179 dependency archives, build inputs where needed, the original
+SHINX wheel and the platform-specific image digest before attempting the
+two-host comparison. Check native libraries, runtime limits and loaded
+code separately. The earlier hosted environment was never inventoried.
+
 ## Rehearse a block without inference
 
 The [rehearsal](../scripts/thread_rehearsal.py) checks the original wheel

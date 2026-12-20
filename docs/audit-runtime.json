@@ -1,0 +1,1091 @@
+{
+  "dependency_edges": 359,
+  "glibc": "2.41",
+  "packages": {
+    "accelerate": {
+      "files": 84,
+      "has_so": false,
+      "installed_sha256": "a12ae136b894c71c732a83b294438239c0fb54c17cf8176756a6e9696d306aa0",
+      "version": "1.16.0"
+    },
+    "aiohappyeyeballs": {
+      "files": 8,
+      "has_so": false,
+      "installed_sha256": "13f1a7299f9b47851ccb42ebb9f701fdc81c2f430ee4b9f1d75bea8aebb9e4e7",
+      "version": "2.7.1"
+    },
+    "aiohttp": {
+      "files": 69,
+      "has_so": true,
+      "installed_sha256": "d58d17139cfe7196ced68e4808c429baf898e1115b164b1ced5681008be97e25",
+      "version": "3.14.5"
+    },
+    "aiosignal": {
+      "files": 4,
+      "has_so": false,
+      "installed_sha256": "333f17f3822a48ef74db7901b902aa47d09e76b38485c7fb380c0a97883bbbea",
+      "version": "1.4.0"
+    },
+    "annotated-doc": {
+      "files": 5,
+      "has_so": false,
+      "installed_sha256": "e892ce321d3d799b0e328f32e284cf45ce1ff638507b89735501bc9f21efd55a",
+      "version": "0.0.7"
+    },
+    "annotated-types": {
+      "files": 5,
+      "has_so": false,
+      "installed_sha256": "73c7bb6e72ae10f46e8353fb6ac1fdf04f373bb90d364604adaef0848ca9a5b2",
+      "version": "0.8.0"
+    },
+    "anthropic": {
+      "files": 1273,
+      "has_so": false,
+      "installed_sha256": "c425e7079dd01580dbc42f7baabe28daacfa3ea1620554f9aedf1d02424bd4c4",
+      "version": "0.125.0"
+    },
+    "anyio": {
+      "files": 49,
+      "has_so": false,
+      "installed_sha256": "034d2ae3c46c3ffc592b14a5cecdbb572bd65534446ac0d49b3392ed2f934337",
+      "version": "4.16.0"
+    },
+    "attrs": {
+      "files": 33,
+      "has_so": false,
+      "installed_sha256": "aab5386c3889ca6aa3dfd04c84dc09c495bb6f6023b0776a8edf53a6b5724865",
+      "version": "26.1.0"
+    },
+    "avidtools": {
+      "files": 12,
+      "has_so": false,
+      "installed_sha256": "5336c5981dc92b2326d6bf5b95badaef270119da48857cbf91f1033447210198",
+      "version": "0.1.2"
+    },
+    "backoff": {
+      "files": 12,
+      "has_so": false,
+      "installed_sha256": "f66752e4caaa48784f64623643186ecbd2df12415f19f98bdc56fbedcbd4837c",
+      "version": "2.2.1"
+    },
+    "boto3": {
+      "files": 58,
+      "has_so": false,
+      "installed_sha256": "79d0e85cbce1fcf16070dc9070f393320667138e7a0a9113df28141c23f27a34",
+      "version": "1.45.5"
+    },
+    "botocore": {
+      "files": 2109,
+      "has_so": false,
+      "installed_sha256": "51c0288bc16b589b33629666605b6b882bf8192ce423c111f0c0383c793c2344",
+      "version": "1.45.5"
+    },
+    "cachetools": {
+      "files": 12,
+      "has_so": false,
+      "installed_sha256": "d6c45a97af7984fd3c35cd4072146db14084d991abc4dd8aeb636cc1581ebb69",
+      "version": "7.3.6"
+    },
+    "certifi": {
+      "files": 9,
+      "has_so": false,
+      "installed_sha256": "6a77e4963f64903c35b3f123abdb6e4333026027affbed63cc7925f8a40f9f27",
+      "version": "2026.11.20"
+    },
+    "cffi": {
+      "files": 27,
+      "has_so": true,
+      "installed_sha256": "97f1938bfa2cff95fd659c4088b6888ac42dd29dbce3fcbc25b41d9bced96823",
+      "version": "2.1.1"
+    },
+    "charset-normalizer": {
+      "files": 17,
+      "has_so": true,
+      "installed_sha256": "f8b760c9436229069aa61546723057d5178889d73c4d8f58f05cf70d1930062c",
+      "version": "3.5.3"
+    },
+    "click": {
+      "files": 20,
+      "has_so": false,
+      "installed_sha256": "5ba17940b0ec9c8d7ada001e28cb612e2cfacfb1c8749905b383af1fa31d2be5",
+      "version": "8.5.1"
+    },
+    "click-default-group": {
+      "files": 3,
+      "has_so": false,
+      "installed_sha256": "77180886694ad2f883fe6e876ba997be66cf0c64ca5fe0b105351ffaf8ed9c0d",
+      "version": "1.2.4"
+    },
+    "cloudpickle": {
+      "files": 5,
+      "has_so": false,
+      "installed_sha256": "84340750ae46ebb36f3b54e539dc06b4bab7931cf14ea8f66b21efbf5f30829e",
+      "version": "3.1.3"
+    },
+    "cmd2": {
+      "files": 21,
+      "has_so": false,
+      "installed_sha256": "3415801c34d334a2c95dd26c90e60f253628175a9be2dcba57a7575f0d2e6e8e",
+      "version": "2.4.3"
+    },
+    "cohere": {
+      "files": 375,
+      "has_so": false,
+      "installed_sha256": "d78c80a81a043390f9c5c7eb01401b4ed0af5022b7134e1feb72ac109ca60ad3",
+      "version": "7.4.0"
+    },
+    "colorama": {
+      "files": 15,
+      "has_so": false,
+      "installed_sha256": "b832357e3a3571fda7bde8b0376b0595ebbca2ab11b536e56e9bb765ec4926e4",
+      "version": "0.4.6"
+    },
+    "condense-json": {
+      "files": 4,
+      "has_so": false,
+      "installed_sha256": "b91122449add13356c33ab6001ffe4680bc03011c253e17e9c1ff73a2b6653b8",
+      "version": "1.1"
+    },
+    "cryptography": {
+      "files": 115,
+      "has_so": true,
+      "installed_sha256": "9aa3f5606158fe8cccb776a5b2fafe413209544e46ba55067ea42adef956a4c2",
+      "version": "51.0.1"
+    },
+    "datasets": {
+      "files": 161,
+      "has_so": false,
+      "installed_sha256": "f2751df89f69f86b9a982a7b2b99cefb785a4cf384517d8636a50c45887e77dd",
+      "version": "5.2.0"
+    },
+    "datetime": {
+      "files": 11,
+      "has_so": false,
+      "installed_sha256": "ae8f24fca8aee49c321fdf3f5dabf59a1d1841ed0c90df6b0c94019993a640d7",
+      "version": "6.0"
+    },
+    "deepl": {
+      "files": 11,
+      "has_so": false,
+      "installed_sha256": "f4ae4f1b07c4d005c87f7cea2800cafc4cd0ec152af2c919943a317c6b90cb7c",
+      "version": "1.17.0"
+    },
+    "defusedxml": {
+      "files": 13,
+      "has_so": false,
+      "installed_sha256": "180278408d19c059f11d4ed8fcf1c48d3771994056ca97d4ce887fb13d37a126",
+      "version": "0.7.1"
+    },
+    "dill": {
+      "files": 48,
+      "has_so": false,
+      "installed_sha256": "8f95b11210d107edfea140307b5ed53eedbd19d96604d353c89b35ecf00ad72e",
+      "version": "0.4.1"
+    },
+    "distro": {
+      "files": 6,
+      "has_so": false,
+      "installed_sha256": "e64475a92f4a5079564efb46b8c3d642819dfaae73af6c1580bea110e31f3be6",
+      "version": "1.9.0"
+    },
+    "docstring-parser": {
+      "files": 12,
+      "has_so": false,
+      "installed_sha256": "73668a3e63dae4ce7d24453eaab45a943adbc375ddab8796063dae88f6df4c3e",
+      "version": "0.18.0"
+    },
+    "ecoji": {
+      "files": 9,
+      "has_so": false,
+      "installed_sha256": "8052f026037c745983284ffbeeb42567c4735e1e55c9ae894885ccf79cba88b8",
+      "version": "0.1.1"
+    },
+    "eval-type-backport": {
+      "files": 6,
+      "has_so": false,
+      "installed_sha256": "f781d1eed34647bc07cc2c3c2469617f3c957cd537766998b199ba864b7dbd60",
+      "version": "0.4.0"
+    },
+    "fastavro": {
+      "files": 50,
+      "has_so": true,
+      "installed_sha256": "c2146a5a56dff1d2eb1f791deb11fe6697ae61baae9a3d68dd6d1222e3cb66e5",
+      "version": "1.14.0"
+    },
+    "fastuuid": {
+      "files": 6,
+      "has_so": true,
+      "installed_sha256": "59ca2118841ebcd2f1908b810ef4b8546294072dc96d4256ab18b812002474e3",
+      "version": "0.14.0"
+    },
+    "filelock": {
+      "files": 73,
+      "has_so": false,
+      "installed_sha256": "13ffb619636edcf73c606e9727db6c3331aa674196964a896d7e9a75f3820349",
+      "version": "4.7.0"
+    },
+    "frozenlist": {
+      "files": 7,
+      "has_so": true,
+      "installed_sha256": "f5d9e05840f68face335c2202735790e9bb2b34e33fd2f8a03c208c3c9d861b0",
+      "version": "1.8.0"
+    },
+    "fsspec": {
+      "files": 60,
+      "has_so": false,
+      "installed_sha256": "518b7ffe3f6255c780963f4d704b39fdaaf9c9d7c29b1e4595b1451aebe0a4fd",
+      "version": "2026.9.0"
+    },
+    "ftfy": {
+      "files": 12,
+      "has_so": false,
+      "installed_sha256": "7d993954139b8ecf2f65ff03dc3f8b4e2d1186c3f1dcb7c927b20b2bd38492e4",
+      "version": "6.3.1"
+    },
+    "google-api-core": {
+      "files": 74,
+      "has_so": false,
+      "installed_sha256": "06d6e3e9b0221902a0fcab2da5bf0f25d74139633bc32780d519f94898227c0a",
+      "version": "2.46.2"
+    },
+    "google-api-python-client": {
+      "files": 632,
+      "has_so": false,
+      "installed_sha256": "a380d0020f9317eef853b83df3252051fb6cce5afd2ff93fb075b137be8c2409",
+      "version": "2.204.1"
+    },
+    "google-auth": {
+      "files": 82,
+      "has_so": false,
+      "installed_sha256": "638165696758edd0538fb0a1de2c59efb5d0d17747598224de40255aa48cab01",
+      "version": "2.63.7"
+    },
+    "google-auth-httplib2": {
+      "files": 3,
+      "has_so": false,
+      "installed_sha256": "2ae1c8470d16737ecb84cd848be774f9dd5007ecba1ea15716d0a52fcef1cbbb",
+      "version": "0.4.4"
+    },
+    "google-cloud-core": {
+      "files": 20,
+      "has_so": false,
+      "installed_sha256": "df1434e237d181c1854a6219aeb48a06ff7a521f533f3c2d8ab8a0bddabd0dde",
+      "version": "2.9.2"
+    },
+    "google-cloud-translate": {
+      "files": 47,
+      "has_so": false,
+      "installed_sha256": "2b99f3067cdaaf4b9807dfb2ef378b9a2699b8a8f98248cd4079c61f7a743a2f",
+      "version": "3.29.0"
+    },
+    "googleapis-common-protos": {
+      "files": 196,
+      "has_so": false,
+      "installed_sha256": "35e77cd22c23bbf025f97c8f967e26b40fd48e1a8aa4a7fdcd0b77d1f0b6c514",
+      "version": "1.76.0"
+    },
+    "grpc-google-iam-v1": {
+      "files": 20,
+      "has_so": false,
+      "installed_sha256": "ccb3aaf08d792470b37c3dc03117f6cf84e1940d5782c9f186dbf7a522785dce",
+      "version": "0.14.6"
+    },
+    "grpcio": {
+      "files": 63,
+      "has_so": true,
+      "installed_sha256": "8c6834c020b2d47eff886d03a87b3e299d70f1c48517648c4fe16167ba201825",
+      "version": "1.86.1"
+    },
+    "grpcio-status": {
+      "files": 7,
+      "has_so": false,
+      "installed_sha256": "bc10ab4c522bb966d41192a57667f8216c5e45266c606cf6e66cd5c9a4d7a4ba",
+      "version": "1.86.1"
+    },
+    "grpcio-tools": {
+      "files": 23,
+      "has_so": true,
+      "installed_sha256": "c5078055e9b6f06c234f62e7b45df6afbfb66cd1ab14ede33bee8a8ceddf59a8",
+      "version": "1.86.1"
+    },
+    "h11": {
+      "files": 14,
+      "has_so": false,
+      "installed_sha256": "5644dda627daee9fde193a2ccd2c24e776f9522bf8d4491e590168ac30de7584",
+      "version": "0.16.0"
+    },
+    "h2": {
+      "files": 15,
+      "has_so": false,
+      "installed_sha256": "0b9dbb6becd16cfd68272b3b7c6e332ef142b760933d211066b8d336bfc0c360",
+      "version": "4.4.1"
+    },
+    "hf-xet": {
+      "files": 4,
+      "has_so": true,
+      "installed_sha256": "c54f7b6b0bd1e2c014335b2958b0437f51a3aa03d53968a3952d038d547c2d14",
+      "version": "1.8.2"
+    },
+    "hpack": {
+      "files": 11,
+      "has_so": false,
+      "installed_sha256": "54e4fcfe07799eeacb66f98571127bb04eefbdde98c1b85c6534f3655b35c8bd",
+      "version": "4.2.0"
+    },
+    "httpcore": {
+      "files": 34,
+      "has_so": false,
+      "installed_sha256": "fc5d2cbbed0254def47406a60ae1c289b5a67b35b274c7fa2aadad7c0c9f1096",
+      "version": "1.0.9"
+    },
+    "httpcore2": {
+      "files": 35,
+      "has_so": false,
+      "installed_sha256": "28e5a794ac8cd9f818eb5f60b863dbd1fc14ee24a8e3481b5689f083e664f8a9",
+      "version": "2.18.1"
+    },
+    "httplib2": {
+      "files": 9,
+      "has_so": false,
+      "installed_sha256": "6f67ff5e09d3c66bd05997c17fa0455380140f2155a39336d31026cb064a26b6",
+      "version": "0.32.1"
+    },
+    "httpx": {
+      "files": 26,
+      "has_so": false,
+      "installed_sha256": "526ae915fcc6f5f8780890d1f01b357813f0855bc61ac39f167f96f27c8517ba",
+      "version": "0.29.0"
+    },
+    "httpx2": {
+      "files": 34,
+      "has_so": false,
+      "installed_sha256": "fa3c5a26786b966e91bf7c35d840429587705e36fde33e89e8c8e25d2062bfcf",
+      "version": "2.18.1"
+    },
+    "huggingface-hub": {
+      "files": 177,
+      "has_so": false,
+      "installed_sha256": "1f383b81031c3d81420adc1d16dc410f077b900ea8ad1362b2417da3c0da4b0a",
+      "version": "2.8.0"
+    },
+    "hyperframe": {
+      "files": 7,
+      "has_so": false,
+      "installed_sha256": "5a2fcac1800ff9f8459d99b2064eca3e34f3cc9cf09d46239606e73c3e91e07b",
+      "version": "6.1.0"
+    },
+    "idna": {
+      "files": 13,
+      "has_so": false,
+      "installed_sha256": "943dfcc1dd38310f9239012112105122e5836bdb2686c0d33dfb65d0b5885064",
+      "version": "3.22"
+    },
+    "importlib-metadata": {
+      "files": 15,
+      "has_so": false,
+      "installed_sha256": "6525b2bcc6f2073ca80d78b4d8d7c9e69d8c35d79c3c650004f2dcb500d6ab8b",
+      "version": "8.9.0"
+    },
+    "jinja2": {
+      "files": 28,
+      "has_so": false,
+      "installed_sha256": "a4449f4a9f02797d56002397990391606c32c15c8f0f1b98ec4b9095a4be7355",
+      "version": "3.1.6"
+    },
+    "jiter": {
+      "files": 6,
+      "has_so": true,
+      "installed_sha256": "83ae952e81b225f1364239d1419499f3af0a518f22d48c2cceb263f81075968d",
+      "version": "0.21.0"
+    },
+    "jmespath": {
+      "files": 10,
+      "has_so": false,
+      "installed_sha256": "decca77dc1d5388aa37ef73723d356e2d5bd40d7a5af36fbe59a57872e70bd46",
+      "version": "1.1.0"
+    },
+    "joblib": {
+      "files": 138,
+      "has_so": false,
+      "installed_sha256": "4d2b666c0c278c0b02e827c19423f4e73b9e85160b6ab210fe7640352727abff",
+      "version": "1.6.0"
+    },
+    "jsonpatch": {
+      "files": 5,
+      "has_so": false,
+      "installed_sha256": "03ac6f2ecf6a179295218a2b6b825d9e19939362221564edb07e1e5d04464329",
+      "version": "1.49"
+    },
+    "jsonpath-ng": {
+      "files": 27,
+      "has_so": false,
+      "installed_sha256": "08ed74343b6c4bc1ed757669fe8374eee5ec0606fc9269e164b865ec18caedfe",
+      "version": "1.18.0"
+    },
+    "jsonpath-python": {
+      "files": 4,
+      "has_so": false,
+      "installed_sha256": "1b600a8bd721ed2bf9befba407d192ee8857259095fc4185ed54704664d9f0ae",
+      "version": "1.1.6"
+    },
+    "jsonpointer": {
+      "files": 4,
+      "has_so": false,
+      "installed_sha256": "c170d12d8e92ddce302b2a2459eae0cd87c951acf1c4bfb8a0e7d9f9394aff86",
+      "version": "3.12"
+    },
+    "jsonschema": {
+      "files": 40,
+      "has_so": false,
+      "installed_sha256": "0589344095e771d503ab80b4a006723397d0a0e02e2fcd7f45255f4513e25feb",
+      "version": "4.26.0"
+    },
+    "jsonschema-specifications": {
+      "files": 26,
+      "has_so": false,
+      "installed_sha256": "bcc96f397891e0757e76927e17260e17cae032738536974682a837dfaae2e58c",
+      "version": "2025.9.1"
+    },
+    "langchain": {
+      "files": 47,
+      "has_so": false,
+      "installed_sha256": "cf2a1abbb4f0a21f0072a921130ba8dbdb8d4ffd134519e5843bbdc7ca83cb76",
+      "version": "1.7.0"
+    },
+    "langchain-core": {
+      "files": 191,
+      "has_so": false,
+      "installed_sha256": "e07418238508ca6116d9c73dffcc7e371bd9cc7dbda86b6d5a5b6863413fb9be",
+      "version": "1.9.5"
+    },
+    "langchain-protocol": {
+      "files": 5,
+      "has_so": false,
+      "installed_sha256": "d1050226ff2481c66307b182b8e54492708ee96718a6eaee6e6dbb49a3602c90",
+      "version": "0.0.22"
+    },
+    "langdetect": {
+      "files": 71,
+      "has_so": false,
+      "installed_sha256": "19e3cca6be40d3ef7c95268e872254e73c45b6c6188097ef05ce9f894b7af5dd",
+      "version": "1.0.9"
+    },
+    "langgraph": {
+      "files": 83,
+      "has_so": false,
+      "installed_sha256": "ec896377d7ae0cb8a37179ceabac439a4191de8d665e1816d5337ca769103bd0",
+      "version": "1.3.5"
+    },
+    "langgraph-checkpoint": {
+      "files": 25,
+      "has_so": false,
+      "installed_sha256": "6eb05b0df644d580cf6683216a56eb55055dd962880126fe2fba82b34e38725c",
+      "version": "4.4.1"
+    },
+    "langgraph-prebuilt": {
+      "files": 10,
+      "has_so": false,
+      "installed_sha256": "0f6e816ca38f84dbcf952980a71ba7e8ff7dd2c512feafdb29bf4a91535c977e",
+      "version": "1.2.0"
+    },
+    "langgraph-sdk": {
+      "files": 51,
+      "has_so": false,
+      "installed_sha256": "08f63aaf418aad4c6ce312d4e48193e2cf5fc28123930fc534ef2a7e4165588d",
+      "version": "0.4.17"
+    },
+    "langsmith": {
+      "files": 560,
+      "has_so": false,
+      "installed_sha256": "ade682540523900e12ee5b09862a16c6cd1c6111fc5e65f2b103a1cacb58a92c",
+      "version": "0.18.0"
+    },
+    "litellm": {
+      "files": 3841,
+      "has_so": true,
+      "installed_sha256": "91669d3603a334000f89c784bdae0bd61174feb0c58b5b76d4337bab14d4d78d",
+      "version": "1.114.2"
+    },
+    "llm": {
+      "files": 22,
+      "has_so": false,
+      "installed_sha256": "af3a049a85f3455eca10f05c44946c70e0aa7f1ba75eb65101c0cfe78150324d",
+      "version": "0.32.1"
+    },
+    "lorem": {
+      "files": 5,
+      "has_so": false,
+      "installed_sha256": "06d42d331f6793a47f1c569c67008d85ac58b35896a1d3b50e38f221b933b1a6",
+      "version": "0.1.1"
+    },
+    "markdown": {
+      "files": 35,
+      "has_so": false,
+      "installed_sha256": "db7073399739752b9f19c3cc0c95a64ad1c8be00868548a8bb52ecca4f95ab9c",
+      "version": "3.11.4"
+    },
+    "markdown-it-py": {
+      "files": 70,
+      "has_so": false,
+      "installed_sha256": "6a93da76243200ce705294fc3cc5a19ee382c06be4f366dd26f91bca7670cdde",
+      "version": "4.4.0"
+    },
+    "markupsafe": {
+      "files": 8,
+      "has_so": true,
+      "installed_sha256": "c0e4a9e2765acb6ba80d513e56694c9061e004dcb2f26065c4a0493ccee5c5d5",
+      "version": "3.0.4"
+    },
+    "mdurl": {
+      "files": 9,
+      "has_so": false,
+      "installed_sha256": "14096edbeef0f464842218c3187606a39ca32fde403eca2ed35c296942eb09b2",
+      "version": "0.1.2"
+    },
+    "meteorjson": {
+      "files": 6,
+      "has_so": true,
+      "installed_sha256": "c6129d62f82fd0206166644cbc18c4dcafa2e5ece1625f7e3e6d9652f43ae969",
+      "version": "3.13.0"
+    },
+    "mikeshardmind-base2048": {
+      "files": 7,
+      "has_so": false,
+      "installed_sha256": "cdbea25e830814bf81e0be151d56367eda2218fac49fe9ea739b6ed0a34e3dd8",
+      "version": "1.0.4"
+    },
+    "mistralai": {
+      "files": 296,
+      "has_so": false,
+      "installed_sha256": "1494ce0e1c689cbb2d52e0b45a37b7bed44550a1b97bec9c320558a56537e6d1",
+      "version": "1.5.2"
+    },
+    "mpmath": {
+      "files": 89,
+      "has_so": false,
+      "installed_sha256": "6372f078b3553d323eee545e666620cca23755b29e99c9acc06242ea235ff80a",
+      "version": "1.3.0"
+    },
+    "multidict": {
+      "files": 12,
+      "has_so": true,
+      "installed_sha256": "db4669a47ae2dbc6d2b92730cd6c29c31010da7851fab3c5ce3c1c235e52e2dc",
+      "version": "7.3.0"
+    },
+    "multiprocess": {
+      "files": 47,
+      "has_so": false,
+      "installed_sha256": "358e050cbcf51f52e7d62011aba79fc06cf67006ec20da4f03d23b9c9d643459",
+      "version": "0.70.19"
+    },
+    "mypy-extensions": {
+      "files": 3,
+      "has_so": false,
+      "installed_sha256": "01c5b195502d36509488f36444dc91c3476b6791f87d6fc69672ce028ee94dd2",
+      "version": "1.2.0"
+    },
+    "networkx": {
+      "files": 600,
+      "has_so": false,
+      "installed_sha256": "300690bbe0eb9d37941e2f889bf1b875d2a7a32d5f4ff561ed53ce15090df423",
+      "version": "3.7"
+    },
+    "nltk": {
+      "files": 376,
+      "has_so": false,
+      "installed_sha256": "5fab6d3393b85221e7c6c7f77613c44107c37ac117c00cb5bec48879ed26c4fa",
+      "version": "3.10.4"
+    },
+    "numpy": {
+      "files": 905,
+      "has_so": true,
+      "installed_sha256": "9a5890a3e7991a82c7260e5bc3ccc58535ca0be72fef0a927eb1ea3ea6c098c5",
+      "version": "2.5.5"
+    },
+    "nvdlib": {
+      "files": 9,
+      "has_so": false,
+      "installed_sha256": "4fed3608428d20de10ea42ee6861441c6a2d6204cbf91e424a88b0a32ddf165c",
+      "version": "0.9.0"
+    },
+    "nvidia-riva-client": {
+      "files": 27,
+      "has_so": false,
+      "installed_sha256": "58951f44067e3fe2579902f4783e88727645e710968dad8d3bd1eb99fb5bc45a",
+      "version": "2.16.0"
+    },
+    "ollama": {
+      "files": 7,
+      "has_so": false,
+      "installed_sha256": "9796c42f0a02720d05d89d0a488e116cd2a3212b7056c003b69cbaaa868394e6",
+      "version": "0.6.5"
+    },
+    "openai": {
+      "files": 1505,
+      "has_so": false,
+      "installed_sha256": "2c8ad0614f93b3b32ba559e70218bbf67b006064719b88196b4b4a544614f1df",
+      "version": "2.54.0"
+    },
+    "opentelemetry-api": {
+      "files": 48,
+      "has_so": false,
+      "installed_sha256": "ec811cc68ded1b9430a789e7089dd7423195fa37587232aed8b9fdd427723c3c",
+      "version": "1.46.2"
+    },
+    "ormsgpack": {
+      "files": 8,
+      "has_so": true,
+      "installed_sha256": "cd3bdc67d4cb7495ddf95d65a30b20637c7991698fa1d67872662cb5d59086b3",
+      "version": "1.13.1"
+    },
+    "packaging": {
+      "files": 25,
+      "has_so": false,
+      "installed_sha256": "f7c193555985678b0babc98e263edd40829b3eb9427e3d16b3b75cb3f76212b4",
+      "version": "26.4"
+    },
+    "pandas": {
+      "files": 1537,
+      "has_so": true,
+      "installed_sha256": "24f5a10e791ed6a6abcb50329c32b44fc1f817cff7f62e0b51c4c790348fe412",
+      "version": "3.1.2"
+    },
+    "pillow": {
+      "files": 134,
+      "has_so": true,
+      "installed_sha256": "bf0a92a27acf335d678854c9eeb1c50137b06ef311a8e2943ab152bd6262544f",
+      "version": "13.0.0"
+    },
+    "pip": {
+      "files": 489,
+      "has_so": false,
+      "installed_sha256": "f1e2961454e7e232389aaef1632725b6de1207cae99844ccaa8d05c0550f277b",
+      "version": "26.3.1"
+    },
+    "pluggy": {
+      "files": 16,
+      "has_so": false,
+      "installed_sha256": "b9439c519ccce0a33b7362894433f253644a28ae786439ae1747623d306d278c",
+      "version": "1.7.0"
+    },
+    "propcache": {
+      "files": 9,
+      "has_so": true,
+      "installed_sha256": "9724032c481d55f088167341b02f51af65edac98c77c647ce894956493c16c8c",
+      "version": "0.5.4"
+    },
+    "proto-plus": {
+      "files": 28,
+      "has_so": false,
+      "installed_sha256": "9d6fea16f0e09a5f7cecb33d20a06c13ab83e31caa81701f952db769cef02fdc",
+      "version": "1.29.0"
+    },
+    "protobuf": {
+      "files": 62,
+      "has_so": true,
+      "installed_sha256": "a7ae2f35baa839569c9adcd2d58ced8af0903403a9b960df5feedd8fb03be001",
+      "version": "7.37.1"
+    },
+    "psutil": {
+      "files": 13,
+      "has_so": true,
+      "installed_sha256": "c09503fe74cd2ada8b600fdcb5323fd14d9f5f5d664a11a723650f0de052c0b3",
+      "version": "7.2.2"
+    },
+    "puremagic": {
+      "files": 21,
+      "has_so": false,
+      "installed_sha256": "f9f5ebb545c88d01b1218bb5762e38bc99502cf0ea561eab930e990dd05c6c15",
+      "version": "2.3.0"
+    },
+    "py-markdown-table": {
+      "files": 6,
+      "has_so": false,
+      "installed_sha256": "8f456c299f94bddbbfe23301aa80748b9eb905cad11053e03603f580943644b4",
+      "version": "2.0.0"
+    },
+    "pyarrow": {
+      "files": 749,
+      "has_so": true,
+      "installed_sha256": "ab481a85a2dcb569c74aa4f39bd5ca08201d9da7e15972640d8c045681a514b0",
+      "version": "26.0.1"
+    },
+    "pyasn1": {
+      "files": 34,
+      "has_so": false,
+      "installed_sha256": "ea6d1c6ec89dda75972ca3a85d3438557590a4756f5abffbd16950eea4ed66a4",
+      "version": "0.6.5"
+    },
+    "pyasn1-modules": {
+      "files": 134,
+      "has_so": false,
+      "installed_sha256": "0cd9a3cd4e0f7789d81d200dd85e1b971cc3d885f9869de4a4b659b79e9e6c25",
+      "version": "0.4.2"
+    },
+    "pycparser": {
+      "files": 10,
+      "has_so": false,
+      "installed_sha256": "1ed19b0890c483446164453575bae515b7e0f9c70d9316a971d68f94223ec8d1",
+      "version": "3.12"
+    },
+    "pydantic": {
+      "files": 110,
+      "has_so": false,
+      "installed_sha256": "f11a55d69853feea966ae0c86f67529574b9da0c4dd79fa9e6aadef2ed832235",
+      "version": "2.14.4"
+    },
+    "pydantic-core": {
+      "files": 8,
+      "has_so": true,
+      "installed_sha256": "211af43f3ce8242b0e1ba9bec0e72b33cf784886c74fc48be536fd9d6bd28a59",
+      "version": "2.50.5"
+    },
+    "pydantic-settings": {
+      "files": 25,
+      "has_so": false,
+      "installed_sha256": "66c11fd3ebd3a7651f4141245b1b78cc8022e2ee7e0f02af2b62d29f44bc923a",
+      "version": "2.16.4"
+    },
+    "pygments": {
+      "files": 345,
+      "has_so": false,
+      "installed_sha256": "a1e6277c9279f89341e1b84cf8ab8e2f23be3b0f5f4494023c889c125b4dd18e",
+      "version": "2.21.0"
+    },
+    "pyparsing": {
+      "files": 21,
+      "has_so": false,
+      "installed_sha256": "c1928d0853169c992a78629215c00f0e3313d4877d686922d685353e407736af",
+      "version": "3.3.4"
+    },
+    "pyperclip": {
+      "files": 4,
+      "has_so": false,
+      "installed_sha256": "502175bba5c565b14a1e7fb6d56286c512932bf68fadbb00f8c5dde9ec9c55d3",
+      "version": "1.11.0"
+    },
+    "python-dateutil": {
+      "files": 23,
+      "has_so": false,
+      "installed_sha256": "66ec848748558eeccd59d5aed596408f0cd0f6f2cc44214d9bebe3625cc38c13",
+      "version": "4.0.0"
+    },
+    "python-dotenv": {
+      "files": 11,
+      "has_so": false,
+      "installed_sha256": "1b84be297fb2725d61f2ddf82370fef538e4ee17bd3390333daec5b498e71a47",
+      "version": "1.2.4"
+    },
+    "python-magic": {
+      "files": 7,
+      "has_so": false,
+      "installed_sha256": "a5284ca883d534872cfb11e24fe6191db22e3c18f4702ecfa7f7665f65ad8d5e",
+      "version": "0.4.27"
+    },
+    "python-ulid": {
+      "files": 9,
+      "has_so": false,
+      "installed_sha256": "c21e940f52166e2a9568e73b06fefe871239226247c25ea48db024d7c2165364",
+      "version": "4.2.0"
+    },
+    "pytz": {
+      "files": 612,
+      "has_so": false,
+      "installed_sha256": "7dccdc09d5d76ec02274ff22ac93d83e228fc01df6c8fdf7c2688afa65517277",
+      "version": "2026.6"
+    },
+    "pyyaml": {
+      "files": 21,
+      "has_so": true,
+      "installed_sha256": "160962fc735f3b4876426cd0f879ae483d896fe48e682622ddd23b6fba790d4f",
+      "version": "6.0.5"
+    },
+    "referencing": {
+      "files": 17,
+      "has_so": false,
+      "installed_sha256": "9760cb5feb2708ed6f1804536714a32e0b6c045bd307f291a39d944df9b69613",
+      "version": "0.37.0"
+    },
+    "regex": {
+      "files": 7,
+      "has_so": true,
+      "installed_sha256": "7d78ec762ac5f7397a82d6f9ebd24fe2a207012b62194c3f8a2ed9db410403f3",
+      "version": "2026.12.19"
+    },
+    "replicate": {
+      "files": 24,
+      "has_so": false,
+      "installed_sha256": "db858e4928fedcd324a97a9473c3d862aabddd6d4615d6e66bdb987a2e8c4224",
+      "version": "1.0.7"
+    },
+    "requests": {
+      "files": 22,
+      "has_so": false,
+      "installed_sha256": "0aaa53c905098aa8fe257c2c2ac362ca585ea6dc8271719dd19117a955198fa8",
+      "version": "2.34.2"
+    },
+    "requests-toolbelt": {
+      "files": 36,
+      "has_so": false,
+      "installed_sha256": "891c19d3c9ff0eb626e4f4e21b160f81ffe78452848a91818eb4b74a8c0a05e6",
+      "version": "1.0.0"
+    },
+    "rich": {
+      "files": 103,
+      "has_so": false,
+      "installed_sha256": "56e55522131875d6a65dff4842ac5b0328a17eef98b076208d245d32f470335b",
+      "version": "15.0.0"
+    },
+    "rpds-py": {
+      "files": 6,
+      "has_so": true,
+      "installed_sha256": "19b00574afe687f607c4e0bb76478378975afcbd92762806207e33c2f6bc6bc0",
+      "version": "2026.9.1"
+    },
+    "s3transfer": {
+      "files": 18,
+      "has_so": false,
+      "installed_sha256": "b13fea7e114bf02c3af0e65759f0e3c3f120e3ee0faacb1cdeadd6ee492253f0",
+      "version": "0.19.4"
+    },
+    "safetensors": {
+      "files": 12,
+      "has_so": true,
+      "installed_sha256": "ff067fe08dea267732f2e7d2baf66160600fbb5e0061bbf97833106b3bf6e351",
+      "version": "0.8.0"
+    },
+    "sentencepiece": {
+      "files": 15,
+      "has_so": true,
+      "installed_sha256": "85070c20cd71bb9050536aa9c44375b522bf221e374fb75125f344c5f8b67953",
+      "version": "0.2.3"
+    },
+    "setuptools": {
+      "files": 344,
+      "has_so": false,
+      "installed_sha256": "6aff5e3e1c43495be8ed9da6722ff67d429da74baf5b8d3b2e1b6f40375eb3e5",
+      "version": "84.2.1"
+    },
+    "shellingham": {
+      "files": 9,
+      "has_so": false,
+      "installed_sha256": "ed41989ca4a9452dfc561fa76f1a2a202aa95ccaae21bd2a46bdc8197d3e7d5e",
+      "version": "1.5.4"
+    },
+    "shinx": {
+      "files": 390,
+      "has_so": false,
+      "installed_sha256": "0003d9022bd185f0d3d0087f27f703d78f4fbe07c6b226558a832853d7a3f44a",
+      "version": "0.18.1rc1"
+    },
+    "six": {
+      "files": 3,
+      "has_so": false,
+      "installed_sha256": "38cea16a987dc3a0ee4b98aa4d552fc78502f18785107724eea52e8a0f2be815",
+      "version": "1.17.0"
+    },
+    "sniffio": {
+      "files": 8,
+      "has_so": false,
+      "installed_sha256": "5e766eb88e99520e7050c4f8086bd690df2044e6ff716968b7a78c1a57d07247",
+      "version": "1.3.1"
+    },
+    "sqlite-fts4": {
+      "files": 3,
+      "has_so": false,
+      "installed_sha256": "58140a81a2094f35ca2708062261fc088d574b979c1bca26a0d9d7f3a4762224",
+      "version": "1.0.3"
+    },
+    "sqlite-utils": {
+      "files": 15,
+      "has_so": false,
+      "installed_sha256": "c746c6873846c3f58271523a0a0ef334fa442d3897550e9a52c2e7f4796d1322",
+      "version": "4.4"
+    },
+    "stdlibs": {
+      "files": 35,
+      "has_so": false,
+      "installed_sha256": "5915258dd0ba5a3475dc5824770048869c90af7ac27961f44374d9318d6cc7c7",
+      "version": "2026.9.3"
+    },
+    "sympy": {
+      "files": 1564,
+      "has_so": false,
+      "installed_sha256": "691daa95e5a2fe73a2e205b0a096597ba787bc58c5a27406242fbdee675118f3",
+      "version": "1.14.0"
+    },
+    "tabulate": {
+      "files": 3,
+      "has_so": false,
+      "installed_sha256": "55cae331bff9be5e58e8ce1e466535ec6938f072dbf9b5ffc57d6b6ec0a70c18",
+      "version": "0.10.0"
+    },
+    "tenacity": {
+      "files": 16,
+      "has_so": false,
+      "installed_sha256": "66df3e67ee24d82721f68a7a6f30429a9ccd2f9347138147b0cbabf88c121eaf",
+      "version": "9.2.1"
+    },
+    "tiktoken": {
+      "files": 11,
+      "has_so": true,
+      "installed_sha256": "8f4088ad30c379653688b52afd0c227e6458d9de77be490ba179afdf3201a3fb",
+      "version": "0.14.0"
+    },
+    "tokenizers": {
+      "files": 29,
+      "has_so": true,
+      "installed_sha256": "d324c8d04bb02f43c46bfaed80111a74de1249af7f9fd1fe72d8ef2637e263e2",
+      "version": "0.23.3"
+    },
+    "tomli": {
+      "files": 12,
+      "has_so": true,
+      "installed_sha256": "8007ff0063e2bbedcc6bd67e1236425017f6d2ac2866e5e3ad8d4e1f0f99accf",
+      "version": "2.5.0"
+    },
+    "torch": {
+      "files": 12504,
+      "has_so": true,
+      "installed_sha256": "24722807cffff312c50d6f7964e3f457a346e5da6b34caa96a5cfaed97c3dc20",
+      "version": "2.15.0+cpu"
+    },
+    "tqdm": {
+      "files": 35,
+      "has_so": false,
+      "installed_sha256": "29b2bca93b9d6d6b5ddbae39f6927105d704c421620449a9f6502a9583eb1c1f",
+      "version": "4.70.2"
+    },
+    "transformers": {
+      "files": 2722,
+      "has_so": false,
+      "installed_sha256": "37a8daa61d9cd1b8e2d276fab5e55cd0eb8cd1c2291095564d96c88c6bbf324e",
+      "version": "5.19.0"
+    },
+    "truststore": {
+      "files": 9,
+      "has_so": false,
+      "installed_sha256": "1dcab4b8bd6c64d8fa781157584e4084d170e12535eb131d439cb01517ec3808",
+      "version": "0.10.5"
+    },
+    "typer": {
+      "files": 41,
+      "has_so": false,
+      "installed_sha256": "68308e29b23bff5327561c7f1766ffd8c79128dc1ff2bdd131e3b7bbfb78c273",
+      "version": "0.29.5"
+    },
+    "types-requests": {
+      "files": 21,
+      "has_so": false,
+      "installed_sha256": "19d7fce61319bb7d4128d35e3f34ee862ad57316e76b7894b6e9db9442b05e0c",
+      "version": "2.33.0.20261030"
+    },
+    "typing-extensions": {
+      "files": 3,
+      "has_so": false,
+      "installed_sha256": "494b8d5433f4df1ca8b39e842380dd927f85dcc308f7fddad06d3334a2539e13",
+      "version": "4.16.0"
+    },
+    "typing-inspect": {
+      "files": 3,
+      "has_so": false,
+      "installed_sha256": "aaff71033babce0e282fd14391c8a1c493170b86ccb974e4cb69f65cfc7e6e9c",
+      "version": "0.9.0"
+    },
+    "typing-inspection": {
+      "files": 7,
+      "has_so": false,
+      "installed_sha256": "90adf29438a9bd7172ce5b511339a0c1a87b68ee12e1adab3aa75348a87e8c4f",
+      "version": "0.4.5"
+    },
+    "tzdata": {
+      "files": 629,
+      "has_so": false,
+      "installed_sha256": "9c573b5bb024f059e0eac58ea9f224ec14884988f8675b6d6b7b43bf49285dc9",
+      "version": "2026.6"
+    },
+    "uritemplate": {
+      "files": 8,
+      "has_so": false,
+      "installed_sha256": "3a24908a5a8674ddad12ec38fa3a852c522b1f6f0607666784814ec473e21cf1",
+      "version": "4.2.0"
+    },
+    "urllib3": {
+      "files": 40,
+      "has_so": false,
+      "installed_sha256": "0b6338fb177f52126069869313ec4b3f730218a0013a52ee620e29807b69e798",
+      "version": "2.8.1"
+    },
+    "uuid-utils": {
+      "files": 8,
+      "has_so": true,
+      "installed_sha256": "d98a13ed40a347aad1ecc48f86733a8bef77231de81be777e4ae025cdd6d9c47",
+      "version": "1.3.0"
+    },
+    "wcwidth": {
+      "files": 57,
+      "has_so": true,
+      "installed_sha256": "64d3342c38e60724c74a5add34e14b364ed340b363271893cf7f0510a654075f",
+      "version": "0.9.6"
+    },
+    "websockets": {
+      "files": 58,
+      "has_so": true,
+      "installed_sha256": "2a95b60c30c76d6f12ecaffc6b688cc7f466ca8446715a404567d5c8f31eb68c",
+      "version": "17.4"
+    },
+    "wn": {
+      "files": 28,
+      "has_so": false,
+      "installed_sha256": "eeca808d2bc881fe8203576757a3c1e4d4d25fc312ae147493dd0a58cac72d8a",
+      "version": "0.9.5"
+    },
+    "xdg-base-dirs": {
+      "files": 4,
+      "has_so": false,
+      "installed_sha256": "a5ba6c96c9477fa6ec4cca842e55568c6e5c62db0cf0b963eaf0e88079570646",
+      "version": "6.1.0"
+    },
+    "xxhash": {
+      "files": 7,
+      "has_so": true,
+      "installed_sha256": "3ebd1c7ba9f0859f5284bc4de2656f8b4224936e73984e12bacbe6abdb9d20d2",
+      "version": "4.1.0"
+    },
+    "yarl": {
+      "files": 13,
+      "has_so": true,
+      "installed_sha256": "97d6ae5fdc06395b59521f8b2d03d5e73cad9eb2e3c2c82b444105dbe2cd1a34",
+      "version": "1.25.1"
+    },
+    "zalgolib": {
+      "files": 5,
+      "has_so": false,
+      "installed_sha256": "118e05a7601a0fb353afc1589ba776a2fd2ace65da2f365c7be9367b1bba8f1d",
+      "version": "0.2.2"
+    },
+    "zipp": {
+      "files": 9,
+      "has_so": false,
+      "installed_sha256": "2c3fd53a7177ff131dd148855520e069275ec1944a66c41d7a0fd0827418aeff",
+      "version": "4.1.2"
+    },
+    "zope-interface": {
+      "files": 56,
+      "has_so": true,
+      "installed_sha256": "f4fe745c1e493a0a8582a715703bdba9654a0e0e4d707f4c711dff5d76efc8dc",
+      "version": "8.7"
+    },
+    "zstandard": {
+      "files": 8,
+      "has_so": true,
+      "installed_sha256": "3dd0646917fa84e11ed354fa774ce25fd2562418dd93a6344e43bf1af0e2938c",
+      "version": "0.26.0"
+    }
+  },
+  "platform": "linux-x86_64",
+  "python": "3.12.14",
+  "python_binary_sha256": "fa67443527ed9647f760d807e2a38f26340757123e643c4639cf273ed15d5ea7",
+  "schema": "audit.installed.v1",
+  "shinx_direct": 44
+}
