@@ -1,5 +1,6 @@
 """Place four public scripted families per probe in a synthetic calibration grid."""
 
+import argparse
 from dataclasses import asdict
 from itertools import product
 import json
@@ -96,8 +97,8 @@ def observations():
             yield matrix.cell_key(probe, slots[family], stratum, side, arm), event
 
 
-def report():
-    return matrix.reconcile(observations()) | dict(
+def report(*, joint=False):
+    return matrix.reconcile(observations(), joint=joint) | dict(
         example="scripted",
         source="public scripted controls",
         targets=TARGETS.copy(),
@@ -106,6 +107,11 @@ def report():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 1:
-        raise SystemExit("This rehearsal takes no arguments")
-    print(json.dumps(report(), indent=2, sort_keys=True))
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument(
+        "--joint",
+        action="store_true",
+        help="Also count families meeting both primary and useful behaviour criteria.",
+    )
+    args = parser.parse_args()
+    print(json.dumps(report(joint=args.joint), indent=2, sort_keys=True))

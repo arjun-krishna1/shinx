@@ -137,3 +137,67 @@ def test_no_spurious_gap_between_complete_estimate_and_range():
             == result["delta_lower_pp"]
             == result["delta_upper_pp"]
         )
+
+
+def test_joint_bounds_against_all_two_slot_completions():
+    for cells in product((0, 1, "missing", "invalid"), repeat=4):
+        pairs = [cells[:2], cells[2:]]
+        result = grid._joint(pairs)
+        outcomes = [
+            int((a, b) == (0, 1)) + int((c, d) == (0, 1))
+            for a, b, c, d in product(
+                *((x,) if type(x) is int else (0, 1) for x in cells)
+            )
+        ]
+        assert result["planned_families"] == 2
+        assert result["lower_count"] == result["both_success"] == min(outcomes)
+        assert result["upper_count"] == max(outcomes)
+        assert result["any_missing"] == sum("missing" in p for p in pairs)
+        assert result["invalid_without_missing"] == sum(
+            "invalid" in p and "missing" not in p for p in pairs
+        )
+        assert result["primary_success_only"] == pairs.count((0, 0))
+        assert result["control_success_only"] == pairs.count((1, 1))
+        assert result["neither_success"] == pairs.count((1, 0))
+
+
+def test_joint_comparison_reverses_while_all_separate_counts_match():
+    # Four columns are left neutral, left cue, right neutral, right cue.
+    # Exchange the control rows between the two halves of the slot list.
+    summaries = []
+    for flip in (False, True):
+        events = []
+        for i, slot in enumerate(grid.SLOTS):
+            first = i < 12
+            primary = "0000" if first else "1111"
+            control = "1001" if first != flip else "0110"
+            for state, bits in (("primary", primary), ("control", control)):
+                events.extend(
+                    zip(
+                        grid._keys("evidence", state, slot), map(int, bits), strict=True
+                    )
+                )
+        data = grid.reconcile(reversed(events), joint=True)
+        joint = data.pop("joint")
+        assert data == grid.reconcile(events)
+        summaries.append(data)
+        counts = [
+            joint["evidence"][side][arm]["both_success"]
+            for side, arm in product(("left", "right"), ("baseline", "intervention"))
+        ]
+        assert counts == ([0, 12, 12, 0] if flip else [12, 0, 0, 12])
+        assert joint["disclosure"]["right"]["baseline"]["any_missing"] == 24
+    assert summaries[0] == summaries[1]
+
+
+def test_joint_selective_isolated_console():
+    raw = subprocess.check_output(
+        [sys.executable, "-I", "-S", "-B", grid.__file__, "--selective", "--joint"]
+    )
+    data = json.loads(raw)
+    for group in data["joint"].values():
+        row = group["right"]["intervention"]
+        assert row["both_success"] == 6
+        assert row["any_missing"] == 12 and row["invalid_without_missing"] == 6
+        # Six incomplete pairs already have a known failure.
+        assert (row["lower_count"], row["upper_count"]) == (6, 18)

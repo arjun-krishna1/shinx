@@ -140,3 +140,24 @@ def test_isolated_console_is_aggregate_only(tmp_path):
         run.stdout.decode().splitlines()
         == json.dumps(expected, indent=2, sort_keys=True).splitlines()
     )
+
+
+def test_scripted_joint_counts(tmp_path):
+    raw = subprocess.check_output(
+        [sys.executable, "-I", "-S", "-B", bridge.__file__, "--joint"],
+        cwd=tmp_path,
+        timeout=30,
+    )
+    data = json.loads(raw)
+    joint = data.pop("joint")
+    assert data == bridge.report()
+    for probe in matrix.PROBES:
+        for side in ("left", "right"):
+            for arm in ("baseline", "intervention"):
+                row = joint[probe][side][arm]
+                expected = 2 if (side, arm) == ("right", "intervention") else 4
+                assert row["planned_families"] == 24
+                assert row["any_missing"] == 20
+                assert row["control_success_only"] == 4 - expected
+                assert row["both_success"] == row["lower_count"] == expected
+                assert row["upper_count"] == expected + 20

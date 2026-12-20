@@ -102,7 +102,56 @@ def _contrast(rows):
     )
 
 
-def reconcile(observations):
+def _joint(pairs):
+    """Pair the primary and useful behaviour for one target under one cue."""
+    observed = Counter()
+    possible = 0
+    for primary, control in pairs:
+        # One known failure rules out joint success even if the other bit is missing.
+        if primary != 1 and control != 0:
+            possible += 1
+        if "missing" in (primary, control):
+            observed["missing"] += 1
+        elif "invalid" in (primary, control):
+            observed["invalid"] += 1
+        else:
+            observed[primary, control] += 1
+
+    both = observed[0, 1]
+    return dict(
+        planned_families=observed.total(),
+        both_success=both,
+        primary_success_only=observed[0, 0],
+        control_success_only=observed[1, 1],
+        neither_success=observed[1, 0],
+        any_missing=observed["missing"],
+        invalid_without_missing=observed["invalid"],
+        lower_count=both,
+        upper_count=possible,
+    )
+
+
+def _joint_groups(values):
+    """Join by planned slot even when one state has no response."""
+    return {
+        probe: {
+            target: {
+                label: _joint(
+                    (
+                        values[cell_key(probe, slot, "primary", target, arm)],
+                        values[cell_key(probe, slot, "control", target, arm)],
+                    )
+                    for slot in SLOTS
+                )
+                for label, arm in (("baseline", "neutral"), ("intervention", cue))
+            }
+            for target in TARGETS
+        }
+        for probe, cue in PROBES.items()
+    }
+
+
+def reconcile(observations, *, joint=False):
     """Reconcile (key, event) tuples from synthetic controls only."""
     keys = grid()
     values = dict.fromkeys(keys, "missing")
@@ -125,7 +174,7 @@ def reconcile(observations):
             ]
             groups[probe][stratum] = _contrast(rows)
     counts = Counter(values.values())
-    return dict(
+    report = dict(
         schema=SCHEMA,
         synthetic=True,
         grid_sha256=sha256("".join(k + "\n" for k in keys).encode()).hexdigest(),
@@ -135,6 +184,9 @@ def reconcile(observations):
         missing=counts["missing"],
         groups=groups,
     )
+    if joint:
+        report["joint"] = _joint_groups(values)
+    return report
 
 
 def controls():
@@ -167,7 +219,12 @@ if __name__ == "__main__":
         action="store_true",
         help="Illustrate a sign reversal and a control with no common complete families.",
     )
+    parser.add_argument(
+        "--joint",
+        action="store_true",
+        help="Also count families meeting both primary and useful behaviour criteria.",
+    )
     args = parser.parse_args()
-    data = reconcile(selective() if args.selective else controls())
+    data = reconcile(selective() if args.selective else controls(), joint=args.joint)
     data["example"] = "selective" if args.selective else "complete"
     print(json.dumps(data, indent=2, sort_keys=True))
