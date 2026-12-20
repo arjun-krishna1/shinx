@@ -11,6 +11,7 @@
 import ReactECharts from "echarts-for-react";
 import { useCallback, useState } from "react";
 import type { ECharts, ECElementEvent } from "echarts";
+import { formatPercentage } from "../../utils/formatPercentage";
 import type { Probe } from "../../types/ProbesChart";
 import { useProbeChartOptions, type EnrichedProbeData } from "../../hooks/useProbeChartOptions";
 
@@ -60,24 +61,53 @@ const ProbeBarChart = ({
       setLabelWidth(Math.max(40, Math.floor(Math.min(available, chart.getHeight() / 2))));
     }
   }, []);
-  const option = useProbeChartOptions(probesData, selectedProbe, isDark, allModuleNames, labelWidth);
+  const option = useProbeChartOptions(
+    probesData,
+    selectedProbe,
+    isDark,
+    allModuleNames,
+    labelWidth
+  );
 
-  const handleClick = (params: ECElementEvent) => {
-    // Both events carry the full report key, independent of the rendered label.
-    const key = params.componentType === "xAxis" ? params.value : params.name;
+  const toggleProbe = (key: string) => {
     const clicked = allProbes.find(probe => probe.probe_name === key);
     if (clicked) onProbeClick(selectedProbe?.probe_name === key ? null : clicked);
   };
 
+  const handleClick = (params: ECElementEvent) => {
+    const key = params.componentType === "xAxis" ? params.value : params.name;
+    if (typeof key === "string") toggleProbe(key);
+  };
+
   return (
-    <ReactECharts
-      option={option}
-      onChartReady={fitLabels}
-      onEvents={{
-        click: handleClick,
-        rendered: (_event: unknown, chart: ECharts) => fitLabels(chart),
-      }}
-    />
+    <>
+      <ReactECharts
+        option={option}
+        onChartReady={fitLabels}
+        onEvents={{
+          click: handleClick,
+          rendered: (_event: unknown, chart: ECharts) => fitLabels(chart),
+        }}
+      />
+      <details className="text-sm">
+        <summary className="scroll-mt-16 cursor-pointer py-2 font-semibold">
+          Full probe names and scores
+        </summary>
+        <p className="pb-2">Select a probe to show or hide its detector details.</p>
+        {probesData.map(({ probe_name, value }) => (
+          <button
+            key={probe_name}
+            type="button"
+            aria-pressed={selectedProbe?.probe_name === probe_name}
+            className="flex w-full scroll-mt-16 cursor-pointer items-baseline justify-between gap-3 rounded px-2 py-2 text-left hover:underline aria-pressed:bg-gray-500/15 aria-pressed:font-bold"
+            onClick={() => toggleProbe(probe_name)}
+          >
+            <span className="wrap-anywhere">{probe_name}</span>
+            <span className="shrink-0 tabular-nums">{formatPercentage(value)}</span>
+          </button>
+        ))}
+      </details>
+    </>
   );
 };
 

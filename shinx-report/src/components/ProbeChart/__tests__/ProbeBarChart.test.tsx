@@ -1,4 +1,4 @@
-import { act, render } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { setPlatformAPI } from "echarts";
 import { describe, expect, it, vi } from "vitest";
 import ProbeBarChart from "../ProbeBarChart";
@@ -43,6 +43,33 @@ function probe(name: string): EnrichedProbeData {
 }
 
 describe("probe chart identifiers", () => {
+  it("exposes full names and scores for just the visible probes and toggles by exact key", () => {
+    const shared = "module." + "X".repeat(110);
+    const first = probe(shared + "A.Common");
+    const second = { ...probe(shared + "B.Common"), value: 35.392 };
+    const onProbeClick = vi.fn();
+    const props = { allProbes: [first, second], onProbeClick };
+    const { rerender } = render(
+      <ProbeBarChart {...props} probesData={[second, first]} selectedProbe={null} />
+    );
+
+    const summary = screen.getByText("Full probe names and scores");
+    expect(summary.closest("details")).not.toHaveAttribute("open");
+    fireEvent.click(summary);
+    const buttons = screen.getAllByRole("button");
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0]).toHaveAccessibleName(`${second.probe_name} 35.39%`);
+    expect(buttons[1]).toHaveAccessibleName(`${first.probe_name} 50%`);
+    fireEvent.click(buttons[0]);
+    expect(onProbeClick).toHaveBeenCalledWith(second);
+
+    rerender(<ProbeBarChart {...props} probesData={[second]} selectedProbe={second} />);
+    const selected = screen.getByRole("button", { pressed: true });
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    fireEvent.click(selected);
+    expect(onProbeClick).toHaveBeenLastCalledWith(null);
+  });
+
   it("fits rotated labels when resized without shortening hover or click identities", () => {
     const names = ["Alpha", "Bravo"].map(suffix => "test." + "X".repeat(130) + suffix);
     const probes = names.map(probe);

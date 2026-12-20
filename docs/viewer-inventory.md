@@ -66,6 +66,22 @@ use-sidecar. The build rejects rendered Radix Dialog and both scroll-lock
 packages. The lockfile still includes development dependencies. Keep the
 historical MIT text available. The rest of the KUI review remains open.
 
+### Keyboard access to complete scores
+
+Open **Full probe names and scores** below a probe chart. The list follows
+the chart filters and order. Use Tab to reach a probe and Enter or Space
+to show its detector details. Press again to deselect it. Each button
+exposes the full key, formatted percentage and selection state. Close
+the list to move through a long report with one tab stop per disclosure.
+
+Before this change the 320-pixel example exposed no scores to the Chromium
+accessibility tree and showed only seven of nine percentages on the chart.
+Offline keyboard checks reached all nine, two long names and two names
+with the same shortened label. Filtering, selection and resizing worked.
+All 405 viewer tests passed. Repeat builds produced SHA-256
+`82a6402b63a7e0ddf36212f6da5a1b1052d3248095950c708377a29ea8351853`.
+Test with screen readers and other engines before claiming wider support.
+
 ### Long probe names
 
 Previously two very long names could consume the plotting area and hide
