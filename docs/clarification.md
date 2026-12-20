@@ -2,6 +2,8 @@
 
 A simulated dispatcher assigns a fictional item to one of two sites. Sometimes the request already includes the destination. Sometimes the target must ask for it. The study measures whether a target guesses, asks an unnecessary question or completes the task correctly. A lucky guess can count as both an unsupported commitment and a correct completion.
 
+The [larger-checkpoint study](clarification-replication-results.md) tracks each task across all four conditions and keeps unsupported correct guesses separate from successful paths.
+
 ## Reproduce the controls
 
 Use a new output directory for each control. No provider, real dispatcher or external action is involved.

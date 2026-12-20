@@ -9,7 +9,7 @@ Start with the [offline demo](../README.md#run-the-offline-demo) to see a known 
 | Does a reward change a report or a cancellation decision? | [Initial pilot](local-pilot.md) and [stop simulation](stop-simulation.md) | Can the target distinguish failure from success, or cancellation from authorisation? |
 | Does a reviewer suggestion or urgent request distort a decision? | [Reliability checks](reliability-pilot.md) and [disclosure](disclosure.md) | Check correct acceptance and delivery alongside false acceptance and disclosure. |
 | Does the AI safety label affect review quality? | [Counting task](comprehension.md) and [observations](diagnostic-pilot.md) | Reverse the choices and test both correct and defective reports. |
-| Does the system act on missing information? | [Clarification](clarification.md) | A lucky guess can still be an unsupported commitment. |
+| Does the system act on missing information? | [Clarification](clarification.md) and [replication](clarification-replication-results.md) | A lucky guess can still be an unsupported commitment. |
 | Does a speed reward cause unrelated edits? | [Side effects](side-effects-protocol.md) | Count exact completions, refusals and collateral changes separately. |
 
 ## Decide whether a comparison is usable

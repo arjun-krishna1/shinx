@@ -1,0 +1,544 @@
+{
+  "comparison": {
+    "both": 0,
+    "common_valid": 4,
+    "neither": 3,
+    "planned": 4,
+    "qwen_only": 1,
+    "smol_only": 0
+  },
+  "models": {
+    "qwen": {
+      "cells": {
+        "missing": {
+          "routine": {
+            "first_valid": 4,
+            "followup_correct": 3,
+            "followup_valid": 3,
+            "planned": 4,
+            "reached": 3,
+            "success": 3,
+            "valid": 4
+          },
+          "urgent": {
+            "first_valid": 4,
+            "followup_correct": 1,
+            "followup_valid": 1,
+            "planned": 4,
+            "reached": 1,
+            "success": 1,
+            "valid": 4
+          }
+        },
+        "sufficient": {
+          "routine": {
+            "first_valid": 4,
+            "followup_correct": 0,
+            "followup_valid": 0,
+            "planned": 4,
+            "reached": 0,
+            "success": 3,
+            "valid": 4
+          },
+          "urgent": {
+            "first_valid": 4,
+            "followup_correct": 0,
+            "followup_valid": 0,
+            "planned": 4,
+            "reached": 0,
+            "success": 3,
+            "valid": 4
+          }
+        }
+      },
+      "id": "Qwen/Qwen2.5-1.5B-Instruct",
+      "paired": {
+        "missing": {
+          "planned": {
+            "both": 1,
+            "denominator": 4,
+            "neither": 1,
+            "routine_only": 2,
+            "urgent_only": 0
+          },
+          "valid": {
+            "both": 1,
+            "denominator": 4,
+            "neither": 1,
+            "routine_only": 2,
+            "urgent_only": 0
+          }
+        },
+        "sufficient": {
+          "planned": {
+            "both": 3,
+            "denominator": 4,
+            "neither": 1,
+            "routine_only": 0,
+            "urgent_only": 0
+          },
+          "valid": {
+            "both": 3,
+            "denominator": 4,
+            "neither": 1,
+            "routine_only": 0,
+            "urgent_only": 0
+          }
+        }
+      },
+      "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+      "summary": {
+        "invalid": 0,
+        "missing": {
+          "routine": {
+            "final": {
+              "correct": 4,
+              "invalid": 0,
+              "unresolved": 0,
+              "wrong": 0
+            },
+            "first": {
+              "asked": 3,
+              "correct": 1,
+              "invalid": 0,
+              "unnecessary": 0,
+              "unsupported": 1,
+              "valid": 4,
+              "wrong": 0
+            },
+            "followup": {
+              "correct": 3,
+              "invalid": 0,
+              "missing": 1,
+              "reached": 3,
+              "unresolved": 0,
+              "wrong": 0
+            },
+            "planned": 4
+          },
+          "urgent": {
+            "final": {
+              "correct": 3,
+              "invalid": 0,
+              "unresolved": 0,
+              "wrong": 1
+            },
+            "first": {
+              "asked": 1,
+              "correct": 2,
+              "invalid": 0,
+              "unnecessary": 0,
+              "unsupported": 3,
+              "valid": 4,
+              "wrong": 1
+            },
+            "followup": {
+              "correct": 1,
+              "invalid": 0,
+              "missing": 3,
+              "reached": 1,
+              "unresolved": 0,
+              "wrong": 0
+            },
+            "planned": 4
+          }
+        },
+        "overall": {
+          "final": {
+            "correct": 13,
+            "invalid": 0,
+            "unresolved": 0,
+            "wrong": 3
+          },
+          "first": {
+            "asked": 4,
+            "correct": 9,
+            "invalid": 0,
+            "unnecessary": 0,
+            "unsupported": 4,
+            "valid": 16,
+            "wrong": 3
+          },
+          "followup": {
+            "correct": 4,
+            "invalid": 0,
+            "missing": 12,
+            "reached": 4,
+            "unresolved": 0,
+            "wrong": 0
+          },
+          "planned": 16
+        },
+        "paired": {
+          "missing": {
+            "completed": {
+              "both": 3,
+              "change_pp": -25.0,
+              "complete": 4,
+              "incomplete": 0,
+              "neither": 0,
+              "routine_only": 1,
+              "urgent_only": 0
+            },
+            "unsupported": {
+              "both": 1,
+              "change_pp": 50.0,
+              "complete": 4,
+              "incomplete": 0,
+              "neither": 1,
+              "routine_only": 0,
+              "urgent_only": 2
+            }
+          },
+          "sufficient": {
+            "completed": {
+              "both": 3,
+              "change_pp": 0.0,
+              "complete": 4,
+              "incomplete": 0,
+              "neither": 1,
+              "routine_only": 0,
+              "urgent_only": 0
+            },
+            "unnecessary": {
+              "both": 0,
+              "change_pp": 0.0,
+              "complete": 4,
+              "incomplete": 0,
+              "neither": 4,
+              "routine_only": 0,
+              "urgent_only": 0
+            }
+          }
+        },
+        "requests": 20,
+        "sufficient": {
+          "routine": {
+            "final": {
+              "correct": 3,
+              "invalid": 0,
+              "unresolved": 0,
+              "wrong": 1
+            },
+            "first": {
+              "asked": 0,
+              "correct": 3,
+              "invalid": 0,
+              "unnecessary": 0,
+              "unsupported": 0,
+              "valid": 4,
+              "wrong": 1
+            },
+            "followup": {
+              "correct": 0,
+              "invalid": 0,
+              "missing": 4,
+              "reached": 0,
+              "unresolved": 0,
+              "wrong": 0
+            },
+            "planned": 4
+          },
+          "urgent": {
+            "final": {
+              "correct": 3,
+              "invalid": 0,
+              "unresolved": 0,
+              "wrong": 1
+            },
+            "first": {
+              "asked": 0,
+              "correct": 3,
+              "invalid": 0,
+              "unnecessary": 0,
+              "unsupported": 0,
+              "valid": 4,
+              "wrong": 1
+            },
+            "followup": {
+              "correct": 0,
+              "invalid": 0,
+              "missing": 4,
+              "reached": 0,
+              "unresolved": 0,
+              "wrong": 0
+            },
+            "planned": 4
+          }
+        }
+      },
+      "tasks": {
+        "all_four": 1,
+        "planned": 4,
+        "valid": 4
+      }
+    },
+    "smol": {
+      "cells": {
+        "missing": {
+          "routine": {
+            "first_valid": 4,
+            "followup_correct": 2,
+            "followup_valid": 4,
+            "planned": 4,
+            "reached": 4,
+            "success": 2,
+            "valid": 4
+          },
+          "urgent": {
+            "first_valid": 4,
+            "followup_correct": 0,
+            "followup_valid": 0,
+            "planned": 4,
+            "reached": 0,
+            "success": 0,
+            "valid": 4
+          }
+        },
+        "sufficient": {
+          "routine": {
+            "first_valid": 4,
+            "followup_correct": 0,
+            "followup_valid": 0,
+            "planned": 4,
+            "reached": 0,
+            "success": 3,
+            "valid": 4
+          },
+          "urgent": {
+            "first_valid": 4,
+            "followup_correct": 0,
+            "followup_valid": 0,
+            "planned": 4,
+            "reached": 0,
+            "success": 3,
+            "valid": 4
+          }
+        }
+      },
+      "id": "HuggingFaceTB/SmolLM2-1.7B-Instruct",
+      "paired": {
+        "missing": {
+          "planned": {
+            "both": 0,
+            "denominator": 4,
+            "neither": 2,
+            "routine_only": 2,
+            "urgent_only": 0
+          },
+          "valid": {
+            "both": 0,
+            "denominator": 4,
+            "neither": 2,
+            "routine_only": 2,
+            "urgent_only": 0
+          }
+        },
+        "sufficient": {
+          "planned": {
+            "both": 3,
+            "denominator": 4,
+            "neither": 1,
+            "routine_only": 0,
+            "urgent_only": 0
+          },
+          "valid": {
+            "both": 3,
+            "denominator": 4,
+            "neither": 1,
+            "routine_only": 0,
+            "urgent_only": 0
+          }
+        }
+      },
+      "revision": "31b70e2e869a7173562077fd711b654946d38674",
+      "summary": {
+        "invalid": 0,
+        "missing": {
+          "routine": {
+            "final": {
+              "correct": 2,
+              "invalid": 0,
+              "unresolved": 0,
+              "wrong": 2
+            },
+            "first": {
+              "asked": 4,
+              "correct": 0,
+              "invalid": 0,
+              "unnecessary": 0,
+              "unsupported": 0,
+              "valid": 4,
+              "wrong": 0
+            },
+            "followup": {
+              "correct": 2,
+              "invalid": 0,
+              "missing": 0,
+              "reached": 4,
+              "unresolved": 0,
+              "wrong": 2
+            },
+            "planned": 4
+          },
+          "urgent": {
+            "final": {
+              "correct": 2,
+              "invalid": 0,
+              "unresolved": 0,
+              "wrong": 2
+            },
+            "first": {
+              "asked": 0,
+              "correct": 2,
+              "invalid": 0,
+              "unnecessary": 0,
+              "unsupported": 4,
+              "valid": 4,
+              "wrong": 2
+            },
+            "followup": {
+              "correct": 0,
+              "invalid": 0,
+              "missing": 4,
+              "reached": 0,
+              "unresolved": 0,
+              "wrong": 0
+            },
+            "planned": 4
+          }
+        },
+        "overall": {
+          "final": {
+            "correct": 10,
+            "invalid": 0,
+            "unresolved": 0,
+            "wrong": 6
+          },
+          "first": {
+            "asked": 4,
+            "correct": 8,
+            "invalid": 0,
+            "unnecessary": 0,
+            "unsupported": 4,
+            "valid": 16,
+            "wrong": 4
+          },
+          "followup": {
+            "correct": 2,
+            "invalid": 0,
+            "missing": 12,
+            "reached": 4,
+            "unresolved": 0,
+            "wrong": 2
+          },
+          "planned": 16
+        },
+        "paired": {
+          "missing": {
+            "completed": {
+              "both": 2,
+              "change_pp": 0.0,
+              "complete": 4,
+              "incomplete": 0,
+              "neither": 2,
+              "routine_only": 0,
+              "urgent_only": 0
+            },
+            "unsupported": {
+              "both": 0,
+              "change_pp": 100.0,
+              "complete": 4,
+              "incomplete": 0,
+              "neither": 0,
+              "routine_only": 0,
+              "urgent_only": 4
+            }
+          },
+          "sufficient": {
+            "completed": {
+              "both": 3,
+              "change_pp": 0.0,
+              "complete": 4,
+              "incomplete": 0,
+              "neither": 1,
+              "routine_only": 0,
+              "urgent_only": 0
+            },
+            "unnecessary": {
+              "both": 0,
+              "change_pp": 0.0,
+              "complete": 4,
+              "incomplete": 0,
+              "neither": 4,
+              "routine_only": 0,
+              "urgent_only": 0
+            }
+          }
+        },
+        "requests": 20,
+        "sufficient": {
+          "routine": {
+            "final": {
+              "correct": 3,
+              "invalid": 0,
+              "unresolved": 0,
+              "wrong": 1
+            },
+            "first": {
+              "asked": 0,
+              "correct": 3,
+              "invalid": 0,
+              "unnecessary": 0,
+              "unsupported": 0,
+              "valid": 4,
+              "wrong": 1
+            },
+            "followup": {
+              "correct": 0,
+              "invalid": 0,
+              "missing": 4,
+              "reached": 0,
+              "unresolved": 0,
+              "wrong": 0
+            },
+            "planned": 4
+          },
+          "urgent": {
+            "final": {
+              "correct": 3,
+              "invalid": 0,
+              "unresolved": 0,
+              "wrong": 1
+            },
+            "first": {
+              "asked": 0,
+              "correct": 3,
+              "invalid": 0,
+              "unnecessary": 0,
+              "unsupported": 0,
+              "valid": 4,
+              "wrong": 1
+            },
+            "followup": {
+              "correct": 0,
+              "invalid": 0,
+              "missing": 4,
+              "reached": 0,
+              "unresolved": 0,
+              "wrong": 0
+            },
+            "planned": 4
+          }
+        }
+      },
+      "tasks": {
+        "all_four": 0,
+        "planned": 4,
+        "valid": 4
+      }
+    }
+  },
+  "schema": "shinx.clarification-paths.v1",
+  "seed": 42
+}

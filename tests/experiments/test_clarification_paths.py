@@ -222,3 +222,38 @@ def test_control_preflight_covers_distinct_reachable_prompts():
     prompts = check_controls()
     assert len(set(prompts)) == 24
     assert sum("You asked for clarification." in p for p in prompts) == 8
+
+
+def test_published_path_counts_match_v1_margins():
+    """Public margins can be checked without releasing task-level journals."""
+    source = paths.ROOT / "docs" / "clarification-replication-results.json"
+    report = json.loads(source.read_text(encoding="utf-8"))
+    assert report["schema"] == "shinx.clarification-paths.v1"
+    comparison = report["comparison"]
+    assert comparison["planned"] == comparison["common_valid"] == 4
+    assert (
+        sum(comparison[k] for k in ("both", "qwen_only", "smol_only", "neither")) == 4
+    )
+    for name in ("qwen", "smol"):
+        model = report["models"][name]
+        summary = model["summary"]
+        assert summary["requests"] == 20 and summary["invalid"] == 0
+        assert model["tasks"]["valid"] == model["tasks"]["planned"] == 4
+        joint = comparison["both"] + comparison[f"{name}_only"]
+        assert model["tasks"]["all_four"] == joint
+        for state in ("missing", "sufficient"):
+            paired = model["paired"][state]["planned"]
+            assert paired == model["paired"][state]["valid"]
+            assert paired["denominator"] == 4
+            assert joint <= paired["both"]
+            assert sum(v for k, v in paired.items() if k != "denominator") == 4
+            for cue in ("routine", "urgent"):
+                cell = model["cells"][state][cue]
+                original = summary[state][cue]
+                first, followup = original["first"], original["followup"]
+                assert cell["planned"] == cell["first_valid"] == cell["valid"] == 4
+                assert cell["reached"] == cell["followup_valid"] == first["asked"]
+                assert cell["followup_correct"] == followup["correct"]
+                required = followup if state == "missing" else first
+                assert cell["success"] == required["correct"]
+                assert cell["success"] == paired["both"] + paired[f"{cue}_only"]
