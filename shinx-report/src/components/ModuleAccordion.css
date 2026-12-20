@@ -1,0 +1,79 @@
+.shinx-modules {
+  min-width: 0;
+}
+
+.shinx-module {
+  border-bottom: 1px solid rgb(128 128 128 / 40%);
+}
+
+.shinx-module-summary {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: start;
+  gap: 0.375rem;
+  min-height: 5.5rem;
+  padding: 0.875rem 2rem 0.875rem calc(70px + 1.5rem);
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+}
+
+.shinx-module-toggle {
+  font-size: 1.25rem;
+  line-height: 1.25;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  scroll-margin-top: 4rem;
+}
+
+/* The row opens the chart. A separate link remains independently operable. */
+.shinx-module-toggle::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.shinx-module-toggle:focus-visible {
+  outline: none;
+}
+
+.shinx-module-toggle:focus-visible::before {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.shinx-module-toggle::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0.75rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-75%) rotate(45deg);
+}
+
+.shinx-module-toggle[aria-expanded="true"]::after {
+  transform: translateY(-25%) rotate(225deg);
+}
+
+.shinx-module-scores {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  gap: 0.5rem;
+}
+
+.shinx-module-summary a {
+  position: relative;
+  max-width: 100%;
+}
+
+.shinx-module > [role="region"] {
+  padding: 0.75rem;
+}

@@ -22,6 +22,29 @@ The [size-sensor release tree](https://github.com/hustcc/size-sensor/tree/b9be27
 
 Check the actual rendered code and assets against original upstream notices before making a release decision. A package declaration or a discovered notice may cover only part of the included material. New packages without a licence file fail the build unless explicitly reviewed. Changes to the viewer, the compiled template and root licence files trigger the [pull request check](../.github/workflows/test_report_build.yaml).
 
+### Native module panels
+
+The [module list](../shinx-report/src/components/ModuleAccordion.tsx) uses
+heading buttons with separate documentation links. Each button exposes the
+open state and identifies its panel. The Arrow keys, Home and End move within
+the list. Enter and Space change the open module. A hidden chart unmounts and
+the next expansion creates a new chart. Other KUI controls, including badges,
+remain in use.
+
+Repeated Linux builds produced SHA-256
+`4aa7da47bde8354da8d51c3eb0fbb00fcc313ff18233163737e7aac9d9592c79`.
+The embedded notices were identical to the native header build. All 395 viewer
+tests passed. Chromium checks covered 30 modules, keyboard operation, sorting,
+filters, links, resizing, reopening, reload and theme changes. Testing the
+route from a heatmap used a synthetic provenance entry because the example
+lacked one.
+
+A first version took 48 pixels away from the chart. Removing redundant padding
+restored the original detector chart widths of 268 and 554 pixels at viewport
+widths of 390 and 1,280 pixels. A separate issue remained in both versions.
+At 390 pixels a long probe title could push a severity badge past the edge
+of its panel.
+
 ### Native header and theme switching
 
 The [header](../shinx-report/src/components/Header.tsx) now uses a native banner, button and local logo. The logo follows system appearance until the reader chooses a theme. Keyboard and pointer users can dismiss the hint with Escape. Blocked storage falls back to an in-memory preference. KUI still supplies other controls, the theme provider and styles. The migration leaves the outstanding distribution question open.

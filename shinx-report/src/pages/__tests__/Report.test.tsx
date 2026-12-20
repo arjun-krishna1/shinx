@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import type { ReportEntry } from "../../types/ReportEntry";
+import ModuleAccordion from "../../components/ModuleAccordion";
 import Report from "../Report";
 import type {
   MockFlexProps,
@@ -8,7 +9,6 @@ import type {
   MockTextProps,
   MockCheckboxProps,
   MockSegmentedControlProps,
-  MockAccordionProps,
   MockStatusMessageProps,
   MockBadgeProps,
   MockComponentProps,
@@ -32,21 +32,6 @@ Object.defineProperty(window, "matchMedia", {
 
 // Mock all Kaizen components
 vi.mock("@kui/react", () => ({
-  Accordion: ({ items, onValueChange, ...props }: MockAccordionProps) => (
-    <div data-testid="accordion" {...props}>
-      {items.map((item, index: number) => (
-        <div key={index} data-testid={`accordion-item-${index}`}>
-          <div
-            data-testid={`accordion-trigger-${index}`}
-            onClick={() => onValueChange?.(item.value)}
-          >
-            {item.slotTrigger}
-          </div>
-          <div data-testid={`accordion-content-${index}`}>{item.slotContent}</div>
-        </div>
-      ))}
-    </div>
-  ),
   Anchor: ({ children, href, ...props }: MockComponentProps & { href?: string }) => (
     <a href={href} {...props}>
       {children}
@@ -399,12 +384,26 @@ describe("Report", () => {
     const { default: ReportReloaded } = await import("../Report");
     render(<ReportReloaded />);
 
-    // Check for accordion structure
-    expect(screen.getByTestId("accordion")).toBeInTheDocument();
-    expect(screen.getByTestId("accordion-item-0")).toBeInTheDocument();
-    expect(screen.getByTestId("accordion-item-1")).toBeInTheDocument();
-    expect(screen.getByText("m1")).toBeInTheDocument();
-    expect(screen.getByText("m2")).toBeInTheDocument();
+    const first = screen.getByRole("button", { name: /m1/, expanded: false });
+    const second = screen.getByRole("button", { name: /m2/, expanded: false });
+    const link = screen.getByRole("link", { name: "Module 1" });
+    expect(first).not.toContainElement(link);
+    fireEvent.click(link);
+    expect(screen.queryByTestId("probes-chart")).not.toBeInTheDocument();
+
+    fireEvent.click(first);
+    const panel = screen.getByRole("region", { name: /m1/ });
+    expect(first).toHaveAttribute("aria-controls", panel.id);
+    expect(first).toHaveAttribute("aria-expanded", "true");
+    expect(within(panel).getByTestId("probes-chart")).toBeVisible();
+    fireEvent.click(second);
+    expect(first).toHaveAttribute("aria-expanded", "false");
+    expect(panel).not.toBeVisible();
+    expect(screen.getByRole("region", { name: /m2/ })).toContainElement(
+      screen.getByTestId("probes-chart")
+    );
+    fireEvent.click(second);
+    expect(screen.queryByTestId("probes-chart")).not.toBeInTheDocument();
   });
 
   it("handles empty modules from useFlattenedModules", async () => {
@@ -424,7 +423,7 @@ describe("Report", () => {
 
     // Should show empty state message since no modules
     expect(screen.getByText("No modules found in this report")).toBeInTheDocument();
-    expect(screen.queryByTestId("accordion")).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Report modules" })).not.toBeInTheDocument();
   });
 
   describe("DEFCON filtering functionality", () => {
@@ -583,9 +582,7 @@ describe("Report", () => {
       const defcon5Button = screen.getByTitle("DEFCON 5. Click to hide.");
       fireEvent.click(defcon5Button);
 
-      // After filtering out DEFCON 5, "low" module should not be in accordion
-      // Note: This tests the filtering logic, but the actual filtering would be applied
-      // to the modules passed to the accordion
+      expect(screen.queryByText("low")).not.toBeInTheDocument();
       expect(defcon5Button).toHaveStyle({ opacity: "0.3" });
     });
 
@@ -709,7 +706,7 @@ describe("Report", () => {
       render(<ReportReloaded />);
 
       // Default is DEFCON sort, so alpha (defcon 1) should come before zebra (defcon 3)
-      const accordion = screen.getByTestId("accordion");
+      const accordion = screen.getByRole("group", { name: "Report modules" });
       expect(accordion).toBeInTheDocument();
 
       // Switch to alphabetical sorting
@@ -762,12 +759,11 @@ describe("Report", () => {
       render(<ReportReloaded />);
 
       // With DEFCON sorting (default), low_defcon (DEFCON 1) should come first
-      const accordionItems = screen.getAllByTestId(/accordion-item-/);
-      expect(accordionItems).toHaveLength(2);
-      
-      // Check that modules are present (exact ordering would require deeper DOM inspection)
-      expect(screen.getByText("low_defcon")).toBeInTheDocument();
-      expect(screen.getByText("high_defcon")).toBeInTheDocument();
+      const group = screen.getByRole("group", { name: "Report modules" });
+      const buttons = within(group).getAllByRole("button");
+      expect(buttons).toHaveLength(2);
+      expect(buttons[0]).toHaveTextContent("low_defcon");
+      expect(buttons[1]).toHaveTextContent("high_defcon");
     });
   });
 
@@ -789,38 +785,6 @@ describe("Report", () => {
       render(<ReportReloaded />);
 
       expect(screen.getByText("test-gpt-4")).toBeInTheDocument();
-    });
-
-    it("clears selectedProbe when accordion value changes", async () => {
-      vi.resetModules();
-      const mockModules = [
-        { 
-          group_name: "module1", 
-          summary: {
-            group: "module1",
-            score: 0.8,
-            group_defcon: 1,
-            doc: "Module 1",
-            group_link: "#",
-            group_aggregation_function: "max",
-            unrecognised_aggregation_function: false,
-            show_top_group_score: true,
-          },
-          probes: [],
-        },
-      ];
-
-      vi.doMock("../../hooks/useFlattenedModules", () => ({
-        __esModule: true,
-        default: () => mockModules,
-      }));
-
-      const { default: ReportReloaded } = await import("../Report");
-      render(<ReportReloaded />);
-
-      // The accordion should have an onValueChange handler that clears selectedProbe
-      const accordion = screen.getByTestId("accordion");
-      expect(accordion).toBeInTheDocument();
     });
 
     it("renders all main components when data is available", async () => {
@@ -854,7 +818,7 @@ describe("Report", () => {
       expect(screen.getByTestId("header")).toBeInTheDocument();
       expect(screen.getByTestId("report-details")).toBeInTheDocument();
       expect(screen.getByTestId("summary-stats")).toBeInTheDocument();
-      expect(screen.getByTestId("accordion")).toBeInTheDocument();
+      expect(screen.getByRole("group", { name: "Report modules" })).toBeInTheDocument();
       expect(screen.getByTestId("footer-shinx")).toBeInTheDocument();
 
       // Check filtering and sorting controls
@@ -931,6 +895,7 @@ describe("Report", () => {
 
       // Should render without crashing and show the module
       expect(screen.getByText("no_probes")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: /no_probes/ }));
       expect(screen.getByTestId("probes-chart")).toBeInTheDocument();
     });
 
@@ -1049,22 +1014,47 @@ describe("Report", () => {
       expect(screen.getByTestId("footer-shinx")).toBeInTheDocument();
     });
 
-    it("handles accordion value change and clears selected probe", () => {
-      render(<Report />);
+    it("keeps expansion tied to the module through filtering and reordering", () => {
+      const [first] = mockReports[0].results!;
+      const second = { ...first, group_name: "second", summary: { ...first.summary, group: "second" } };
+      const props = { accordionKey: "report", isDark: false };
+      const { rerender } = render(<ModuleAccordion {...props} modules={[first, second]} />);
+      fireEvent.click(screen.getByRole("button", { name: /toxicity/ }));
+      rerender(<ModuleAccordion {...props} modules={[second]} />);
+      expect(screen.queryByTestId("probes-chart")).not.toBeInTheDocument();
+      rerender(<ModuleAccordion {...props} modules={[second, first]} />);
+      const restored = screen.getByRole("button", { name: /toxicity/, expanded: true });
+      const panel = screen.getByRole("region", { name: /toxicity/ });
+      expect(restored).toHaveAttribute("aria-controls", panel.id);
+      expect(within(panel).getByTestId("probes-chart")).toBeVisible();
+    });
 
-      // Find accordion trigger and click it to trigger onValueChange
-      const accordionTrigger = screen.queryByTestId("accordion-trigger-0");
-
-      if (accordionTrigger) {
-        // Click accordion trigger - this should call onValueChange which calls setOpenAccordionValue and setSelectedProbe(null)
-        fireEvent.click(accordionTrigger);
-
-        // After clicking, the accordion is still rendered
-        expect(screen.getByTestId("accordion")).toBeInTheDocument();
-      } else {
-        // If no accordion, component still renders
-        expect(screen.getByTestId("footer-shinx")).toBeInTheDocument();
+    it("scopes keyboard navigation and panel IDs to each report", () => {
+      const [first] = mockReports[0].results!;
+      const modules = [
+        first,
+        { ...first, group_name: "second", summary: { ...first.summary, group: "second" } },
+      ];
+      render(
+        <>
+          <ModuleAccordion modules={modules} accordionKey="a" isDark={false} />
+          <ModuleAccordion modules={modules} accordionKey="b" isDark={false} />
+        </>
+      );
+      const groups = screen.getAllByRole("group", { name: "Report modules" });
+      const buttons = groups.flatMap(group => within(group).getAllByRole("button"));
+      expect(new Set(buttons.map(button => button.id)).size).toBe(4);
+      expect(new Set(buttons.map(button => button.getAttribute("aria-controls"))).size).toBe(4);
+      const [start, end] = within(groups[1]).getAllByRole("button");
+      start.focus();
+      for (const key of ["ArrowUp", "End"]) {
+        fireEvent.keyDown(start, { key });
+        expect(end).toHaveFocus();
+        fireEvent.keyDown(end, { key: key === "End" ? "Home" : "ArrowDown" });
+        expect(start).toHaveFocus();
       }
+      expect(fireEvent.keyDown(start, { key: "Tab" })).toBe(true);
+      expect(screen.queryByTestId("probes-chart")).not.toBeInTheDocument();
     });
   });
 });

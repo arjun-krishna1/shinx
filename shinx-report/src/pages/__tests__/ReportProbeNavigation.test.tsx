@@ -127,6 +127,12 @@ describe("report probe navigation", () => {
           "the destination's DEFCON filter is enabled"
         ).toBeVisible();
       }
+      const modules = screen.getByRole("group", { name: "Report modules" });
+      const toggle = within(modules).getByRole("button", { expanded: true, name: /DC-/ });
+      fireEvent.click(toggle);
+      fireEvent.click(toggle);
+      expect(toggle).toHaveAttribute("aria-expanded", "true");
+      expect(screen.queryByRole("region", { name: "probe.One probe details" })).toBeNull();
     }
   );
 });

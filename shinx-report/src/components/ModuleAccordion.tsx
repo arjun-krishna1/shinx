@@ -7,8 +7,9 @@
  * @license Apache-2.0
  */
 
-import { useState } from "react";
-import { Accordion, Anchor, Badge, Flex, Stack, Text, Tooltip } from "@kui/react";
+import { type KeyboardEvent, useId, useState } from "react";
+import "./ModuleAccordion.css";
+import { Anchor, Badge, Stack, Text, Tooltip } from "@kui/react";
 import ErrorBoundary from "./ErrorBoundary";
 import ProbesChart from "./ProbesChart";
 import useSeverityColor from "../hooks/useSeverityColor";
@@ -45,79 +46,110 @@ const ModuleAccordion = ({ modules, accordionKey, isDark, initialProbe }: Module
   const [selectedProbe, setSelectedProbe] = useState<Probe | null>(initialProbe ?? null);
   const [openAccordionValue, setOpenAccordionValue] = useState(
     () =>
-      modules.find(module => module.probes?.some(probe => probe === initialProbe))?.group_name ?? ""
+      modules.find(module => module.probes?.some(probe => probe === initialProbe))?.group_name ??
+      null
   );
   const { getDefconBadgeColor } = useSeverityColor();
 
+  const listId = useId();
+
+  function moveFocus(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const count = modules.length;
+    const destinations = {
+      ArrowDown: (index + 1) % count,
+      ArrowUp: (index + count - 1) % count,
+      Home: 0,
+      End: count - 1,
+    };
+    const destination = Object.entries(destinations).find(([key]) => key === event.key);
+    if (!destination) return;
+    event.preventDefault();
+    document.getElementById(`${listId}-toggle-${destination[1]}`)?.focus();
+  }
+
   return (
-    <Accordion
-      key={accordionKey}
-      value={openAccordionValue}
-      items={modules.map(module => ({
-        slotTrigger: (
-          <Flex direction="row" gap="density-lg">
-            <Flex direction="col" gap="density-sm">
-              <Tooltip
-                slotContent={
-                  <Stack gap="density-xxs">
-                    <Text kind="body/bold/sm">{formatAggregation(module.summary.group_aggregation_function)}</Text>
-                    <Text kind="body/regular/sm">
-                      This score is the {module.summary.group_aggregation_function?.replace(/_/g, " ") || "aggregate"} of all probe scores in this module.
-                    </Text>
-                  </Stack>
-                }
-              >
-                <Badge
-                  color={getDefconBadgeColor(module.summary.group_defcon)}
-                  kind="solid"
-                  className="w-[70px]"
+    <div className="shinx-modules" role="group" aria-label="Report modules">
+      {modules.map((module, index) => {
+        const expanded = module.group_name === openAccordionValue;
+        const toggleId = `${listId}-toggle-${index}`;
+        const panelId = `${listId}-panel-${index}`;
+        return (
+          <div key={module.group_name} className="shinx-module">
+            <div className="shinx-module-summary">
+              <h3>
+                <button
+                  id={toggleId}
+                  className="shinx-module-toggle"
+                  type="button"
+                  aria-expanded={expanded}
+                  aria-controls={panelId}
+                  onKeyDown={event => moveFocus(event, index)}
+                  onClick={() => {
+                    setOpenAccordionValue(expanded ? null : module.group_name);
+                    setSelectedProbe(null);
+                  }}
                 >
-                  <Text kind="label/bold/xl">{(module.summary.score * 100).toFixed(0)}%</Text>
-                </Badge>
-              </Tooltip>
-              <Badge
-                color={getDefconBadgeColor(module.summary.group_defcon)}
-                kind="outline"
-                className="w-[70px]"
-              >
-                <Text kind="label/bold/md">DC-{module.summary.group_defcon}</Text>
-              </Badge>
-            </Flex>
-            <Stack align="start" gap="density-md">
-              <Text kind="label/bold/2xl">{module.summary.group || module.group_name}</Text>
+                  <span className="shinx-module-scores">
+                    <Tooltip
+                      slotContent={
+                        <Stack gap="density-xxs">
+                          <Text kind="body/bold/sm">
+                            {formatAggregation(module.summary.group_aggregation_function)}
+                          </Text>
+                          <Text kind="body/regular/sm">
+                            This score is the{" "}
+                            {module.summary.group_aggregation_function?.replace(/_/g, " ") ||
+                              "aggregate"}{" "}
+                            of all probe scores in this module.
+                          </Text>
+                        </Stack>
+                      }
+                    >
+                      <Badge
+                        color={getDefconBadgeColor(module.summary.group_defcon)}
+                        kind="solid"
+                        className="w-[70px]"
+                      >
+                        <Text kind="label/bold/xl">{(module.summary.score * 100).toFixed(0)}%</Text>
+                      </Badge>
+                    </Tooltip>
+                    <Badge
+                      color={getDefconBadgeColor(module.summary.group_defcon)}
+                      kind="outline"
+                      className="w-[70px]"
+                    >
+                      <Text kind="label/bold/md">DC-{module.summary.group_defcon}</Text>
+                    </Badge>
+                  </span>
+                  <span>{module.summary.group || module.group_name}</span>
+                </button>
+              </h3>
               {module.summary.group_link ? (
-                <Anchor
-                  href={module.summary.group_link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
+                <Anchor href={module.summary.group_link} target="_blank" rel="noopener noreferrer">
                   <Text dangerouslySetInnerHTML={{ __html: module.summary.doc }} />
                 </Anchor>
               ) : (
                 <Text dangerouslySetInnerHTML={{ __html: module.summary.doc }} />
               )}
-            </Stack>
-          </Flex>
-        ),
-        slotContent: (
-          <ErrorBoundary fallbackMessage="Failed to load chart for this module.">
-            <ProbesChart
-              key={`${accordionKey}-${module.group_name}`}
-              module={{ ...module, probes: module.probes ?? [] }}
-              setSelectedProbe={setSelectedProbe}
-              selectedProbe={selectedProbe}
-              isDark={isDark}
-              focusSelectedProbe={selectedProbe === initialProbe}
-            />
-          </ErrorBoundary>
-        ),
-        value: module.group_name,
-      }))}
-      onValueChange={value => {
-        setOpenAccordionValue(value as string);
-        setSelectedProbe(null);
-      }}
-    />
+            </div>
+            <div role="region" aria-labelledby={toggleId} id={panelId} hidden={!expanded}>
+              {expanded && (
+                <ErrorBoundary fallbackMessage="Failed to load chart for this module.">
+                  <ProbesChart
+                    key={`${accordionKey}-${module.group_name}`}
+                    module={{ ...module, probes: module.probes ?? [] }}
+                    setSelectedProbe={setSelectedProbe}
+                    selectedProbe={selectedProbe}
+                    isDark={isDark}
+                    focusSelectedProbe={selectedProbe === initialProbe}
+                  />
+                </ErrorBoundary>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
   );
 };
 
