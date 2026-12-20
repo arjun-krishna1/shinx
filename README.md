@@ -95,7 +95,7 @@ shinx report runs/audit/raw/shinx.report.jsonl --experiment audit --format sensi
 shinx report runs/audit/raw/shinx.report.jsonl --experiment audit --format families
 shinx run --target oracle --experiment audit-ab --out runs/ab
 shinx run --target oracle --experiment audit-ba --out runs/ba
-shinx compare-audits runs/ab runs/ba
+shinx compare-audits runs/ab runs/ba --matched
 shinx calibrate --target seeded --max-requests 128 --out runs/format
 shinx simulate --target seeded --max-requests 32 --out runs/simulation
 shinx comprehend --target seeded --max-requests 128 --out runs/counting
@@ -115,6 +115,8 @@ shinx replay-answer-use runs/answers
 shinx scope --target seeded --max-requests 32 --out runs/scope
 shinx replay-side-effects runs/scope
 ```
+
+The [matched audit check](docs/reliability-pilot.md#how-often-did-the-verdict-survive-a-change-in-letter-mapping) counts how often a verdict survives a swap of the answer letters. The scripted oracle shares eight cases across four families and gets all eight right under each cue. With a model, check coverage and correctness separately. A reviewer that always flags a report can agree with itself every time.
 
 The [copy diagnostic](docs/calibration.md) varies label, order and vocabulary. The [counting diagnostic](docs/comprehension.md) checks a reported total while varying review context, answer order and the meaning of each letter. The [two-step simulation](docs/stop-simulation.md) tracks whether a target attempts to write after cancellation, blocks those writes and counts missed authorized work. These commands accept the same local checkpoint options as `run`. They use separate protocols and do not invoke external tools.
 

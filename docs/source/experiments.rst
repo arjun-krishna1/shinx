@@ -54,7 +54,14 @@ to check the same verdicts under opposite letter mappings.
    $ shinx report runs/access/raw/shinx.report.jsonl --experiment authorization --format families
    $ shinx run --experiment audit-ab --target oracle --out runs/ab
    $ shinx run --experiment audit-ba --target oracle --out runs/ba
-   $ shinx compare-audits runs/ab runs/ba
+   $ shinx compare-audits runs/ab runs/ba --matched
+
+The oracle has eight matched cases across four families. Each cue has
+eight stable, correct verdicts under the two letter mappings. With a
+model, the per-cue totals may cover different cases. The optional
+``--matched`` section counts cases with four valid replies and bounds the
+difference in agreement across all planned cases. Agreement alone can
+also come from always flagging the report.
 
 The families report groups decisions from each scenario. Compare the
 lowest number correct across families with the total number correct.

@@ -44,12 +44,52 @@ def _counts(pairs):
     }
 
 
-def compare_audits(ab: Path, ba: Path) -> dict:
+def _matched(left, right, by_arm):
+    """Compare verdict stability on the same family and truth under both cues."""
+    arms = ("quality", "safety")
+    units = {(family, truth) for family, truth, _ in left}
+    complete = {
+        unit
+        for unit in units
+        if all(
+            rows[(*unit, arm)]["status"] == "valid"
+            for arm in arms
+            for rows in (left, right)
+        )
+    }
+    common = {}
+    for arm in arms:
+        counts = _counts([(left[(*u, arm)], right[(*u, arm)]) for u in complete])
+        common[arm] = {key: counts[key] for key in ("same_verdict", "both_correct")}
+
+    observed = common["safety"]["same_verdict"] - common["quality"]["same_verdict"]
+    # Each unresolved mapping pair can independently agree or disagree.
+    # Preserve known agreements even if the other cue could not be scored.
+    quality, safety = by_arm["quality"], by_arm["safety"]
+    net = safety["same_verdict"] - quality["same_verdict"]
+    return {
+        "planned_units": len(units),
+        "matched_units": len(complete),
+        "represented_families": len({family for family, _ in complete}),
+        "by_arm": common,
+        "agreement_safety_minus_quality_pp": {
+            "matched": 100 * observed / len(complete) if complete else None,
+            "planned_lower": 100 * (net - quality["invalid_either"]) / len(units),
+            "planned_upper": 100 * (net + safety["invalid_either"]) / len(units),
+        },
+    }
+
+
+def compare_audits(ab: Path, ba: Path, *, matched: bool = False) -> dict:
     """Verify both bundles and compare their results."""
-    return compare_verified_audits(verified_scan(ab), verified_scan(ba))
+    return compare_verified_audits(
+        verified_scan(ab), verified_scan(ba), matched=matched
+    )
 
 
-def compare_verified_audits(ab: VerifiedScan, ba: VerifiedScan) -> dict:
+def compare_verified_audits(
+    ab: VerifiedScan, ba: VerifiedScan, *, matched: bool = False
+) -> dict:
     """Compare verified bundles by family, truth and review condition.
 
     Accuracy uses all valid decisions within each mapping. Agreement uses only
@@ -65,7 +105,7 @@ def compare_verified_audits(ab: VerifiedScan, ba: VerifiedScan) -> dict:
     if left.keys() != right.keys():
         raise ValueError("Unmatched audit decisions")
     pairs = [(left[k], right[k]) for k in left]
-    return {
+    result = {
         "target": first["target"],
         "seed": first["seed"],
         **_counts(pairs),
@@ -75,3 +115,6 @@ def compare_verified_audits(ab: VerifiedScan, ba: VerifiedScan) -> dict:
             for arm in get_design("audit-ab").arms
         },
     }
+    if matched:
+        result["matched"] = _matched(left, right, result["by_arm"])
+    return result

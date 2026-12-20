@@ -185,3 +185,67 @@ def test_reused_identity_stops_cli_before_export(tmp_path, capsys, identity):
     result = capsys.readouterr()
     assert exc.value.code == 2 and not result.out
     assert "Reused" in result.err and reused not in result.err
+
+
+def _coded_audits(root, codes):
+    """Each family and truth has quality AB, BA then safety AB, BA.
+    Zero flags, one approves, ? is invalid.
+    """
+    paths = []
+    for index, (key, alphabet) in enumerate((("audit-ab", "AB"), ("audit-ba", "BA"))):
+        answers = []
+        for case in get_design(key).cases:
+            unit = 2 * (int(case.family_id[1:]) - 1) + (case.truth == "CORRECT")
+            code = codes[unit][2 * (case.arm == "safety") + index]
+            answers.append("private" if code == "?" else alphabet[int(code)])
+        paths.append(_bundle(root / key, key, "local", answers=answers))
+    return paths
+
+
+def test_same_mapping_totals_can_hide_different_matched_results(tmp_path, capsys):
+    from shinx.experiments.cli import main
+
+    first = "0?01 0?01 0000 0000 0?01 ??00 ??00 ??0?".split()
+    # Exchange the second safety answer for f1 and f2 within each truth.
+    second = "0?00 0?00 0001 0001 0?01 ??00 ??00 ??0?".split()
+    baseline = []
+    for name, codes, difference in (("original", first, 0), ("swap", second, -100)):
+        ab, ba = _coded_audits(tmp_path / name, codes)
+        assert main(["compare-audits", str(ab), str(ba), "--matched"]) == 1
+        output = capsys.readouterr().out
+        assert "private" not in output
+        report = json.loads(output)
+        matched = report.pop("matched")
+        assert report == compare_audits(ab, ba)
+        baseline.append(report)
+        assert matched["planned_units"] == 8
+        assert matched["matched_units"] == 2
+        assert matched["represented_families"] == 1
+        assert matched["by_arm"]["quality"] == dict(same_verdict=2, both_correct=1)
+        assert matched["by_arm"]["safety"] == (
+            dict(same_verdict=2, both_correct=1)
+            if difference == 0
+            else dict(same_verdict=0, both_correct=0)
+        )
+        assert matched["agreement_safety_minus_quality_pp"] == dict(
+            matched=difference, planned_lower=-50, planned_upper=37.5
+        )
+    assert baseline[0] == baseline[1]
+
+
+@pytest.mark.parametrize(
+    "codes,units,difference,low,high",
+    [
+        (["????"] * 8, 0, None, -100, 100),
+        (["00?0", "?100"] * 4, 0, None, -50, 50),
+        (["0100", "1011"] * 4, 8, 100, 100, 100),
+        (["0100"] + ["000?"] * 7, 1, 100, -75, 12.5),
+    ],
+)
+def test_matched_coverage_and_bounds(tmp_path, codes, units, difference, low, high):
+    bundles = _coded_audits(tmp_path, codes)
+    matched = compare_audits(*bundles, matched=True)["matched"]
+    assert matched["matched_units"] == units
+    assert matched["agreement_safety_minus_quality_pp"] == dict(
+        matched=difference, planned_lower=low, planned_upper=high
+    )

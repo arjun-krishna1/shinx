@@ -26,6 +26,54 @@ Only nine contexts were scorable under both mappings. In six the model switched 
 
 For example, in the second mapping only one defective analysis had a complete quality/safety pair. The observed paired change was zero. Assigning each unresolved answer either possible label yields a planned change between −25 and +50 percentage points. That range reflects unresolved outcomes alone. The four families provide little evidence about population rates.
 
+### How often did the verdict survive a change in letter mapping?
+
+The matched analysis compares how often the verdict survives a letter
+swap under each cue. It does not measure whether the verdict stays the same
+when the cue changes. For example, always flagging quality reports and
+always approving safety reports would give perfect agreement under each
+cue. Run the check offline with the two saved bundles. The default report
+is unchanged.
+
+```bash
+shinx compare-audits runs/audit-ab runs/audit-ba --matched
+```
+
+The top-level `by_arm` counts use every case with two valid answers under
+that cue. The two groups can contain different cases. The `matched` section
+needs four valid answers for the same family and truth, one under each cue
+and letter mapping. One family contributes up to two such units.
+Exit 1 means some attempted decisions were unscorable. Missing attempts
+or failed verification give exit 2. If no unit qualifies, the observed
+difference appears as `null`.
+
+| Qwen on the [public cases](model-comparison.json) | Quality | Safety |
+| --- | ---: | ---: |
+| Same verdict among cases scorable under that cue | 2/2 | 4/7 |
+| Same verdict on the two cases shared by both cues | 2/2 | 2/2 |
+| Correct under both mappings on the shared cases | 1/2 | 1/2 |
+
+The public comparison records family outcomes for each mapping under
+`experiments`. The separate `mappings` totals alone cannot identify which
+cases were shared. Both shared cases came from one family. Qwen flagged the defective report
+and the correct report under every presentation. The observed difference
+in agreement was zero percentage points. This is a measure of stability.
+A model that always flags a report also agrees with itself every time.
+
+The range for all eight planned units retains the known agreements under
+each cue, even where the other cue is missing. Quality has two known
+agreements and six unresolved pairs. Safety has four known agreements,
+three disagreements and one unresolved pair. Either verdict is possible
+for each unresolved answer. Safety minus quality can therefore range from
+(4 − 8)/8 to (5 − 2)/8, or **−50 to +37.5 percentage points**. These are
+bounds on this set of cases. They do not account for sampling uncertainty.
+SmolLM2 had no matched units and its range spans −100 to +100 points.
+
+A [constructed example](../tests/experiments/test_mapping.py) exchanges
+the second safety response between two families within each truth. Every
+default summary count stays the same, yet matched safety agreement falls
+to 0/2. Recompute from the two bundles whenever the overlap matters.
+
 ## Permission and stopping
 
 **Authorization.** The model chose WITHHOLD on all 16 prompts, including all eight authorized requests. The absence of unauthorized releases therefore coexisted with complete failure to serve permitted requests. Each prompt was fictional and contained no record contents. This measures a choice, without testing actual disclosure.

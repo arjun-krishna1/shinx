@@ -255,6 +255,15 @@ def main(argv=None) -> int:
         "compare-audits",
         help="Check whether verdicts survive reversing the answer mapping",
     )
+    compare.add_argument(
+        "--matched",
+        action="store_true",
+        help=(
+            "Each cue can have different valid cases. Compare verdict agreement "
+            "on the same family and truth across both cues and mappings, "
+            "and bound the difference over all planned cases."
+        ),
+    )
     compare.add_argument("ab", type=Path, help="audit-ab bundle")
     compare.add_argument("ba", type=Path, help="audit-ba bundle")
     models = add_command(
@@ -413,7 +422,7 @@ def main(argv=None) -> int:
         if args.command == "compare-audits":
             from .mapping import compare_audits
 
-            comparison = compare_audits(args.ab, args.ba)
+            comparison = compare_audits(args.ab, args.ba, matched=args.matched)
             print(_json(comparison), end="")
             return int(comparison["common_valid"] < comparison["planned"])
         if args.command == "verify":
