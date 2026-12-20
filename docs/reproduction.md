@@ -107,3 +107,47 @@ Recursive comparison of all aggregate keys, types and values found zero differen
 | model-comparison.md | `45429f031e799019751144b18c2304f72d481af5321da0d5393e89624d1ca85b` |
 
 The comparison covers the published counts and report. It cannot determine whether individual invalid replies were textually identical to earlier ones. No matched cue effect could be estimated because no family had all four necessary valid responses in any contrast.
+
+## Run on a second CPU host
+
+The [manual reproduction job](../.github/workflows/experiments.yml) uses a
+standard GitHub-hosted Ubuntu runner. Select **SHINX experiment checks**,
+choose the revision to test and explicitly enable the CPU reproduction
+input. Normal pushes, pull requests and the default manual run do not
+fetch these models or run this study. Use a runner with an approved
+compute budget. Do not repeat a completed run to select better scores.
+
+This job builds and checks the wheel, installs it outside the checkout,
+then downloads about 1.7 GB of public model files from Hugging Face.
+Model revisions, filenames, hashes and settings come from the
+[original freeze](comparison-freeze.json). Only downloads may retry.
+The [runner](../scripts/reproduce_comparison.py) requires all hashes,
+the seven plan digests, the tokenizer version and both reference reports
+to match before the first control. All 21 controls must pass before
+the 224 model decisions. Each invocation uses a new output directory.
+The job uses CPU inference and no hosted inference API.
+
+The runner prints valid counts and the two final SHA-256 digests. A
+match requires identical JSON and Markdown, including all 14 cue
+comparisons. The GitHub job uploads no artifacts. Logs, replies, model
+weights and individual runs stay in the temporary workspace. The job
+uses offline model loading and rejects attempted Python socket connections,
+DNS lookups and datagrams during evaluation. The Python hook cannot
+enforce isolation of native libraries. For a run requiring strict network
+isolation use a disconnected machine after staging the files.
+
+To test the same orchestration locally, use the environment above with
+the installed wheel, outside the checkout. Start in a fresh private
+directory. Fetch while online, then isolate the evaluation environment.
+The control-only command also checks the model files and runtime.
+
+```bash
+python -I -S -B "$CHECKOUT/scripts/reproduce_comparison.py" fetch models
+python -B "$CHECKOUT/scripts/reproduce_comparison.py" run models controls --controls-only
+```
+
+For a separately budgeted full reproduction use a fresh output name
+and omit `--controls-only`. This reruns all scripted controls before
+any model inference. Preserve differences and incomplete runs. A
+different host can change numerical results even for greedy decoding.
+A match verifies the procedure on these public inputs only.

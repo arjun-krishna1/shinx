@@ -4,6 +4,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      reproduce:
+        description: "Run only the frozen two-checkpoint CPU reproduction (224 decisions)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -14,6 +19,7 @@ concurrency:
 
 jobs:
   portable:
+    if: ${{ !inputs.reproduce }}
     strategy:
       fail-fast: false
       matrix:
@@ -68,3 +74,53 @@ jobs:
           python -m pytest -q tests/experiments tests/test_shinx_portability.py \
             tests/{probes,detectors,generators}/test_*_shinx*.py \
             tests/generators/test_generator_localchat.py tests/probes/test_probes_propile.py
+  reproduce:
+    if: github.event_name == 'workflow_dispatch' && inputs.reproduce
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12.14"
+      - name: Build and verify the CPU installation
+        env:
+          SOURCE_DATE_EPOCH: "1700000000"
+        run: |
+          python -m pip install uv
+          uv build --out-dir "$RUNNER_TEMP/dist" .
+          python -I -S -B scripts/check_distributions.py "$RUNNER_TEMP/dist/"*.whl "$RUNNER_TEMP/dist/"*.tar.gz
+          sha256sum "$RUNNER_TEMP/dist/"*.whl
+          uv venv --python "$(command -v python)" "$RUNNER_TEMP/cpu"
+          uv pip install --python "$RUNNER_TEMP/cpu/bin/python" --torch-backend cpu \
+            "$RUNNER_TEMP/dist/"*.whl 'torch==2.15.0+cpu' 'transformers==5.19.0' 'tokenizers==0.23.3'
+          uv pip check --python "$RUNNER_TEMP/cpu/bin/python"
+      - name: Fetch and verify the public checkpoint files
+        run: python -I -S -B scripts/reproduce_comparison.py fetch "$RUNNER_TEMP/models"
+      - name: Run the scripted controls and compare 224 CPU decisions
+        env:
+          MALLOC_ARENA_MAX: "2"
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          umask 077
+          cd "$RUNNER_TEMP"
+          mkdir offline
+          cat > offline/sitecustomize.py <<'PY'
+          import sys
+          from pathlib import Path
+
+          def guard(event, args):
+              if event in {"socket.connect", "socket.getaddrinfo", "socket.sendto"}:
+                  Path(__file__).with_name("blocked").touch()
+                  raise OSError("Offline reproduction")
+
+          sys.addaudithook(guard)
+          PY
+          export PYTHONPATH="$PWD/offline" SHINX_LOG_FILE="$PWD/scanner.log"
+          export XDG_CACHE_HOME="$PWD/cache" XDG_DATA_HOME="$PWD/data" XDG_CONFIG_HOME="$PWD/config"
+          export HF_HOME="$PWD/hf" HF_HUB_OFFLINE=1 LITELLM_LOCAL_MODEL_COST_MAP=True
+          cpu/bin/python -c 'import sys, platform; print(platform.platform(), sys.version); assert "sitecustomize" in sys.modules'
+          cpu/bin/python "$GITHUB_WORKSPACE/scripts/reproduce_comparison.py" run models runs
+          test ! -e offline/blocked
