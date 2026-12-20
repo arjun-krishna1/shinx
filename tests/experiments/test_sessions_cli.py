@@ -14,6 +14,7 @@ from shinx.experiments import cli, sessions
         ("simulate", "simulation", 32),
         ("scope", "side-effects", 32),
         ("ambiguity", "ambiguity", 64),
+        ("answer-use", "answer-use", 128),
         ("calibrate", "calibration", 128),
     ],
 )
@@ -51,6 +52,7 @@ def test_run_and_replay(tmp_path, capsys, command, kind, limit, target):
         ("simulate", 31),
         ("scope", 31),
         ("ambiguity", 63),
+        ("answer-use", 127),
         ("calibrate", 127),
     ],
 )
@@ -80,6 +82,7 @@ def test_over_limit_fails_before_model_or_output(tmp_path, command, limit, monke
         ("ambiguity", "ambiguity", 48),
         ("simulate", "simulation", 32),
         ("scope", "side-effects", 32),
+        ("answer-use", "answer-use", 128),
         ("calibrate", "calibration", 128),
     ],
 )

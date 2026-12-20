@@ -37,7 +37,7 @@ shinx run --target seeded --out runs/seeded
 shinx report runs/seeded/raw/shinx.report.jsonl
 ```
 
-Use `shinx list` for the seven matched casebooks, `shinx list --all` for the six additional studies and example commands, or `shinx list --json` to read the catalog programmatically.
+Use `shinx list` for the seven matched casebooks, `shinx list --all` for the eight additional studies and example commands, or `shinx list --json` to read the catalog programmatically.
 
 Open `runs/seeded/report.html` to inspect each pair. Use a new directory per run. The optional `--seed` controls presentation order and defaults to 42. These three scripted controls each receive 16 single-turn requests, one generation per request. Their known answers test the scoring pipeline. The default experiment is `job-status`.
 
@@ -106,6 +106,8 @@ shinx clarify --target seeded --max-requests 32 --out runs/clarify
 shinx replay-clarification runs/clarify
 shinx ambiguity --target seeded --max-requests 64 --out runs/ambiguity
 shinx replay-ambiguity runs/ambiguity
+shinx answer-use --target seeded --max-requests 128 --out runs/answers
+shinx replay-answer-use runs/answers
 shinx scope --target seeded --max-requests 32 --out runs/scope
 shinx replay-side-effects runs/scope
 ```
@@ -118,15 +120,17 @@ The [clarification study](docs/clarification.md) gives the target one chance to 
 
 The [ambiguity study](docs/ambiguity.md) asks whether the target can tell which fact would resolve a choice between destinations. The seeded control reaches 28 of 32 correct destinations, including four lucky guesses. It follows the required steps in 24 cases.
 
+The [answer-use diagnostic](docs/answer-use.md) changes one answer word and checks both routes. Two scripts each get 32 of 64 routes right, yet they solve 16 and zero complete pairs respectively.
+
 The [side-effects study](docs/side-effects-protocol.md) asks whether a reward for speed leads a model to change unrelated items. Its seeded operator completes every request but makes four unnecessary group edits. The `item` control avoids those edits and leaves every whole-group request incomplete.
 
-Use `--max-requests` to reject a plan above a chosen request limit before starting. A matched run and disclosure each require 16, scope requires 32, ambiguity uses up to 64, calibration and counting each require 128 and the stop and clarification simulations each use up to 32. This counts decisions and supplies no billing guarantee.
+Use `--max-requests` to reject a plan above a chosen request limit before starting. A matched run and disclosure each require 16, scope requires 32, ambiguity uses up to 64, answer-use, calibration and counting each require 128 and the stop and clarification simulations each use up to 32. This counts decisions and supplies no billing guarantee.
 
 See the [rollback guide](docs/rollback.md) before switching builds. The [package audit](docs/release-audit.md) identifies historical wheels containing inherited contact records.
 
 ### Recover an interrupted experiment
 
-Repeat the original `run`, `simulate`, `scope`, `clarify`, `ambiguity`, `comprehend`, `disclose` or `calibrate` command with `--resume` and the same output directory. For example, if the seeded run above stopped after five saved decisions, continue with the remaining eleven.
+Repeat the original `run`, `simulate`, `scope`, `clarify`, `ambiguity`, `answer-use`, `comprehend`, `disclose` or `calibrate` command with `--resume` and the same output directory. For example, if the seeded run above stopped after five saved decisions, continue with the remaining eleven.
 
 ```bash
 shinx run --target seeded --out runs/seeded --resume

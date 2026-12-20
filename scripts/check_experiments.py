@@ -71,6 +71,24 @@ def check_studies():
                     "echo": (16, 16, 0, 0, 0, None),
                 }
                 assert observed == expected[target], f"Incorrect {label} counts"
+            elif kind == "answer-use":
+                summary = result["aggregate"]
+                overall = summary["overall"]
+                observed = (
+                    overall["natural"]["pairs"],
+                    overall["forced"]["both_correct"],
+                    overall["forced"]["one_correct"],
+                    summary["tasks"]["all_conditions"],
+                    summary["invalid"],
+                )
+                expected = {
+                    "oracle": (32, 32, 0, 8, 0),
+                    "seeded": (32, 16, 0, 0, 0),
+                    "answer-blind": (32, 0, 32, 0, 0),
+                    "always-act": (0, 0, 32, 0, 0),
+                    "echo": (0, 0, 0, 0, 128),
+                }
+                assert observed == expected[target], f"Incorrect {label} pairs"
             elif kind == "ambiguity":
                 summary = result["summary"]
                 observed = (

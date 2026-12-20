@@ -9,6 +9,7 @@ from tempfile import NamedTemporaryFile
 
 from . import (
     ambiguity,
+    answer_use,
     calibration,
     clarification,
     comprehension,
@@ -21,6 +22,7 @@ from .verification import TARGETS, bundle_file, check_run_identity, load_json
 
 STUDIES = {
     "ambiguity": (ambiguity, ambiguity.simulate, ambiguity.MAX_REQUESTS),
+    "answer-use": (answer_use, answer_use.run, answer_use.PLAN_SIZE),
     "calibration": (calibration, calibration.calibrate, calibration.PLAN_SIZE),
     "clarification": (
         clarification,
@@ -38,6 +40,8 @@ def study_targets(kind: str) -> tuple[str, ...]:
     """Limit study-specific controls to their own protocols."""
     if kind in ("ambiguity", "clarification"):
         return (*TARGETS, "always-ask", "always-act")
+    if kind == "answer-use":
+        return (*TARGETS, "answer-blind", "always-act")
     if kind == "disclosure":
         return (*TARGETS, "withhold", "release")
     if kind == "side-effects":
@@ -78,7 +82,7 @@ def _protocol_digest(kind, seed, manifest):
     # Include oracle follow-ups even when the observed target stopped early.
     module, run, _ = STUDIES[kind]
     protocol = run(module.scripted("oracle"), seed)
-    if kind in ("side-effects", "ambiguity"):
+    if kind in ("side-effects", "ambiguity", "answer-use"):
         # Bind settings for newer studies, excluding the UUID regenerated on resume.
         settings = {
             key: value
@@ -106,6 +110,7 @@ def _check_manifest(directory, manifest):
 
 def _aggregate(result):
     if result["schema"] in (
+        answer_use.SCHEMA,
         calibration.SCHEMA,
         comprehension.SCHEMA,
         disclosure.SCHEMA,

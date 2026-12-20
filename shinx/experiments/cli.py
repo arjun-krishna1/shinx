@@ -25,6 +25,7 @@ STUDY_COMMANDS = {
     "simulate": "simulation",
     "clarify": "clarification",
     "ambiguity": "ambiguity",
+    "answer-use": "answer-use",
     "calibrate": "calibration",
     "comprehend": "comprehension",
     "disclose": "disclosure",
@@ -292,6 +293,11 @@ def main(argv=None) -> int:
         commands,
         "ambiguity",
         help="Choose the question that resolves conflicting destinations",
+    )
+    add_command(
+        commands,
+        "answer-use",
+        help="Check whether opposite clarification answers lead to both correct routes",
     )
     add_command(
         commands,
