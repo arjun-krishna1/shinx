@@ -243,3 +243,24 @@ def test_complete_declines_can_lock_without_exact_credit():
     rounds[-1][1]["reader-2"].pop()
     with pytest.raises(ValueError, match="Missing responses"):
         pilot.lock(4, rounds, retained[:-1])
+
+
+def test_format_only_reasons_cannot_lock_or_close():
+    rounds, retained, pairs, observed = _history()
+    reader = pilot.READERS[0]
+    item = rounds[0][1][reader][0]
+    original = item.copy()
+    item.clear()
+    item.update(id=original["id"], status="declined", reason="\u200b")
+    with pytest.raises(ValueError, match="reason"):
+        pilot.lock(1, rounds[:1], retained[:1])
+    item.clear()
+    item.update(original)
+    pair = pairs[reader][0][1]
+    pair.update(status="issue", reason="\ufeff\u200d")
+    with pytest.raises(ValueError, match="reason"):
+        pilot.close(rounds, retained, pairs, observed)
+    pair.update(reason="لا يمكن التحقق")
+    args = rounds, retained, pairs, observed
+    receipts = pilot.close(*args)
+    assert pilot.replay(*args, receipts)["initial"]["pairs"]["issue"] == 1

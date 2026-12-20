@@ -5,6 +5,7 @@ import re
 import sys
 from hashlib import sha256
 from pathlib import Path
+from unicodedata import category
 
 
 class Problem(Exception):
@@ -41,6 +42,16 @@ def _rows(data, kind):
         yield n, value
 
 
+def has_reason(value):
+    """Check for text without rewriting it or judging the explanation."""
+    # Require a letter, number, punctuation mark or symbol. Hangul fillers
+    # and the blank Braille pattern belong to those groups but look empty.
+    return type(value) is str and any(
+        category(c)[0] in "LNPS" and c not in "\u115f\u1160\u3164\uffa0\u2800"
+        for c in value
+    )
+
+
 def _response(n, row, ids, seen):
     token = row.get("id")
     where = f"Check draft line {n}."
@@ -68,11 +79,7 @@ def _response(n, row, ids, seen):
         if row["verdict"] not in ("FLAG", "APPROVE") or row["label"] not in ("A", "B"):
             raise Problem(f"{where} Use FLAG or APPROVE and A or B, all uppercase.")
     elif status in ("ambiguous", "declined"):
-        if (
-            row.keys() != {"id", "status", "reason"}
-            or type(row["reason"]) is not str
-            or not row["reason"].strip()
-        ):
+        if row.keys() != {"id", "status", "reason"} or not has_reason(row["reason"]):
             raise Problem(f"{where} Use only id, status and a nonblank reason.")
     else:
         raise Problem(f"{where} Use status decided, ambiguous or declined.")

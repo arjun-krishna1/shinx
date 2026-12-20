@@ -258,3 +258,12 @@ def test_recursion_failure_is_invalid_input_not_a_score(trial, monkeypatch, caps
         output = capsys.readouterr()
         assert failure.value.code == 2 and not output.out
         assert "private" not in output.err and "Traceback" not in output.err
+
+
+def test_format_only_reason_cannot_complete_practice(trial):
+    _, path, _ = trial
+    rows = _rows(path)
+    next(row for row in rows if row["status"] == "ambiguous")["reason"] = "\u200b"
+    _save(path, rows)
+    with pytest.raises(ValueError, match="reason"):
+        practice.check(*trial)

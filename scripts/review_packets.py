@@ -14,10 +14,13 @@ from hashlib import file_digest, sha256
 from pathlib import Path
 
 if __package__:
+    from .check_reader import has_reason
     from shinx.experiments.designs import get_design
     from shinx.experiments.verification import plan_bytes
 else:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shinx"))
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from check_reader import has_reason
     from experiments.designs import get_design
     from experiments.verification import plan_bytes
 
@@ -238,8 +241,7 @@ def _submission_rows(rows, mapping):
         elif (
             row.get("status") not in ("ambiguous", "declined")
             or row.keys() != {"id", "status", "reason"}
-            or not isinstance(row["reason"], str)
-            or not row["reason"].strip()
+            or not has_reason(row["reason"])
         ):
             raise ValueError("Expected a decision or an ambiguity or decline reason")
         responses[mapping[token]] = row

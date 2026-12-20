@@ -53,8 +53,7 @@ def _pairs(rows, assigned):
         elif (
             status not in ("issue", "declined")
             or set(row) != {"id", "status", "reason"}
-            or type(row["reason"]) is not str
-            or not row["reason"].strip()
+            or not rounds.packets.has_reason(row["reason"])
         ):
             raise ValueError("Expected pair decision and reason")
         result[token] = status

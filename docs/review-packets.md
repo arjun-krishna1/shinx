@@ -75,6 +75,11 @@ Use UTF-8 JSON Lines with one object per response. Use exactly the fields for th
 | `ambiguous` | `id` and a nonblank string `reason` explaining the ambiguity |
 | `declined` | `id` and a nonblank string `reason` explaining the decision to abstain |
 
+The offline checker and coordinator reject reasons containing only
+whitespace, formatting controls, combining marks or common blank fillers.
+They preserve submitted text. Punctuation alone can pass the format check.
+A reviewer must still judge whether the explanation supports the decision.
+
 Omit a missing review. Never fill it in from the key. Lock each reader's original responses before the next round, hide previous answers and withhold feedback. Keep originals unchanged, including reasons for abstention. Store locked copies in two private directories outside the packets, `$work/locked-1` and `$work/locked-2`. Each must contain only `round-1.jsonl` through `round-4.jsonl`, one response file per round. Use separate regular files without symbolic or hard links. An explicitly submitted empty file counts as four missing reviews. A missing file stops the check.
 
 ## Check locked submissions

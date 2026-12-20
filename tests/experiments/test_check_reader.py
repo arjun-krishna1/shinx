@@ -176,3 +176,32 @@ def test_no_defaults_and_wrong_worksheet_shape(tmp_path):
             and not result.stdout
             and "private" not in result.stderr
         )
+
+
+def test_reason_presence_matches_standalone_reader(handoff, tmp_path):
+    source, _ = handoff
+    folder = tmp_path / "reader"
+    folder.mkdir()
+    copyfile(reader.__file__, folder / "check_reader.py")
+    sheet = folder / "sheet"
+    copyfile(source, sheet)
+    rows, digest = packets._read(sheet)
+    ids = {r["id"]: r["id"] for r in rows}
+    draft = folder / "draft"
+    valid = ("不明", "e\u0301chec", "نمی\u200cدانم", "모호함")
+    blank = ("\u200b", "\u200f\ufeff\t\x00", "\u0301\ufe0f", "\u2800\u3164")
+    for reason in blank + valid:
+        line = dict(id=rows[0]["id"], status="declined", reason=reason)
+        data = json.dumps(line, ensure_ascii=False).encode("utf8") + b"\n"
+        draft.write_bytes(data)
+        result = _run(sheet, digest, draft.name)
+        if reason in valid:
+            assert result.returncode == 1 and "Found 1/4" in result.stdout
+            assert packets._submission(draft, ids)[line["id"]] == line
+        else:
+            assert result.returncode == 2 and "nonblank reason" in result.stderr
+            with pytest.raises(ValueError, match="reason"):
+                packets._submission(draft, ids)
+        assert (
+            reason not in result.stdout + result.stderr and draft.read_bytes() == data
+        )

@@ -146,6 +146,7 @@ def test_foreign_and_duplicate_ids(stage, other):
     [
         dict(status="issue"),
         dict(status="declined", reason=" "),
+        dict(status="declined", reason="\u200b"),
         dict(reason="unexpected"),
         dict(status="ambiguous", reason="reason"),
     ],
