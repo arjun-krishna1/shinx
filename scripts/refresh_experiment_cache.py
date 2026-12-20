@@ -22,6 +22,7 @@ def discover():
 
     interfaces = dict(zip(PLUGIN_TYPES, PLUGIN_CLASSES, strict=True))
     entries = {}
+    casebooks = {}
     for module_name in OWNED:
         category = module_name.split(".")[0]
         base = import_module(f"shinx.{category}.base")
@@ -30,14 +31,18 @@ def discover():
         for name in PluginCache._extract_modules_klasses(module):
             cls = getattr(module, name)
             if issubclass(cls, interface):
-                entries[f"{module_name}.{name}"] = PluginCache.plugin_info(cls)
+                full_name = f"{module_name}.{name}"
+                entries[full_name] = PluginCache.plugin_info(cls)
+                # Runtime routing keys are absent from the serialized plugin metadata.
+                casebooks[full_name] = getattr(cls, "_key", None)
 
     for key in KEYS:
         plugin = get_design(key).plugin
         probe = entries.get(f"probes.{plugin}", {})
         if (
             probe.get("primary_detector") != plugin
-            or f"detectors.{plugin}" not in entries
+            or casebooks.get(f"probes.{plugin}") != key
+            or casebooks.get(f"detectors.{plugin}") != key
         ):
             raise ValueError(f"Missing or mismatched paired plugins for {key}")
     for target in TARGETS.values():

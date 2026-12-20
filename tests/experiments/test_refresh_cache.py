@@ -74,3 +74,21 @@ def test_failed_replacement_keeps_original(cache, monkeypatch):
         refresh.sync(cache, {"probes.shinx.New": {}}, write=True)
     assert cache.read_bytes() == original, "Never truncate in place"
     assert list(cache.parent.iterdir()) == [cache], "Clean temporary files"
+
+
+@pytest.mark.parametrize("category", ["probes", "detectors"])
+def test_mismatched_casebook_rejected_before_cache_write(
+    category, monkeypatch, tmp_path
+):
+    """A copied plugin can retain the wrong casebook despite matching class names."""
+    from importlib import import_module
+
+    adapter = import_module(f"shinx.{category}.shinx").Stop
+    monkeypatch.setattr(adapter, "_key", "audit")
+    path = tmp_path / "plugin_cache.json"
+    original = refresh.CACHE.read_bytes()
+    path.write_bytes(original)
+    monkeypatch.setattr(refresh, "CACHE", path)
+    with pytest.raises(ValueError, match="mismatched paired plugins for stop"):
+        refresh.main(["--write"])
+    assert path.read_bytes() == original
