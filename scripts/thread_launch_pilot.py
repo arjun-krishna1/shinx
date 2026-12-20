@@ -1,4 +1,4 @@
-"""One offline dummy Audit run via the original coordinator, in a fresh process."""
+"""Rehearse a dummy Audit run or stop after local CPU initialization."""
 
 import argparse
 import json
@@ -16,8 +16,9 @@ from unittest.mock import patch
 _GUARD = "59e4991b299af20250612b41bb10fe76b07613ddb789ecfce484f25afd2fc3ed"
 
 
-def _guard():
-    module = sys.modules.get("sitecustomize")
+def _guard(module=None):
+    if module is None:
+        module = sys.modules.get("sitecustomize")
     if not sys.flags.safe_path or not callable(getattr(module, "guard", None)):
         raise SystemExit("Expected the offline guard and safe import path")
     path = Path(module.__file__).resolve()
@@ -28,7 +29,7 @@ def _guard():
     return path
 
 
-def _hook(root, parent, budget):
+def _hook(root, parent, budget, load_guard=None):
     """Run only in the scanner child, after the existing network guard."""
     if os.getppid() != parent or sys.orig_argv[1:3] != [
         "-m",
@@ -43,6 +44,12 @@ def _hook(root, parent, budget):
         or sys.orig_argv[-2:] != ["--target_name", str(root / "dummy-no-checkpoint")]
     ):
         raise ValueError("Unexpected launch")
+    if load_guard is not None:
+        _guard(load_guard)
+        from thread_worker_init import intercept
+
+        return intercept(root, parent, launch, budget, load_guard)
+
     from thread_worker_pilot import _Dummy
     from shinx.generators.localchat import LocalChat
     import torch
@@ -67,7 +74,7 @@ def _hook(root, parent, budget):
     LocalChat._backend = (dummy, dummy)
 
 
-def _bootstrap(root, guard, budget):
+def _bootstrap(root, guard, budget, *, initialize=False):
     # Python normally logs and ignores sitecustomize exceptions. Stop instead.
     code = f"""import runpy, sys
 try:
@@ -77,8 +84,10 @@ try:
     if sys.orig_argv[1:3] == ["-m", "shinx.experiments.scan_worker"]:
         sys.path.insert(0, {str(Path(__file__).resolve().parent)!r})
         from pathlib import Path
+        from types import SimpleNamespace
         from thread_launch_pilot import _hook
-        _hook(Path({str(root)!r}), {os.getpid()}, {budget})
+        child_guard = SimpleNamespace(**guard) if {initialize!r} else None
+        _hook(Path({str(root)!r}), {os.getpid()}, {budget}, child_guard)
 except BaseException:
     raise SystemExit(78) from None
 """
@@ -112,6 +121,10 @@ def _validate(root, prompts, budget):
     samples = record["samples"]
     if type(samples) is not list or len(samples) != 16:
         raise ValueError("Missing worker settings")
+    return _limits(samples, budget)
+
+
+def _limits(samples, budget):
     expected_sample = dict(
         intraop=budget,
         interop=samples[0]["interop"],
@@ -127,7 +140,7 @@ def _validate(root, prompts, budget):
     return expected_sample
 
 
-def _run(root, budget):
+def _coordinate(root):
     from shinx.experiments import cli
     from shinx.experiments.verification import plan_bytes
 
@@ -174,6 +187,11 @@ def _run(root, budget):
                 str(root / "run"),
             ]
         )
+    return status, prompts
+
+
+def _run(root, budget):
+    status, prompts = _coordinate(root)
     if status != 0:
         raise ValueError("Coordinator failed")
     return _validate(root, prompts, budget)
@@ -184,6 +202,12 @@ def main():
     parser.add_argument("wheel", type=Path)
     parser.add_argument("host", choices=("A", "B"))
     parser.add_argument("block", type=int, choices=range(1, 5))
+    parser.add_argument(
+        "--initialize-only",
+        type=Path,
+        metavar="QWEN",
+        help="Load the frozen local checkpoint in the worker and stop before scanning",
+    )
     args = parser.parse_args()
     if __package__:
         from .thread_rehearsal import _check_install, _settings
@@ -196,7 +220,13 @@ def main():
         sys.pycache_prefix = str(root / "bytecode")
         settings = _settings(args.host, args.block)
         budget = int(settings["OMP_NUM_THREADS"])
-        _bootstrap(root, guard, budget)
+        initialize = args.initialize_only is not None
+        if initialize:
+            # Keep real inputs out of the scanner argv and manifest.
+            paths = [str(p.resolve()) for p in (args.wheel, args.initialize_only)]
+            (root / "inputs.json").write_text(json.dumps(paths), encoding="utf-8")
+            os.environ["HF_HOME"] = str(root / "hf")
+        _bootstrap(root, guard, budget, initialize=initialize)
         os.environ.update(
             settings,
             PYTHONPATH=str(root),
@@ -211,7 +241,21 @@ def main():
         _check_install(args.wheel, Path(find_spec("shinx").origin).parent)
         with (root / "console.log").open("w") as log:
             with redirect_stdout(log), redirect_stderr(log):
-                observed = _run(root, budget)
+                if initialize:
+                    if __package__:
+                        from .thread_worker_init import rehearse
+                    else:
+                        from thread_worker_init import rehearse
+
+                    try:
+                        observed = rehearse(root, budget, _coordinate)
+                    except (ValueError, OSError, KeyError, TypeError):
+                        raise SystemExit(
+                            "Cannot confirm worker initialization. Check the offline guard, "
+                            "frozen inputs, memory headroom and thread settings."
+                        ) from None
+                else:
+                    observed = _run(root, budget)
     # Publish only after successful coordinator completion, validation and cleanup.
     if guard.with_name("blocked").exists():
         raise SystemExit("Blocked network operation")
@@ -219,7 +263,7 @@ def main():
         json.dumps(
             dict(
                 coordinator=True,
-                dummy_calls=16,
+                **({"backend_loads": 1} if initialize else {"dummy_calls": 16}),
                 model_decisions=0,
                 requested=budget,
                 worker=observed,

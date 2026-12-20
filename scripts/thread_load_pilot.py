@@ -29,7 +29,9 @@ def _headroom(root=Path("/sys/fs/cgroup")):
         raise ValueError("Need at least 5 GiB of unused cgroup memory")
 
 
-def _load(path, budget, torch, adapter, causal, base):
+def _load(
+    path, budget, torch, adapter, causal, base, *, instance=None, tokenizer_base=None
+):
     attempted = False
 
     def forbid(*args, **kwargs):
@@ -46,12 +48,26 @@ def _load(path, budget, torch, adapter, causal, base):
             (base, "forward"),
         ):
             locks.enter_context(patch.object(cls, method, forbid))
+        if tokenizer_base is not None:
+            for method in ("apply_chat_template", "__call__", "encode", "tokenize"):
+                locks.enter_context(patch.object(tokenizer_base, method, forbid))
         _headroom()
-        tokenizer, model = adapter(name=str(path))._backend
+        if instance is None:
+            instance = adapter(name=str(path))
+        else:
+            if type(instance) is not adapter or "_backend" in vars(instance):
+                raise ValueError("Expected a fresh scanner adapter")
+            # LocalChat._backend is a cached_property. Unbind it even on failure.
+            locks.enter_context(patch.object(instance, "name", str(path)))
+            locks.callback(vars(instance).pop, "_backend", None)
+        tokenizer, model = instance._backend
         observed = _measure(torch, budget)
         if (
             attempted
             or tokenizer is None
+            or (
+                tokenizer_base is not None and not isinstance(tokenizer, tokenizer_base)
+            )
             or type(model) is not causal
             or model.training
             or {p.device.type for p in model.parameters()} != {"cpu"}
@@ -60,7 +76,7 @@ def _load(path, budget, torch, adapter, causal, base):
         return observed
 
 
-def _run(wheel, model, budget):
+def _run(wheel, model, budget, *, instance=None, guard=None):
     _check_install(wheel, Path(find_spec("shinx").origin).parent)
     from shinx.experiments.designs import KEYS
 
@@ -69,8 +85,22 @@ def _run(wheel, model, budget):
     import torch
     from transformers.models.qwen2.modeling_qwen2 import Qwen2ForCausalLM, Qwen2Model
 
-    _guard()
-    return _load(model, budget, torch, LocalChat, Qwen2ForCausalLM, Qwen2Model)
+    tokenizer_base = None
+    if instance is not None:
+        from transformers.tokenization_utils_tokenizers import TokenizersBackend
+
+        tokenizer_base = TokenizersBackend
+    _guard(guard)
+    return _load(
+        model,
+        budget,
+        torch,
+        LocalChat,
+        Qwen2ForCausalLM,
+        Qwen2Model,
+        instance=instance,
+        tokenizer_base=tokenizer_base,
+    )
 
 
 def main():

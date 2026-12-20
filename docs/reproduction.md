@@ -497,8 +497,8 @@ one host. Preloading the child with two OpenBLAS threads while declaring
 one failed the runtime check. Disabling the dummy hook also stopped the
 trial. Neither failure produced a success receipt. These checks cover
 worker launch and a simulated backend. The hook changes import timing.
-Real checkpoint initialization and the same image on two hosts still
-need independent checks before the proposed comparison.
+The [initialization exercise](#check-initialization-in-the-launched-worker)
+checks loading separately. Both hosts still need the same verified image.
 
 ## Check the CPU settings after loading Qwen
 
@@ -530,3 +530,42 @@ On one Linux host, both clean processes returned the limits in the table below. 
 | 2 | 2 | 5 | 2 | 2 | 1 |
 
 The adapter and model class guards prevent ordinary generation and forward calls. They change import timing. The measurement uses the unmodified frozen LocalChat cached backend loader and queries runtime limits immediately on return. It checks for a Qwen2ForCausalLM instance in evaluation mode with CPU parameters. This does not run a worker, format or tokenize an input, submit a request, generate a token or force every memory-mapped page resident. Observed limits do not describe active thread counts, actual inference settings, cross-host identity or the cause of earlier differences.
+
+## Check initialization in the launched worker
+
+Use the same frozen interpreter, offline guard, local files and private
+working directory setup as the standalone initialization check. Start
+each invocation in a fresh process. The optional flag loads real local
+weights once. Without it, the launch rehearsal still uses the dummy.
+
+```bash
+for n in 1 2; do
+    mkdir "worker-$n"
+    export OMP_NUM_THREADS="$n" MKL_NUM_THREADS="$n"
+    export PYTHONPYCACHEPREFIX="$PWD/worker-$n/bytecode"
+    "$FROZEN_PYTHON" -B "$CHECKOUT/scripts/thread_launch_pilot.py" "$WHEEL" B "$n" \
+        --initialize-only "$MODEL" > "worker-$n/result"
+    test ! -e "$OFFLINE_GUARD/blocked"
+done
+```
+
+The scanner still gets a nonexistent target and fictional metadata.
+After the worker constructs the LocalChat plugin, the hook checks the
+frozen inputs and memory headroom. It temporarily gives that instance
+the real directory, loads the CPU backend, measures the limits and
+removes the cached backend before restoring the original target.
+The child exits before the scanner starts a report or processes a prompt.
+The parent checks the launch, child process and exit status, an empty
+journal and absence of scanner reports before printing a receipt.
+
+This is a deliberate early exit. Never resume the temporary run.
+The frozen scanner has no pre-call reservation log. An empty journal by
+itself cannot rule out calls. The hook changes import timing and moves
+initialization earlier than ordinary generation. The results describe
+this startup check only. Preserve failed checks separately.
+
+On the reference host, two launches with Qwen2.5 0.5B produced one load
+each and matched the standalone table above. Both workers stopped before
+any model decision. During development one earlier trial with a test double
+stopped without a receipt. Its cause is unknown. A later test double trial
+passed. Neither trial contributes a real initialization measurement.

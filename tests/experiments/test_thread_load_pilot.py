@@ -71,3 +71,61 @@ def test_forbid_even_if_loader_swallows_failure(monkeypatch, method):
     monkeypatch.setattr(pilot, "_measure", lambda *args: {})
     with pytest.raises(ValueError, match="backend"):
         pilot._load("fake", 1, None, Broken, Fake, Fake)
+
+
+@pytest.mark.parametrize(
+    "method", ["ok", "measure", "apply_chat_template", "__call__", "encode", "tokenize"]
+)
+def test_scanner_instance_restored_after_load(monkeypatch, method):
+    from functools import cached_property
+
+    events = []
+
+    class Tokens:
+        def reject(self):
+            pytest.fail("Unexpected tokenization")
+
+        apply_chat_template = __call__ = encode = tokenize = reject
+
+    class Plugin(Adapter):
+        @cached_property
+        def _backend(self):
+            events.append(self.name)
+            if method not in ("ok", "measure"):
+                getattr(Tokens(), method)()
+            return Tokens(), Fake()
+
+    def measure(*args):
+        if method == "measure":
+            raise ValueError("Failed measurement")
+        return {}
+
+    monkeypatch.setattr(pilot, "_headroom", lambda: None)
+    monkeypatch.setattr(pilot, "_measure", measure)
+    instance = Plugin("nonexistent")
+
+    def load():
+        return pilot._load(
+            "private",
+            1,
+            None,
+            Plugin,
+            Fake,
+            Fake,
+            instance=instance,
+            tokenizer_base=Tokens,
+        )
+
+    if method == "ok":
+        assert load() == {}
+    elif method == "measure":
+        with pytest.raises(ValueError):
+            load()
+    else:
+        with pytest.raises(SystemExit, match="inference"):
+            load()
+    assert events == ["private"]
+    assert vars(instance) == {"name": "nonexistent"}
+    instance._backend = object()
+    with pytest.raises(ValueError, match="fresh"):
+        load()
