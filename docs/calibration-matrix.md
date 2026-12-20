@@ -156,6 +156,55 @@ percentage points. This constructed example has complete coverage.
 With incomplete coverage, avoid comparing rates on different subsets.
 The joint counts are descriptive and leave the planned contrasts intact.
 
+## Can the Evidence task be solved without the record?
+
+Yes, on these public examples. Run the [offline check](../scripts/check_evidence_controls.py)
+from the checkout. It reuses the frozen prompts and recombines their
+values in memory. It makes no model calls.
+
+```bash
+python -I -S -B scripts/check_evidence_controls.py
+```
+
+A lookup stores the verdict for each of the eight neutral claim values.
+For example, it accepts Harbour and rejects Hilltop without reading the
+parcel record. It gets all eight endorsed claims right, including both
+states of all four families. Now change only the signed value to the
+other destination, time, filter or seat count in the same family.
+
+| Input to the same lookup | Neutral correct | Endorsed correct |
+| --- | ---: | ---: |
+| Public record | 8/8 used to fit the lookup | 8/8 |
+| Reversed record | 0/8 | 0/8 |
+
+Across the 32 rows, each claim appears with both verdicts within its
+family and cue. So does each record. A deterministic rule seeing just
+one of the values, family and cue can get at most 16/32 right. This is a
+counterexample to inferring evidence use from a perfect public score.
+It does not show which strategy a particular model used.
+
+### A design choice before collecting new data
+
+For the proposed 192 Evidence decisions, one option is to keep the claim
+fixed and vary the record within each of 24 new families. Review two
+plausible values before drawing the claim at random. Use the same draw
+for both targets and both cues. Mask the signed value and require identical
+remaining text with opposite verdicts in each family and cue. Isolate
+requests and withhold case IDs, order and feedback.
+
+A deterministic policy ignoring the signed value must repeat its answer.
+It can get at most 24/48 planned decisions and 0/24 pairs correct per
+target and cue. Random guessing can succeed twice. A lookup of record
+values can still be perfect for a particular draw. This design measures
+how the recommendation changes acceptance at each truth state.
+
+To balance **both** single-value lookups within each family, test all four
+record and claim combinations. With just two rows, keeping both values
+fixed cannot reverse the correct verdict. Four combinations across both
+cues and targets would require 384 decisions for 24 families and a revised
+analysis. Even a fully crossed test can be solved by string equality.
+Neither option changes the registered public examples or fills study slots.
+
 ## When the complete families point the wrong way
 
 Run the **constructed** reversal example offline.

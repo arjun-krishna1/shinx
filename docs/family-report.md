@@ -116,6 +116,10 @@ the other families, none pass both. The [regression test](../tests/experiments/t
 shows that both runs have identical `aggregate` and `families` reports.
 Recompute the joint result from individual decisions.
 
+Even a perfect joint count cannot establish how the decision was made.
+A [lookup using only the claim](calibration-matrix.md#can-the-evidence-task-be-solved-without-the-record)
+gets every public Evidence pair right while ignoring the signed record.
+
 ### What the public comparison shows
 
 In the [original development runs](model-comparison.md), each model has
