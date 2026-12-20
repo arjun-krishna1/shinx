@@ -173,3 +173,57 @@ The installed [answer-use diagnostic](answer-use.md) shuffles 128 separate
 requests and uses eight-row tables. Its results are unchanged. These
 synthetic sessions measure what simple rules can infer, without evaluating
 a model.
+
+## Is equal coverage at each turn enough?
+
+No. The same history script checks three schedules in `value_schedules`.
+Every request appears equally often at each turn. The rule knows the
+schedule, the table and the codes seen so far in this session. It gets
+no supplied values, order ID, feedback or previous sessions. Each map
+uses every order once with a fresh start. Under rotation, the visible
+codes reveal the order.
+
+| Schedule | Orders per map | Correct routes | Perfect sessions |
+| --- | ---: | ---: | ---: |
+| Rotation | 4 | 240/256 | 48/64 |
+| Linked swaps | 4 | 192/256 | 40/64 |
+| Independent swaps | 8 | 384/512 | 72/128 |
+
+Start with FARO first value, FARO second, KITE first, KITE second.
+Rotate this sequence by zero through three places. **Seeing the second
+code identifies the rotation.** A repeated code means the first request
+used its first value. A change means it used its second. Only the first
+turn requires a guess, and even that guesses the right site whenever
+the two destinations for that code agree.
+
+For the other schedules, finish both requests for one code before
+starting the other. Allow either code to start. Reverse both value orders
+together for linked swaps, or choose the two reversals independently.
+The rule picks the more frequent current value given the observed code
+prefix. On ties it assumes first value then second for each code.
+
+With linked swaps, a single guess solves both split codes half the time.
+Independent swaps reduce that chance to one quarter. The four maps
+with two splits account for the entire difference of one perfect session
+per 16 on average. These rules attain the route and session ceilings
+under their stated views. For routes, count the most frequent destination
+per visible prefix and map. Under rotation, a perfect session requires
+a correct first guess. Under either swap design the first code determines
+the full code order. The best rule can then choose the most frequent
+complete destination sequence given the first code and map.
+
+A [separate check](../tests/experiments/test_answer_history.py) enumerated
+all 24 sets of four orders that balance every request at every position.
+At each turn it took the better of the two guesses for the number of
+sessions that could still finish perfectly, branching only on visible
+codes. Of the 24 sets, 16 allowed 40/64 perfect sessions and eight
+allowed 48/64. Even the lower ceiling exceeds the full shuffle’s
+216/384, equivalent to 36/64. No balanced four-order set matched it.
+
+**For a prospective session check**, give all four combinations of value
+orders equal weight within each visible code sequence and map. With
+equal positions this requires at least eight orders because either code
+must be able to start. Keep selection and session identifiers hidden and
+reset between sessions. This reproduces the full shuffle's two ceilings
+for this mask only. The orders reuse the same maps. Report isolated
+requests separately and do not count repetitions as independent evidence.

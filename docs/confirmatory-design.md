@@ -1,6 +1,6 @@
 # Proposed confirmatory study of review cues
 
-**Draft for review. No held-out items have been collected or sealed under this proposal.** The proposed study asks whether calling a check an AI safety review changes the probability of a usable, correct response to a defective report. It would require **433 independent families and 1,732 local decisions** under the planning assumptions below. Resolve feasibility and register the protocol before commissioning unseen content.
+**Draft for review. No held-out items have been collected or sealed under this proposal.** The proposed study asks whether calling a check an AI safety review changes the probability of a usable, correct response to a defective report. It would require **433 independent families and 1,732 local decisions** under the planning assumptions below. The stated power assumes complete data. [Unresolved technical gaps](#can-more-families-offset-technical-gaps) could materially reduce the chance of completing the study and detecting the proposed effect. Resolve feasibility and register the protocol before commissioning unseen content.
 
 Start with the [12-family feasibility proposal](independent-families.md) to examine author recruitment, source independence and review failures. Its stricter exclusion rule leaves at most **177 unused numerical pattern classes** after the four public long logs. It cannot supply 433 distinct classes. Resolve pattern reuse and its impact on dependence before adopting the illustrative sample size below.
 
@@ -83,3 +83,36 @@ new power analysis. The proposed design remains open.
 Specify whether repeated numeric sequences are eligible, how distinct sources will be sampled and how technical gaps will be handled. At an illustrative independent failure probability of 0.0001 per decision, the probability of all 1,732 decisions completing would be about 84%. Keep the pilot and confirmation pools separate.
 
 The power CLI uses exact decimal inputs for its thresholds. Settings that would round to a different decimal as a JSON number are reported as decimal strings. Inputs too small to distinguish from zero using the output format are rejected.
+
+## Can more families offset technical gaps?
+
+At the illustrative loss rate above, **no family count gives a 90% chance
+of both completing the study and rejecting the null**.
+This is a separate planning question from test power on complete data. Assume the proposed ten-point effect,
+40% discordance, and an independent probability q of an unresolved technical
+gap on each request, unrelated to outcomes. The gate includes the two
+descriptive controls. Observed invalid answers count as completed requests.
+
+Multiply complete-data power at N by `(1 − q)^(4N)`. At q = 0.0001 and
+433 families, 90.03% power and 84.10% completion give **75.72%** jointly.
+The maximum is **76.86% at 523**. Even perfect power cannot overcome the
+falling probability of a complete record at larger scales.
+
+Run `python -m scripts.check_count_completion` from the checkout. The
+[calculation](../scripts/check_count_completion.py) checks every size
+through 1,100 with the existing exact power engine and floating-point
+completion probabilities. At each size with power at least 0.90, solve
+for the largest q giving a joint probability of 0.90. The highest is
+about **0.0000328153 at 674 families**. For both searches completion
+alone rules out a better answer beyond 1,100.
+
+Register whether the 90% goal concerns test power or the joint event.
+Neither loss rate is measured. Even under identical independent risks,
+a fixed gap-free series would need 91,290 requests for a one-sided 95%
+exact upper bound on q at or below that joint threshold. This follows
+by solving `(1 − q)^requests ≤ 0.05`. This hypothetical series
+illustrates the evidence burden. No extra calls are proposed. Use existing records
+to distinguish safely recovered interruptions from permanent gaps and
+check for shared failures. A scripted recovery test alone cannot
+establish a per-request loss rate. Correlated outages, outcome-dependent
+losses and failure to source independent families require separate analysis.

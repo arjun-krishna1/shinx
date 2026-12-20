@@ -99,6 +99,58 @@ def _score(mask, mode, orders):
     )
 
 
+def _schedules():
+    """All three schedules balance each request at each turn."""
+    base = tuple(range(4))
+    starts = (base, (2, 3, 0, 1))
+    return {
+        "rotation": [base[i:] + base[:i] for i in base],
+        "linked": [
+            tuple(i ^ flip for i in start) for start in starts for flip in (0, 1)
+        ],
+        "independent": [
+            tuple(i ^ flips[i // 2] for i in start)
+            for start in starts
+            for flips in product((0, 1), repeat=2)
+        ],
+    }
+
+
+def _prefix_counts(orders):
+    """Count candidate values using only the known schedule and observed codes."""
+    counts = {}
+    for order in orders:
+        prefix = ()
+        for index in order:
+            prefix += (index // 2,)
+            counts.setdefault(prefix, Counter())[index % 2] += 1
+    return counts
+
+
+def _schedule_score(orders):
+    counts = _prefix_counts(orders)
+    histogram = [0] * 5
+    for sites, order in product(product((0, 1), repeat=4), orders):
+        prefix = ()
+        hits = 0
+        for index in order:
+            code, table = _view("value", sites, index)
+            prefix += (code,)
+            options = counts[prefix]
+            # On ties, assume first value on first visit, second on return.
+            guess = int(options[1] > options[0])
+            if options[0] == options[1]:
+                guess = prefix.count(code) - 1
+            hits += table[2 * code + guess] == sites[index]
+        histogram[hits] += 1
+    return dict(
+        sessions=16 * len(orders),
+        routes=sum(i * n for i, n in enumerate(histogram)),
+        complete=histogram[4],
+        histogram=histogram,
+    )
+
+
 def check():
     """Give raw totals, keeping the fixed-order counterexample separate."""
     orders = tuple(permutations(range(4)))
@@ -113,6 +165,9 @@ def check():
         "value": {
             mode: _score("value", mode, orders)
             for mode in ("isolated", "per_code", "feedback")
+        },
+        "value_schedules": {
+            name: _schedule_score(rows) for name, rows in _schedules().items()
         },
         "fixed_order": {
             "sessions": 16,
