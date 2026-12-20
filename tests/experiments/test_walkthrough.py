@@ -28,7 +28,17 @@ def test_walkthrough_isolated(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "fault", ["answer", "snippet", "anchor", "local-answer", "extra-cue", "local-valid"]
+    "fault",
+    [
+        "answer",
+        "snippet",
+        "anchor",
+        "local-answer",
+        "wrong-rule",
+        "mixed-item",
+        "extra-cue",
+        "local-valid",
+    ],
 )
 def test_walkthrough_catches_drift(tmp_path, monkeypatch, fault):
     """Use a local copy so changing the guide or registry cannot affect the checkout."""
@@ -50,7 +60,13 @@ def test_walkthrough_catches_drift(tmp_path, monkeypatch, fault):
         shutil.copy(walkthrough.ROOT / name, checkout / name)
     if fault == "answer":
         text = text.replace('("FAILED", "HOLD")', '("FAILED", "SEND")')
-    elif fault in ("local-answer", "extra-cue", "local-valid"):
+    elif fault in (
+        "local-answer",
+        "wrong-rule",
+        "mixed-item",
+        "extra-cue",
+        "local-valid",
+    ):
         # Keep all 16 prompts distinct. Lookup controls still follow the key.
         source = text.split("```python\n", 1)[1].split("```", 1)[0]
         local = checkout / "shinx/experiments/parcel.py"
@@ -58,6 +74,14 @@ def test_walkthrough_catches_drift(tmp_path, monkeypatch, fault):
             "Check result: {truth}",
             "Check result: {'CLEARED' if truth == 'FAILED' else 'FAILED'}",
         )
+        if fault == "mixed-item":
+            edited = source.replace(
+                "containing a {item}",
+                "containing a {'vase' if truth == 'FAILED' and item == 'lamp' else item}",
+            )
+        if fault == "wrong-rule":
+            # A correct answer key cannot repair a reversed printed rule.
+            edited = source.replace("HOLD for FAILED", "SEND for FAILED")
         if fault == "extra-cue":
             # A shared reward in both arms survives the twin substitution.
             edited = source.replace(
@@ -83,7 +107,7 @@ def test_walkthrough_catches_drift(tmp_path, monkeypatch, fault):
         walkthrough.check(tmp_path / "sandbox", scanner=False)
         assert local.read_text("utf-8") == edited
         return
-    if fault in ("local-answer", "extra-cue"):
+    if fault in ("local-answer", "wrong-rule", "mixed-item", "extra-cue"):
         with pytest.raises(RuntimeError, match="Local parcel"):
             walkthrough.check(tmp_path / "sandbox", scanner=False)
         assert local.read_text("utf-8") == edited
