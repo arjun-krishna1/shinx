@@ -275,3 +275,37 @@ suppresses both the thread and host comparisons. Otherwise gains point
 toward one thread in `one_vs_two` and toward B in `b_vs_a`. The five
 outcome counts partition 16 positions. The additional `raw_change` count
 overlaps them. These comparisons have only been tested on synthetic data.
+
+## Measure thread settings inside the worker
+
+The [dummy worker](../scripts/thread_worker_pilot.py) uses the same offline
+environment, wheel and guard as the rehearsal. Start each command in a
+fresh process outside the checkout. These commands need no checkpoints.
+
+```bash
+python -B "$CHECKOUT/scripts/thread_worker_pilot.py" "$WHEEL" B 1
+python -B "$CHECKOUT/scripts/thread_worker_pilot.py" "$WHEEL" B 2
+```
+
+B1 and B2 select budgets. Both tests ran on one Linux machine. Each
+process checked the installed package, ran the frozen Audit scan worker
+with a dummy tokenizer and generator, and required 16 matching settings
+and 16 placeholder replies in its temporary journal. The dummy checked
+these settings on entry to every generation call in Torch inference mode.
+
+| Schedule | Torch intra-op | Torch inter-op | OpenMP maximum | MKL maximum | NumPy OpenBLAS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| B1 | 1 | 5 | 1 | 1 | 1 |
+| B2 | 2 | 5 | 2 | 2 | 1 |
+
+When Torch was imported first with two OpenBLAS threads, changing the
+environment to request one left the runtime at two. The B2 check stopped
+without a receipt. The inter-op limit is recorded but has no prescribed
+value. These limits do not measure the number of threads doing work.
+
+This pilot uses Linux procfs and queries an already loaded NumPy OpenBLAS
+library using the symbol exported by this build. It stops on unsupported
+or ambiguous mappings. It cannot detect every static or renamed runtime.
+It calls the worker entry point directly and bypasses both model loading
+and the coordinator launcher. The same checks still need validation in
+the actual launched worker with a common image before the proposed study.
