@@ -161,3 +161,40 @@ format. Reproducing those responses leaves the evidence task with only one
 valid decision. Both profiles share a host, libraries and generation backend.
 The different model and task changed together, so this check cannot isolate
 a model effect or establish agreement on other systems.
+
+## Full comparison protocol
+
+The [second-host result](reproduction.md#second-host-result) differed from
+the original. Check the local adapter boundary separately on this host.
+Do not use this exercise to replace that result or explain its cause.
+
+Use the 14 original journal-backed runs from the same-host reproduction.
+The [archive inventory](adapter-archives.json) fixes manifest and journal
+digests and probe identifiers. The [comparison freeze](comparison-freeze.json)
+fixes plans, checkpoint files and settings. Profiles use the checkpoint
+prefix (`qwen-` or `smol-`) followed by the casebook key. The original
+default is still `qwen-audit-ab`. Use the commands above with the chosen
+profile for both preflight and execution. Readers with their own verified
+journals must use `--reproduction` and report that provenance separately.
+
+1. Before the first call, verify all model bundles, all 21 controls, both
+   complete checkpoint directories, the original reports, the 14 profiles
+   and the ordered scanner attempts against each journal and plan. Require
+   tokenizers 0.23.3 and the frozen PyTorch and Transformers builds.
+2. Process Qwen then SmolLM2. For each use job-status, stop, evidence,
+   authorization, audit, audit-ab and audit-ba in order. Load each checkpoint
+   once. Use the same independent decider, greedy CPU settings, two threads
+   and 12-token maximum as above. No filtering by validity. The 224 decisions
+   include 132 invalid answers in the reference, with five wholly invalid
+   runs. Both earlier profiles get fresh decisions in this separate study.
+3. Retain a private dispatch record with profile and ordinal before each
+   call. Compare each reply after the prescribed whitespace trim. Keep
+   counting after a mismatch. Stop on an exception or an uncertain call.
+   Do not resume, retry, substitute or fill missing checks from earlier runs.
+4. Independently check all 14 sets of 16 ordered match flags against their
+   dispatch records and summaries. Report coverage and agreement. Require
+   224/224 for a complete match. Keep per-decision records private.
+
+The checker can test whether these archived strings recur with another
+adapter on the same host. Neither agreement nor disagreement identifies
+the mechanism behind the hosted result.

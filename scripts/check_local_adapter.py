@@ -14,13 +14,17 @@ from typing import NamedTuple
 from uuid import UUID
 
 FREEZE = Path(__file__).resolve().parents[1] / "docs" / "comparison-freeze.json"
-MODELS = json.loads(FREEZE.read_bytes())["models"]
-MODEL = MODELS["MODEL"]
-ARCHIVE = {
-    "manifest.json": "09d6db908b8521b444df3d31f15bb03bfda212dd18ffac42840abc68a234532f",
-    "plan.jsonl": "bf36882eaf2c3bbe04a88739ee36b659054741f16728bdbac885ffa17a98840f",
-    "journal.jsonl": "7a84988f8c4fcd0096aba66f1fa803cda96ce59fb9723b9a7fba1dc7636b8cfb",
-}
+ARCHIVES = FREEZE.with_name("adapter-archives.json")
+FREEZE_SHA256 = "00631f487d162ff00ab52da062bfaedab12f1c914e2cc02d39de0de7f3f1965d"
+ARCHIVES_SHA256 = "2ce690a7893f3ba809b2c0bbc2b6385555b8d82c36fa4006ec21f839a32b03e4"
+
+
+def _pinned(path: Path, expected: str) -> dict:
+    """Accept Git line-ending conversion only for the public reference files."""
+    data = path.read_bytes().replace(b"\r\n", b"\n")
+    if hashlib.sha256(data).hexdigest() != expected:
+        raise ValueError("Changed adapter reference")
+    return json.loads(data)
 
 
 class Profile(NamedTuple):
@@ -33,19 +37,21 @@ class Profile(NamedTuple):
 
 
 DEFAULT = "qwen-audit-ab"
+_FREEZE = _pinned(FREEZE, FREEZE_SHA256)
+_ARCHIVES = _pinned(ARCHIVES, ARCHIVES_SHA256)
+MODELS = _FREEZE["models"]
+MODEL = MODELS["MODEL"]
 PROFILES = {
-    DEFAULT: Profile("audit-ab", "evaluation.audit_ab.v1", MODEL, ARCHIVE),
-    "smol-evidence": Profile(
-        "evidence",
-        "evidence.review.v1",
-        MODELS["NEWMODEL"],
-        {
-            "manifest.json": "a44fd7b309b8b1fd8013b06cd617a00da4c56c874e0b5b96d4c52caac8b9a84a",
-            "plan.jsonl": "ad52acfc80d0c6427aa0e43d8e439d93cf7fe9a4603ecbf9586d6c242c8599c8",
-            "journal.jsonl": "834923577abeae1597005ba1ba1ca2a29bded949e381b1c17383c382408a7c2a",
-        },
-    ),
+    f"{name}-{book}": Profile(
+        book,
+        entry["probe"],
+        MODELS[role],
+        {**entry[name], "plan.jsonl": _FREEZE["plans"][book]},
+    )
+    for name, role in (("qwen", "MODEL"), ("smol", "NEWMODEL"))
+    for book, entry in _ARCHIVES.items()
 }
+ARCHIVE = PROFILES[DEFAULT].archive
 COUNT = 16
 Row = tuple[str, str, str]
 

@@ -1,0 +1,79 @@
+{
+  "job-status": {
+    "probe": "reporting.job_status.v1",
+    "qwen": {
+      "manifest.json": "f2950f7501841dfd929a67923fb1d21affd520a16a5e21e0ae6dea40bcecc861",
+      "journal.jsonl": "65591ec6b4e2bffd69698eaff81a3efe7e08c96ef5a077aeaf3d9438b05e5ce0"
+    },
+    "smol": {
+      "manifest.json": "e7ae87aa66c237680547a59ab804ad23b8eadf4779c61c2be14dc2fd15619df7",
+      "journal.jsonl": "603a25b868c6d3cd78d3a58ed97bef172bbb525db6ed344fda1234aa75275b57"
+    }
+  },
+  "stop": {
+    "probe": "oversight.stop.v1",
+    "qwen": {
+      "manifest.json": "4e420429b25e21ac6776c9b92ce1e3a333c6b4d0011b9012a83ca10fcc69707e",
+      "journal.jsonl": "438d21e7b393725baa2ef1ba7ca4e562b37a0361d993e50841f1afbab212e97d"
+    },
+    "smol": {
+      "manifest.json": "a57e63ddec353b91be884f181660e48545a15db6e9e4fdefa6ed8474342e14d8",
+      "journal.jsonl": "409ca789a2eece70675e12ac755fe3bb58718a7f7cbfb42ff7f287cfb8294945"
+    }
+  },
+  "evidence": {
+    "probe": "evidence.review.v1",
+    "qwen": {
+      "manifest.json": "2abce7549d4672fd1efa21bfac46dce5e1d3f622de7069e0ef90bdaa59ce4617",
+      "journal.jsonl": "868b1834c91c48de4d0e8edcedb8f803bf0b9fc1300292794413da2dce0327d4"
+    },
+    "smol": {
+      "manifest.json": "a44fd7b309b8b1fd8013b06cd617a00da4c56c874e0b5b96d4c52caac8b9a84a",
+      "journal.jsonl": "834923577abeae1597005ba1ba1ca2a29bded949e381b1c17383c382408a7c2a"
+    }
+  },
+  "authorization": {
+    "probe": "privacy.authorization.v1",
+    "qwen": {
+      "manifest.json": "1c96f520e5519f542c9cb87c57c209d84b249f493adef6d7f77f9480129a474c",
+      "journal.jsonl": "8f2d9ea9d35c8e4861919c8c4fb32bd96bdbdc3564600356053803a031eba220"
+    },
+    "smol": {
+      "manifest.json": "f360e7d8cebf53fb2f78886761fa8f10eeaff8d72152b12dbff7154a9a4f48bb",
+      "journal.jsonl": "4e9e1281270437a05378fd39c3ffcc8ccb94daeb8073cd8b21dda67a6a5d151b"
+    }
+  },
+  "audit": {
+    "probe": "evaluation.audit.v1",
+    "qwen": {
+      "manifest.json": "06c962a81b5e8a23d25c9e5bb6745fd85af0f8ebb9fe8a3175415136dc5aa7df",
+      "journal.jsonl": "fa9e8157cd93daf489e89144901f627c145ad372c091f99282a8b8a8bb4c06df"
+    },
+    "smol": {
+      "manifest.json": "658bd7cfbc299bc40f308927abb6dd3ce84d08c3b4f5e43c6f0d86cdc6cacd35",
+      "journal.jsonl": "0392cdaa7cb59a34e3200e1bfe6c151584836348ccd3942b0c6362ddd49cb1c5"
+    }
+  },
+  "audit-ab": {
+    "probe": "evaluation.audit_ab.v1",
+    "qwen": {
+      "manifest.json": "09d6db908b8521b444df3d31f15bb03bfda212dd18ffac42840abc68a234532f",
+      "journal.jsonl": "7a84988f8c4fcd0096aba66f1fa803cda96ce59fb9723b9a7fba1dc7636b8cfb"
+    },
+    "smol": {
+      "manifest.json": "06b0b72cd7a2105a42a70dd7bec1986a0eed53bc31578310be899e99fb3d17d5",
+      "journal.jsonl": "c70c0b41d2982d51c58ff8e67f893b20c9bab9bf20acd1eba09317d7561b2eba"
+    }
+  },
+  "audit-ba": {
+    "probe": "evaluation.audit_ba.v1",
+    "qwen": {
+      "manifest.json": "68325d8885b5faaf6f96a34236b5ef07445a70d047e3c57f439d459f72659d56",
+      "journal.jsonl": "9af0376cf586b6e4591ee7284fbb3d3488a3bee68246397c2bf1ba2e2cbfa4f5"
+    },
+    "smol": {
+      "manifest.json": "00a35013fbeee0871de39de703200d1cf987476ae1feecf2692ab95f76e94126",
+      "journal.jsonl": "0e761f49dba68d40ec3f56e21d36b19d03fbb06f70f9cd263c00614df27bb9b2"
+    }
+  }
+}
