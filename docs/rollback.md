@@ -25,6 +25,25 @@ The interval between saving a reservation and calling the model is deliberately 
 
 Earlier local runs without the schema and dispatch file retain their original resume and replay rules. Before transcript export, losing a whole last record can look like an earlier interruption in those runs. Scripted controls and matched scanner runs keep their existing formats.
 
+For a read-only check of a local diagnostic, pause writers and run
+`python -I -S -B scripts/diagnostic_status.py DIR` from a trusted checkout
+with Python 3.11 or newer. The [inspector](../scripts/diagnostic_status.py)
+takes the journal lock and prints a JSON status and suggested action.
+It loads no model and checks declared metadata only. It cannot confirm
+the installed versions, model files, available budget or authenticity.
+
+| Status | Exit | Interpretation |
+| --- | ---: | --- |
+| `prefix` | 0 | The protocol needs another reply and all recorded reservations match. Check the original settings and budget before resuming. |
+| `export-only` | 0 | All decisions are saved. Resume can complete export without new calls. |
+| `finished` | 0 | Both exports match the journal. Use replay for results. |
+| `legacy-uncertain` | 1 | The older log ends before the protocol does. Do not retry unless independent records account for possible calls. |
+| `blocked` | 2 | The check could not lock or validate the evidence. Follow the printed action and preserve the directory. |
+
+This snapshot cannot reserve the directory after the check ends. Existing
+replay and resume behavior is unchanged. Use `shinx verify` for completed
+matched scanner bundles instead.
+
 The [portable recovery check](../scripts/check_recovery.py) also exercises two real child process exits using a simulated local target. After 11 saved replies out of 32, a stop before the next reservation requires exactly 21 new calls and matching replay. An exit inside the twelfth call leaves 12 reservations and 11 replies. The check requires refusal before another target load, with every file unchanged.
 
 ### Check the final console messages
