@@ -51,6 +51,11 @@ that cue. They preserve recognition. Of the 45 pairs of trial positions,
 the log, allowing a memorised lookup to score 4/4 regardless of worksheet
 shuffle. Even always returning five of ten earns 2/4 per reader.
 
+On the [first proposed draw](count-positions.md) with only the four public
+exclusions and their variants, that same lookup has expected accuracy
+36/103. Answering five beats it at 1/2. This is an exact calculation under
+the proposed distribution, with no actual validation items.
+
 Use this exercise for software checks only. For a prospective assessment,
 register a separate log-only stage on unseen, independently sourced
 families. Avoid releasing the count histogram or a fixed family order.
