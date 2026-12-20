@@ -6,10 +6,19 @@ from pathlib import Path
 from random import Random
 from uuid import uuid4
 
+from .dispatch import check_records
 from .interrupted import check_partial_report
 from .journal import Journal, _lock
 from .sessions import _save
-from .verification import RECOVERY_SCHEMA, _check_control, _match, _uuid, load_json
+from .verification import (
+    LOCAL_RECOVERY_SCHEMA,
+    RECOVERY_SCHEMA,
+    TARGETS,
+    _check_control,
+    _match,
+    _uuid,
+    load_json,
+)
 
 
 def _source_digest():
@@ -41,6 +50,12 @@ def _resume(root, manifest, plan, design):
             if index >= len(cases) or row["prompt"] != cases[index].prompt:
                 raise ValueError(f"Unexpected journal prompt at decision {index + 1}")
             _check_control(design, manifest["target"], cases[index], row["output"])
+        check_records(
+            root,
+            manifest,
+            journal.saved_prefix,
+            required=manifest["recovery"]["schema"] == LOCAL_RECOVERY_SCHEMA,
+        )
         check_partial_report(root, cases, journal.saved_prefix, design)
         archive = root / "interrupted" / str(uuid4())
         archive.mkdir(parents=True)
@@ -53,8 +68,9 @@ def _resume(root, manifest, plan, design):
 @contextmanager
 def scan_bundle(root, manifest, plan, design, resume):
     """Check identity and preserve interrupted raw reports under a fresh UUID."""
+    local = manifest.get("target") == TARGETS["local"]
     manifest["recovery"] = {
-        "schema": RECOVERY_SCHEMA,
+        "schema": LOCAL_RECOVERY_SCHEMA if local else RECOVERY_SCHEMA,
         "code_sha256": _source_digest(),
     }
     if not resume:
@@ -65,6 +81,7 @@ def scan_bundle(root, manifest, plan, design, resume):
         "manifest.json",
         "plan.jsonl",
         "journal.jsonl",
+        "dispatch.jsonl",
         "raw",
         "summary.json",
         "report.html",
@@ -85,6 +102,8 @@ def scan_bundle(root, manifest, plan, design, resume):
                 # Create the journal before publishing a resumable manifest.
                 with Journal(root, resume=False):
                     pass
+                if local:
+                    (root / "dispatch.jsonl").touch(mode=0o600, exist_ok=False)
                 _save(root / "manifest.json", manifest)
             (root / "raw").mkdir()
             launch = str(uuid4())

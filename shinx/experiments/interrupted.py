@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from .analysis import _check_prompt, _observation
-from .sessions import _present
+from .dispatch import _present
 from .verification import _check_conversation, _fields, _object, _string
 
 

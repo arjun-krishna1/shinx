@@ -18,6 +18,7 @@ from .journal import check_journal
 from .report import aggregate
 
 RECOVERY_SCHEMA = "shinx.scan-journal.v1"
+LOCAL_RECOVERY_SCHEMA = "shinx.scan-journal.v2"
 
 TARGETS = {
     "oracle": "shinx.Oracle",
@@ -316,7 +317,13 @@ def verify_scan_journal(
 
 def _check_journal_attempts(root, design, manifest, result, attempts):
     recovery = manifest.get("recovery")
-    _fields(recovery, {"schema": RECOVERY_SCHEMA}, "recovery")
+    local_dispatch = (
+        isinstance(recovery, dict)
+        and recovery.get("schema") == LOCAL_RECOVERY_SCHEMA
+        and manifest["target"] == TARGETS["local"]
+    )
+    expected = LOCAL_RECOVERY_SCHEMA if local_dispatch else RECOVERY_SCHEMA
+    _fields(recovery, {"schema": expected}, "recovery")
     if set(recovery) != {"schema", "code_sha256"} or not re.fullmatch(
         "[a-f0-9]{64}", _string(recovery, "code_sha256")
     ):
@@ -348,9 +355,11 @@ def _check_journal_attempts(root, design, manifest, result, attempts):
         ordered.append(row)
     # Archived attempts only corroborate the final journal. A crash may
     # leave fewer raw rows than durable answers, even an empty report.
+    from .dispatch import check_records
     from .interrupted import check_archives
 
     prefix = check_journal(root, ordered)
+    check_records(root, manifest, prefix, required=local_dispatch)
     check_archives(root, cases, prefix, design)
 
 
@@ -377,6 +386,10 @@ def verified_scan(root: Path) -> VerifiedScan:
         design = _check_plan(root, manifest)
         journal = root / "journal.jsonl"
         if "recovery" not in manifest:
+            from .dispatch import _present
+
+            if _present(root / "dispatch.jsonl"):
+                raise ValueError("Dispatch records without recovery metadata")
             if journal.exists() or journal.is_symlink():
                 raise ValueError("Journal without recovery metadata")
         scanner_id, attempts, records = _check_scanner(root, design, manifest)

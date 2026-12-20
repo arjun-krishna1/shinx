@@ -164,6 +164,7 @@ def _scan(args, design, root, manifest, launch):
         SHINX_SCAN_JOURNAL_DIR=str(root),
         SHINX_SCAN_RESUME="1",  # The parent has already created the journal.
         SHINX_SCAN_LAUNCH=launch,
+        SHINX_SCAN_RUN=manifest["run_id"],
         SHINX_SCAN_CODE=manifest["recovery"]["code_sha256"],
         XDG_CONFIG_HOME=str(raw / "config"),
         XDG_CACHE_HOME=str(raw / "cache"),

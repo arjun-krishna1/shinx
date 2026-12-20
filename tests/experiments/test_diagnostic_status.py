@@ -8,6 +8,7 @@ import sys
 import pytest
 
 from shinx.experiments import cli, sessions
+from shinx.experiments.dispatch import _reservation
 
 
 def snapshot(root):
@@ -147,7 +148,7 @@ def test_damaged(tmp_path, monkeypatch, damage, action):
         first = json.loads(rows[0]) | {"prompt": "private-altered"}
         journal.write_bytes((json.dumps(first) + "\n").encode() + b"".join(rows[1:]))
         reservations = dispatch.read_bytes().splitlines(True)
-        reservations[0] = sessions._reservation(
+        reservations[0] = _reservation(
             json.loads(manifest.read_bytes()), 1, first["prompt"]
         )
         dispatch.write_bytes(b"".join(reservations))

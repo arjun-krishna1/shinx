@@ -32,7 +32,7 @@ The eight diagnostic commands support `--resume` with the original directory, mo
 
 The interval between saving a reservation and calling the model is deliberately conservative. A crash in that interval can block a request that was never sent. The extra file sync applies once per new local diagnostic request. The check assumes a cooperative writer and intact local storage. It cannot detect matching rollback of both logs or authenticate deliberate rewrites. No power-loss or network filesystem guarantee is implied.
 
-Earlier local runs without the schema and dispatch file retain their original resume and replay rules. Before transcript export, losing a whole last record can look like an earlier interruption in those runs. Scripted controls and matched scanner runs keep their existing formats.
+Earlier local runs without the schema and dispatch file retain their original resume and replay rules. Before transcript export, losing a whole last record can look like an earlier interruption in those runs. Scripted controls retain the original format. Matched scanner runs have a separate version check.
 
 For a read-only check of a local diagnostic, pause writers and run
 `python -I -S -B scripts/diagnostic_status.py DIR` from a trusted checkout
@@ -72,6 +72,41 @@ The [console tests](../tests/experiments/test_scan_console.py) cover a helper
 waiting for its parent to exit, retained output, longer generation and a
 failed log write. The [interruption test](../tests/experiments/test_scan_recovery.py)
 also requires a warning sent after exit to be present when the call returns.
+
+### Matched scanner recovery
+
+For new `shinx run --target local` bundles, the manifest declares
+`recovery.schema` as `shinx.scan-journal.v2`. The scanner appends a private
+record with the run ID, one-based ordinal and SHA-256 of the UTF-8 prompt to
+`dispatch.jsonl`. It syncs that line before calling the generator. The reply
+goes into `journal.jsonl` under the same writer lock. An empty, invalid or
+null response still counts as a completed call.
+
+- With one matching record per reply, use the original command and add
+  `--resume`. SHINX checks the run identity, exact plan, journals and any
+  surviving raw attempts before archiving partial reports. A fresh worker
+  checks the reservations again before issuing the remaining requests.
+- If there is an extra reservation, the call may have started. Even a crash
+  just before entering the generator leaves this uncertainty. Preserve the
+  incomplete directory, charge the possible call to the budget and stop.
+  Never delete or reconstruct records to allow a retry.
+- After completion, run `shinx verify DIR`. Verification and model comparisons
+  check both logs against the ordered decisions. The [adapter reproduction
+  guide](local-adapter.md#checking-your-own-verified-run) covers text replies.
+
+Earlier scanner bundles using `shinx.scan-journal.v1` still verify. Return to
+the original installation to resume them only if independent evidence rules
+out unrecorded calls. Direct probes configured with just a journal directory
+and resume flag and scripted controls have no pre-call protection. The
+diagnostic inspector does not handle matched scanner runs.
+
+To exercise the worker with an offline test double, run
+`python -m pytest -q tests/experiments/test_local_scan_dispatch.py`. A hard
+exit after reserving request six or during that request blocks a retry with
+the evidence intact. Exiting after the sixth reply syncs permits exactly ten
+more calls on the 16-request plan. This covers process interruption. It
+cannot detect coordinated rollback of both logs, prove which model generated
+a response or ensure persistence after a power loss.
 
 ### Resume before switching builds
 

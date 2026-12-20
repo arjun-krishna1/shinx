@@ -5,7 +5,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from shinx.experiments import cli, sessions
+from shinx.experiments import cli, dispatch, sessions
 
 
 @pytest.fixture
@@ -99,7 +99,7 @@ def test_failed_reservation_sync_blocks_dispatch(local, monkeypatch):
         raise OSError("dispatch sync failed")
 
     with monkeypatch.context() as patch:
-        patch.setattr(sessions.os, "fsync", fail)
+        patch.setattr(dispatch.os, "fsync", fail)
         with pytest.raises(SystemExit, match="2"):
             cli.main(args)
     calls.assert_not_called()
