@@ -181,6 +181,21 @@ manifest and call log stayed byte-identical. The test requires the call
 recorder to be present in the last worker. Adding a duplicate log entry
 caused the check to fail.
 
+To test an uncertain dispatch with a simulated local model, run the
+following command in the same clean installation.
+
+```bash
+"$WHEEL_PYTHON" -I -B "$CHECKOUT/scripts/check_wheel_recovery.py" --uncertain
+```
+
+The real worker reserves six requests. The simulated model exits during
+call six, leaving only five saved replies. Inspection must flag a dispatch
+problem and resume must refuse to start another worker. The rehearsal
+checks the six prompts against the plan and reservations, checks the
+five replies and verifies that both refusals preserve all evidence bytes
+and modification times. It uses an absent checkpoint path and substitutes
+the model call. No weights or credentials are needed.
+
 ### Resume before switching builds
 
 For a matched scan, the top-level `summary.json` and `report.html` are

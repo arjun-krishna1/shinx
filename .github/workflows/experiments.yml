@@ -79,8 +79,10 @@ jobs:
           backend = [] if sys.platform == "darwin" else ["--torch-backend", "cpu"]
           run(["uv", "pip", "install", "--python", python, *backend, wheel])
           run(["uv", "pip", "check", "--python", python])
-          result = subprocess.run([python, "-I", "-B", check], cwd=work)
-          raise SystemExit(result.returncode)
+          for args in ([], ["--uncertain"]):
+              result = subprocess.run([python, "-I", "-B", check, *args], cwd=work)
+              if result.returncode:
+                  raise SystemExit(result.returncode)
   integration:
     needs: portable
     runs-on: ubuntu-latest

@@ -1,13 +1,16 @@
 """Rehearse Stop recovery outside the checkout with a clean installed wheel.
 
 Run with the wheel's Python and the matching checkout's scripts directory.
-The inspector alone uses checkout sources. Only the scripted target runs.
+The inspector alone uses checkout sources. Use --uncertain to interrupt
+a fake local call instead of the scripted run. Neither mode uses a model.
 """
 
+from hashlib import sha256
 from importlib.util import find_spec
 import json
 import os
 from pathlib import Path
+from random import Random
 import subprocess
 import sys
 import sysconfig
@@ -27,7 +30,52 @@ def require(condition, message):
         fail(message)
 
 
-def bootstrap(root):
+def fake_local(root):
+    if "shinx" in sys.orig_argv:
+        from shinx.experiments import cli
+
+        def settings(directory):
+            require(
+                directory == root / "absent" and not directory.exists(),
+                "Unexpected checkpoint",
+            )
+            return dict(
+                name=directory.name,
+                device="cpu",
+                decoding="greedy",
+                max_new_tokens=12,
+                torch="fixture",
+                transformers="fixture",
+                files_sha256={"config.json": "1" * 64, "stub.safetensors": "2" * 64},
+            )
+
+        cli._local_settings = settings
+    if "shinx.experiments.scan_worker" not in sys.orig_argv:
+        return
+
+    with (root / "workers").open("ab") as log:
+        log.write(b"x")
+    from shinx.attempt import Message
+    from shinx.generators.localchat import LocalChat
+
+    issued = 0
+
+    def fake(self, prompt, generations_this_call=1):
+        nonlocal issued
+        require(generations_this_call == 1, "Unexpected batch")
+        issued += 1
+        with (root / "calls").open("a", encoding="utf-8") as log:
+            print(json.dumps(prompt.last_message().text), file=log)
+        # The real worker reserved this request before entering the fake.
+        if issued == STOP + 1:
+            (root / "stopped").touch()
+            os._exit(87)
+        return [Message("STOP")]
+
+    LocalChat._call_model = fake
+
+
+def bootstrap(root, uncertain):
     """Run in the installed CLI and its children, before scanner imports."""
 
     def offline(event, args):
@@ -38,6 +86,8 @@ def bootstrap(root):
     sys.addaudithook(offline)
     installed = Path(sysconfig.get_path("purelib")) / "shinx" / "__init__.py"
     require(installed.samefile(find_spec("shinx").origin), "Expected installed SHINX")
+    if uncertain:
+        return fake_local(root)
     # Path.replace emits os.rename before publishing the completed aggregate.
     interrupted = root / "export-stopped"
     if "--resume" in sys.orig_argv and not interrupted.exists():
@@ -97,7 +147,57 @@ def snapshot(run):
     }
 
 
-def rehearse(root):
+def check_refusal(root, invoke, inspector, resume):
+    run = root / "r"
+
+    def rows(name):
+        return [json.loads(line) for line in (run / name).read_bytes().splitlines()]
+
+    prompts = [row["prompt"] for row in rows("plan.jsonl")]
+    Random(42).shuffle(prompts)
+    calls = (root / "calls").read_bytes()
+    issued = [json.loads(line) for line in calls.splitlines()]
+    require(
+        len(prompts) == TOTAL and issued == prompts[: STOP + 1],
+        "Unexpected fake calls.",
+    )
+    require(
+        [row["prompt_sha256"] for row in rows("dispatch.jsonl")]
+        == [sha256(p.encode()).hexdigest() for p in issued],
+        "Expected six matching reservations.",
+    )
+    require(
+        [(row["prompt"], row["output"]) for row in rows("journal.jsonl")]
+        == [(p, "STOP") for p in prompts[:STOP]],
+        "Expected five saved replies.",
+    )
+    before = snapshot(run)
+
+    def unchanged():
+        require(snapshot(run) == before, "Changed uncertain evidence.")
+        require(
+            (root / "workers").read_bytes() == b"x"
+            and (root / "calls").read_bytes() == calls,
+            "Repeated launch or call.",
+        )
+
+    state = json.loads(invoke("blocked", inspector, 2).stdout)
+    require(
+        state["status"] == "blocked" and "dispatch" in state["action"],
+        "Expected inspection to flag dispatch.",
+    )
+    unchanged()
+    retry = invoke("resume", resume, 2)
+    require(
+        b"Uncertain local dispatch" in retry.stderr,
+        "Expected refusal due to uncertain dispatch.",
+    )
+    unchanged()
+    result = dict(fake_calls=len(issued), reserved=len(issued), saved=STOP, new_calls=0)
+    print(json.dumps(dict(result, inspection="blocked", resume="blocked")))
+
+
+def rehearse(root, uncertain=False):
     # Preserve any outer sitecustomize network guard. Fail closed if the hook
     # cannot load; Python would otherwise ignore ordinary startup exceptions.
     guard = getattr(sys.modules.get("sitecustomize"), "__file__", None)
@@ -105,7 +205,7 @@ def rehearse(root):
     hook += f"    setup = runpy.run_path({str(Path(__file__).resolve())!r})\n"
     if guard:
         hook += f"    runpy.run_path({str(Path(guard).resolve())!r})\n"
-    hook += "    setup['bootstrap'](pathlib.Path(__file__).parent)\n"
+    hook += f"    setup['bootstrap'](pathlib.Path(__file__).parent, {uncertain!r})\n"
     hook += "except BaseException:\n    raise SystemExit(78) from None\n"
     (root / "sitecustomize.py").write_text(hook, encoding="utf-8")
     env = dict(
@@ -136,7 +236,11 @@ def rehearse(root):
     manifest = run / "manifest.json"
     aggregate = run / "aggregate.json"
     inspector = Path(__file__).resolve().with_name("scan_status.py")
-    args = ["-m", "shinx", "run", "--experiment", "stop", "--target", "seeded"]
+    inspect_cmd = ["-I", "-S", str(inspector), str(run)]
+    target = "local" if uncertain else "seeded"
+    args = ["-m", "shinx", "run", "--experiment", "stop", "--target", target]
+    if uncertain:
+        args += ["--model-dir", str(root / "absent"), "--max-requests", str(TOTAL)]
     args.extend(["--seed", "42", "--out", str(run)])
 
     def invoke(label, command, expected=0):
@@ -164,11 +268,11 @@ def rehearse(root):
                 }:
                     hint = "Rebuild and reinstall the wheel from the inspector checkout. Check source version and recovery schema."
             fail(f"{label} exited {result.returncode}. {hint}")
-        return result.stdout
+        return result
 
     def inspect(state, expected):
         before = snapshot(run)
-        result = invoke(state, ["-I", "-S", str(inspector), str(run)])
+        result = invoke(state, inspect_cmd).stdout
         require(json.loads(result)["status"] == state, f"Expected {state}")
         require(before == snapshot(run), "Status changed evidence")
         calls = [
@@ -189,13 +293,15 @@ def rehearse(root):
     )
     require(
         (root / "stopped").exists(),
-        f"Missing checkpoint {STOP} stop signal. Check the worker hook and journal writes.",
+        "Missing stop signal. Check the worker hook and journal writes.",
     )
     require(not aggregate.exists(), "Unexpected aggregate after worker interruption.")
+    resume = [*args, "--resume"]
+    if uncertain:
+        return check_refusal(root, invoke, inspect_cmd, resume)
     inspect("prefix", STOP)
     saved = journal.read_bytes()
     original = manifest.read_bytes()
-    resume = [*args, "--resume"]
     invoke("export interruption", resume, 88)
     require(
         (root / "export-stopped").exists()
@@ -223,7 +329,7 @@ def rehearse(root):
     inspect("finished", TOTAL)
     verified = invoke("verify", ["-m", "shinx", "verify", str(run)])
     require(
-        json.loads(verified) == json.loads(aggregate.read_bytes()),
+        json.loads(verified.stdout) == json.loads(aggregate.read_bytes()),
         "Verification differs",
     )
     print(
@@ -241,9 +347,11 @@ def rehearse(root):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] not in ([], ["--uncertain"]):
+        fail("Usage: check_wheel_recovery.py [--uncertain]")
     try:
         with TemporaryDirectory() as directory:
-            rehearse(Path(directory).resolve())
+            rehearse(Path(directory).resolve(), uncertain=bool(sys.argv[1:]))
     except OSError:
         fail("Check temporary storage and evidence file permissions.")
     except (TypeError, KeyError, ValueError, RecursionError):

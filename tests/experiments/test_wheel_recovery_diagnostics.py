@@ -40,6 +40,7 @@ class WheelDiagnostics(TestCase):
 
             with (
                 self.subTest(case=case),
+                patch("sys.argv", [str(SCRIPT)]),
                 patch("subprocess.run", command),
                 self.assertRaises(SystemExit) as failure,
             ):
