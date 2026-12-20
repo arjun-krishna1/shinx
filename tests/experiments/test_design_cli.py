@@ -13,7 +13,7 @@ def test_list_and_plan(monkeypatch, capsys):
     def forbidden(*args, **kwargs):
         pytest.fail("listing and planning must never run the scanner")
 
-    monkeypatch.setattr(cli.subprocess, "run", forbidden)
+    monkeypatch.setattr(cli, "_run_scanner", forbidden)
     assert cli.main(["list"]) == 0
     assert [r.split()[0] for r in capsys.readouterr().out.splitlines()] == list(KEYS)
     ids = set()

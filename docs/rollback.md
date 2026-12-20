@@ -9,6 +9,24 @@ any interrupted work intact. Stop the cutover on any unexplained difference.
 
 Run `python -I -S -B scripts/check_recovery.py` from the checkout with Python 3.11 or newer. A separate process runs the scope simulation. After 11 replies it tests rejection of a competing writer, then exits without cleanup. A new process context must be able to resume from the original journal. The check requires identical journal, transcript, aggregate and replay output against an uninterrupted scripted run. It uses temporary data and makes no provider calls. It does not simulate a power failure or test network filesystems.
 
+### Check the final console messages
+
+A scanner can exit while its cleanup helper still has a warning to write.
+The coordinator now captures both output streams through one pipe and is
+the only writer to the log. It checks for scanner exit while consuming the
+pipe. A five-second deadline starts when it detects exit. This places no
+time limit on generation. If output stays open past the deadline, SHINX
+reports the scanner exit code, flags the log as potentially incomplete and
+leaves the run unfinished. Preserve the directory and review the journal
+before recovery. A helper holding the pipe open can retain a background
+reader until the helper closes it or the coordinator exits. The reader
+cannot modify the log.
+
+The [console tests](../tests/experiments/test_scan_console.py) cover a helper
+waiting for its parent to exit, retained output, longer generation and a
+failed log write. The [interruption test](../tests/experiments/test_scan_recovery.py)
+also requires a warning sent after exit to be present when the call returns.
+
 ### Resume before switching builds
 
 Keep the original installation available for unfinished scans. A change to

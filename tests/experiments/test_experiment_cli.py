@@ -15,7 +15,7 @@ def test_plan(capsys, monkeypatch):
     def forbidden(*args, **kwargs):
         pytest.fail("planning should never start the SHINX scanner")
 
-    monkeypatch.setattr("shinx.experiments.cli.subprocess.run", forbidden)
+    monkeypatch.setattr("shinx.experiments.cli._run_scanner", forbidden)
     assert main(["plan"]) == 0, "plan succeeds offline"
     assert len(json.loads(capsys.readouterr().out)) == 16, "plan every decision"
 

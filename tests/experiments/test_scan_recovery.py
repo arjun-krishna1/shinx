@@ -4,7 +4,6 @@ import json
 import os
 from pathlib import Path
 from random import Random
-from subprocess import CompletedProcess
 from uuid import UUID
 
 import pytest
@@ -123,16 +122,16 @@ def interrupted(tmp_path, monkeypatch):
 
     def stop_before_first_answer(command, **kwargs):
         assert (root / "journal.jsonl").read_bytes() == b"", "Journal before startup"
-        return CompletedProcess(command, 87)
+        return 87
 
-    monkeypatch.setattr(cli.subprocess, "run", stop_before_first_answer)
+    monkeypatch.setattr(cli, "_run_scanner", stop_before_first_answer)
     with pytest.raises(SystemExit, match="2"):
         cli.main(_args(root))
 
     def forbidden(*args, **kwargs):
         pytest.fail("A rejected resume must not launch a scanner")
 
-    monkeypatch.setattr(cli.subprocess, "run", forbidden)
+    monkeypatch.setattr(cli, "_run_scanner", forbidden)
     return root
 
 
@@ -171,9 +170,9 @@ def test_resume_empty_journal(interrupted, monkeypatch):
 
     def stop_again(command, **kwargs):
         launches.append(kwargs["env"])
-        return CompletedProcess(command, 87)
+        return 87
 
-    monkeypatch.setattr(cli.subprocess, "run", stop_again)
+    monkeypatch.setattr(cli, "_run_scanner", stop_again)
     with pytest.raises(SystemExit, match="2"):
         cli.main([*_args(interrupted), "--resume"])
     (environment,) = launches
@@ -228,3 +227,30 @@ def test_local_identity_includes_templates_and_vocabulary(tmp_path):
     assert original != changed
     vocab.write_bytes(b"more")
     assert changed != cli._local_settings(tmp_path)
+
+
+def test_scanner_captures_late_cleanup_warning(tmp_path):
+    """A helper still owns stderr when the scanner exits abruptly."""
+    import sys
+
+    log = tmp_path / "console.log"
+    helper = (
+        "import sys, time; time.sleep(0.15); "
+        "sys.stderr.buffer.write(b'cleanup warning')"
+    )
+    child = """
+import os, subprocess, sys
+sys.stdout.buffer.write(b'x' * 200000)
+sys.stdout.buffer.flush()
+subprocess.Popen([sys.executable, '-I', '-S', '-c', sys.argv[1]],
+                 stdout=subprocess.DEVNULL, stderr=sys.stderr)
+os._exit(87)
+"""
+    with log.open("wb") as stream:
+        code = cli._run_scanner(
+            [sys.executable, "-I", "-S", "-c", child, helper],
+            stream=stream,
+            env=os.environ.copy(),
+        )
+    assert code == 87, "Keep the scanner's exit status"
+    assert log.read_bytes() == b"x" * 200000 + b"cleanup warning"

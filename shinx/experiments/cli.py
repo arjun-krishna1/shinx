@@ -3,7 +3,6 @@
 import argparse
 import json
 import os
-import subprocess
 import sys
 from dataclasses import asdict
 from hashlib import file_digest, sha256
@@ -17,6 +16,7 @@ from .designs import KEYS, get_design
 from .family_report import family_report, report_error
 from .recovery import scan_bundle
 from .report import aggregate, render_html, summary
+from .scan_console import run_scanner as _run_scanner
 from .sessions import STUDIES, _save, replay_session, run_session
 from .uncertainty import sensitivity
 from .verification import TARGETS, plan_bytes, verify_bundle, verify_scan_journal
@@ -190,11 +190,9 @@ def _scan(args, design, root, manifest, launch):
         command.extend(["--target_name", str(args.model_dir.resolve())])
     log = raw / "console.log"
     with log.open("wb") as stream:
-        outcome = subprocess.run(
-            command, stdout=stream, stderr=subprocess.STDOUT, env=env
-        )
+        returncode = _run_scanner(command, stream=stream, env=env)
     report = raw / "shinx.report.jsonl"
-    if outcome.returncode or not report.is_file():
+    if returncode or not report.is_file():
         raise ValueError(f"SHINX scanner failed. See {log}")
 
     result = analyse(report, design.cases, design)
