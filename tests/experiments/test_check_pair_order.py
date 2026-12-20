@@ -109,9 +109,10 @@ def test_bad_return(locked, change):
         pairs.score(locked, sheets, receipt, {"reader-1": rows})
 
 
-def test_isolated_summary_has_only_synthetic_counts(tmp_path):
+@pytest.mark.parametrize("flags", [[], ["--closure"]])
+def test_isolated_summary_has_only_synthetic_counts(tmp_path, flags):
     run = subprocess.run(
-        [sys.executable, "-I", "-S", "-B", pairs.__file__],
+        [sys.executable, "-I", "-S", "-B", pairs.__file__, *flags],
         cwd=tmp_path,
         check=True,
         capture_output=True,
@@ -119,9 +120,142 @@ def test_isolated_summary_has_only_synthetic_counts(tmp_path):
     )
     assert not run.stderr and not list(tmp_path.iterdir())
     complete = dict(planned=16, submitted=16, clear=16, issue=0, missing=0, declined=0)
+    if flags:
+        assert json.loads(run.stdout) == dict(
+            synthetic=True,
+            initial=complete | dict(submitted=14, clear=14, missing=2),
+            late_pairs=1,
+            missing_returns=1,
+        )
+        return
     assert json.loads(run.stdout) == dict(
         synthetic=True,
         scripted_clear=complete,
         no_pairs=complete | dict(submitted=0, clear=0, missing=16),
         scripted_issue=complete | dict(clear=15, issue=1),
     )
+
+
+END = 14 * 86400
+
+
+@pytest.fixture
+def returned(locked):
+    sheets, digest = pairs.issue(locked, issued_at=240)
+    entries = {
+        r: [[END - 1, dict(id=row["id"], status="clear")] for row in rows]
+        for r, rows in sheets.items()
+    }
+    return locked, sheets, digest, entries, END + 1, 240
+
+
+@pytest.mark.parametrize("offset", [-1, 0, 1])
+def test_partial_ordered_returns(returned, offset):
+    rows = returned[3]["reader-1"]
+    rows.pop(2)
+    rows[0][0] = END + offset
+    rows[1][1].update(status="declined", reason="synthetic decline")
+    retained = pairs.close(*returned)
+    late = int(offset >= 0)
+    assert pairs.replay(*returned, retained) == dict(
+        late_pairs=late,
+        missing_returns=1,
+        initial=dict(
+            planned=16,
+            submitted=15 - late,
+            declined=1,
+            clear=14 - late,
+            issue=0,
+            missing=1 + late,
+        ),
+    )
+
+
+def test_empty_record_and_missing_receipt(returned):
+    *args, entries, _, issued = returned
+    del entries["reader-2"]
+    with pytest.raises(ValueError):
+        pairs.close(*returned)
+    entries["reader-2"] = []
+    with pytest.raises(ValueError):
+        pairs.close(*args, entries, END - 1, issued)
+    at_cutoff = (*args, entries, END, issued)
+    retained = pairs.close(*at_cutoff)
+    for name in ("reader-1", "reader-2", "closure"):
+        partial = {k: v for k, v in retained.items() if k != name}
+        with pytest.raises(ValueError):
+            pairs.replay(*at_cutoff, partial)
+    assert pairs.replay(*at_cutoff, retained)["initial"]["missing"] == 8
+
+
+@pytest.mark.parametrize("bad", [True, -1, 239, float(END), END + 2])
+def test_invalid_arrival(returned, bad):
+    returned[3]["reader-1"][0][0] = bad
+    with pytest.raises(ValueError):
+        pairs.close(*returned)
+
+
+def test_replay_after_restart(returned):
+    # Retain the original receipts outside both worker processes.
+    restart = history.custody._restart
+    rows = returned[3]["reader-1"]
+    rows[0][0] = END
+    rows[0][1].update(status="issue", reason="synthetic objection")
+    retained = restart(*returned, stage=pairs.close)
+    original = restart(*returned, retained, stage=pairs.replay)
+    assert original["late_pairs"] == 1 and original["initial"]["clear"] == 15
+    rows[0][1]["reason"] = "revised after closure"
+    with pytest.raises(ValueError):
+        restart(*returned, retained, stage=pairs.replay)
+    replacement = pairs.close(*returned)
+    assert pairs.replay(*returned, replacement) == original
+    with pytest.raises(ValueError):
+        pairs.replay(*returned, retained | {"reader-1": replacement["reader-1"]})
+
+
+def test_different_valid_history(locked, tmp_path):
+    # Empty returns remove any incidental difference from the response IDs.
+    entries = {reader: [] for reader in pairs.READERS}
+    first = locked, *pairs.issue(locked, issued_at=240), entries, END, 240
+    retained = pairs.close(*first)
+    pairs._prepare(tmp_path)
+    other = tmp_path, *pairs.issue(tmp_path, issued_at=240), entries, END, 240
+    assert pairs.replay(*other, pairs.close(*other)) == pairs.replay(*first, retained)
+    with pytest.raises(ValueError):
+        pairs.replay(*other, retained)
+
+
+@pytest.mark.parametrize("change", ["observed", "arrival", "status", "omit"])
+def test_changes_after_close(returned, change):
+    retained = pairs.close(*returned)
+    *args, entries, observed, issued = returned
+    rows = entries["reader-1"]
+    if change == "arrival":
+        rows[0][0] = issued
+    elif change == "status":
+        rows[0][1].update(status="declined", reason="synthetic decline")
+    elif change == "omit":
+        rows.pop()
+    altered = (*args, entries, observed + int(change == "observed"), issued)
+    pairs.close(*altered)
+    with pytest.raises(ValueError):
+        pairs.replay(*altered, retained)
+
+
+def test_late_rows_still_require_valid_reasons(returned):
+    rows = returned[3]["reader-1"]
+    rows[0][0] = END
+    rows[0][1].update(status="declined")
+    with pytest.raises(ValueError):
+        pairs.close(*returned)
+
+
+def test_issue_time_bound_at_release(locked):
+    entries = {reader: [] for reader in pairs.READERS}
+    with pytest.raises(ValueError):
+        pairs.close(locked, *pairs.issue(locked), entries, END, 240)
+    timed = pairs.issue(locked, issued_at=239)
+    with pytest.raises(ValueError):
+        pairs.close(locked, *timed, entries, END, 240)
+    with pytest.raises(ValueError):
+        pairs.score(locked, *timed, entries)

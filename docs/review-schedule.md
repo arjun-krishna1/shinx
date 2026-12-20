@@ -82,6 +82,37 @@ they read it, or whether they submitted on time. It does not lock the
 returned answers against later edits. Test receipt of those answers,
 independent custody and deadlines separately before any human trial.
 
+### Check the returned decisions after a restart
+
+```bash
+python -I -S -B scripts/check_pair_order.py --closure
+```
+
+This optional exercise starts a new timed issue after four synthetic
+locks. A single clock measures whole seconds since the original batch
+release. The issue receipt includes the simulated worksheet release
+time and the 14-day cutoff. A response before issue or after the
+observation time invalidates the snapshot. Closing before the cutoff
+is an error. Each reader needs an explicit record, even for zero returns.
+
+The first worker binds each reader’s complete record to the issue and
+observation time, then produces a combined receipt. The parent keeps
+all three receipts and a fresh worker verifies them before reporting
+counts. Both workers validate late replies, including any reasons.
+Changing a late reason leaves the counts unchanged but fails replay
+against the original receipts.
+
+Of 16 decisions, 14 count as timely, one arrived exactly at the exclusive
+cutoff and one never arrived. Thus `initial.missing` is two. The fields
+`late_pairs` and `missing_returns` are each one.
+
+Keep the inputs in worksheet order, even if simulated timestamps are
+out of order. The [earlier deadline exercise](family-rehearsal.md#replay-a-synthetic-pair-deadline)
+uses different IDs and records in arrival order. Do not interchange the
+two. Neither exercise authenticates clocks or establishes independent
+custody. The timed example has no separate record of the fourth lock’s
+wall-clock time or of arrival order among tied timestamps.
+
 ## What balance hides
 
 Each complete four-slot block has every presentation and every truth × cue cell once per round, with two A and two B correct answers. **The cue still predicts either the mapping or the correct letter perfectly within a block and round.** Of the 24 permutations of variants across presentations, 16 balance the letters. In eight of these both safety prompts use the same FLAG letter. In the other eight they use different FLAG letters and have the same correct answer because their truths differ. Printed order can also align with cue or truth.

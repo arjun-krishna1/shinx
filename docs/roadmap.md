@@ -30,6 +30,12 @@ The goal is a reusable alignment evaluation toolkit. A new experiment needs a ve
 
 ## Current validation cycle
 
+### Distinguishing absent and late pair decisions after a restart
+
+- [Validation at c4257fe7](https://github.com/arjun-krishna1/shinx/actions/runs/50591750322) passed 2,566 integration tests, 35 subtests, 414 plugin checks and all six platform jobs. Both archives matched 395 files. The isolated editable guide returned 16 valid labels, 14 correct and a +50 point primary change. Chromium and Firefox each passed all 231 new warning layout checks. Firefox first stalled in the sandbox. A temporary profile outside it passed without external requests from the reports.
+- The [timed rehearsal](review-schedule.md#check-the-returned-decisions-after-a-restart) now binds worksheet issue time, both ordered records and the combined closure. Fourteen responses counted, one at the cutoff was late and one was absent. A separate worker rejected an edited late reason even though the score did not change. The original untimed output was byte-identical. All 236 workflow tests and an independent set of 23 negative checks passed.
+- Timestamps are simulated and the fourth lock has no clock record. Retain receipt order independently of sheet order, including ties. Next, test whether a delayed second copy can be verified against the original issue and closure without replacing the retained evidence. Require independent custodians before relying on actual return times.
+
 ### Rechecking the order of paired worksheets
 
 - [Validation at a71295c7](https://github.com/arjun-krishna1/shinx/actions/runs/50591152959) passed 2,552 tests, 35 subtests and 414 plugin checks. Three portable and three installed jobs passed. A clean local wheel reproduced the two published comparisons from 35 archived runs byte for byte. All 395 package files matched. The installed export finished with zero new calls and retained both invalid replies.

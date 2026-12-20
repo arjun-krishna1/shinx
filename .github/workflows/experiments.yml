@@ -42,6 +42,7 @@ jobs:
           python -I -S -B scripts/check_count_custody.py
           python -I -S -B scripts/check_verdict_custody.py
           python -I -S -B scripts/check_pair_order.py
+          python -I -S -B scripts/check_pair_order.py --closure
           python -I -S -B scripts/review_schedule.py
           python -I -S -B scripts/review_handoff.py
           python -I -S -B scripts/check_walkthrough.py

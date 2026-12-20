@@ -18,6 +18,7 @@ else:
 custody = history.custody
 rounds = history.counts.rounds
 READERS = history.counts.READERS
+DEADLINE = 14 * 86400
 
 
 def _prepare(directory):
@@ -55,7 +56,7 @@ def _ordered():
     return ordered
 
 
-def _receipt(origin, sheets):
+def _receipt(origin, sheets, issued_at=None):
     # All historical IDs are 32 hex digits. Use a disjoint width.
     used = set()
     if type(sheets) is not dict or set(sheets) != set(READERS):
@@ -77,23 +78,33 @@ def _receipt(origin, sheets):
             used.add(token)
             if (row["left"], row["right"]) != (left, right):
                 raise ValueError("Changed cue pair or order")
+    if issued_at is not None:
+        if type(issued_at) is not int or not 0 <= issued_at < DEADLINE:
+            raise ValueError("Expected a simulated pair issue before the cutoff")
+        return rounds._digest(
+            ["timed-public-pairs-v1", origin, DEADLINE, issued_at], sheets
+        )
     return rounds._digest(["ordered-public-pairs-v1", origin], sheets)
 
 
-def issue(directory):
+def issue(directory, *, issued_at=None):
     """Keep the digest independently and give each script only its own rows."""
     origin = _history(directory)
     sheets = {
         reader: [dict(id=secrets.token_hex(24), left=a, right=b) for a, b in pairs]
         for reader, pairs in _ordered().items()
     }
-    return sheets, _receipt(origin, sheets)
+    return sheets, _receipt(origin, sheets, issued_at)
 
 
 def score(directory, sheets, digest, answers):
     """Accept omissions, preserving the relative order of submitted decisions."""
     if _receipt(_history(directory), sheets) != digest:
         raise ValueError("Pair issue receipt mismatch")
+    return _tally(sheets, answers)
+
+
+def _tally(sheets, answers):
     if type(answers) is not dict or answers.keys() - sheets.keys():
         raise ValueError("Unknown pair batch")
     result = dict(planned=16, submitted=0, clear=0, issue=0, declined=0, missing=0)
@@ -110,6 +121,74 @@ def score(directory, sheets, digest, answers):
         for status in decisions.values():
             result[status] += 1
     return result
+
+
+def _snapshot(directory, sheets, digest, pairs, observed, issued_at):
+    """Rows stay in worksheet order. All times are simulated seconds from batch release."""
+    if issued_at is None or _receipt(_history(directory), sheets, issued_at) != digest:
+        raise ValueError("Timed pair issue receipt mismatch")
+    if type(observed) is not int or observed < DEADLINE:
+        raise ValueError("Still pending")
+    if type(pairs) is not dict or set(pairs) != set(READERS):
+        raise ValueError("Missing pair record")
+    complete, timely = {}, {}
+    for reader, entries in pairs.items():
+        if type(entries) is not list:
+            raise ValueError("Expected an explicit pair record")
+        complete[reader], timely[reader] = [], []
+        for entry in entries:
+            if type(entry) not in (list, tuple) or len(entry) != 2:
+                raise ValueError("Expected a timed decision")
+            elapsed, row = entry
+            if type(elapsed) is not int or not issued_at <= elapsed <= observed:
+                raise ValueError("Invalid simulated return time")
+            complete[reader].append(row)
+            if elapsed < DEADLINE:
+                timely[reader].append(row)
+
+    # Validate every returned row, including those too late for credit.
+    counts = _tally(sheets, complete)
+    origin = ["ordered-returns-v1", digest, DEADLINE, issued_at, observed]
+    receipts = {
+        reader: rounds._digest([origin, reader], entries)
+        for reader, entries in pairs.items()
+    }
+    receipts["closure"] = rounds._digest("ordered-closure-v1", receipts)
+    return receipts, timely, counts["missing"]
+
+
+def close(directory, sheets, digest, pairs, observed, issued_at):
+    """Keep both reader receipts and the combined closure separately."""
+    return _snapshot(directory, sheets, digest, pairs, observed, issued_at)[0]
+
+
+def replay(directory, sheets, digest, pairs, observed, issued_at, receipts):
+    expected, timely, absent = _snapshot(
+        directory, sheets, digest, pairs, observed, issued_at
+    )
+    if receipts != expected:
+        raise ValueError("Missing or changed pair receipt")
+    initial = _tally(sheets, timely)
+    return dict(
+        initial=initial, late_pairs=initial["missing"] - absent, missing_returns=absent
+    )
+
+
+def check_closure():
+    with TemporaryDirectory() as temp:
+        directory = Path(temp)
+        _prepare(directory)
+        issued_at = DEADLINE - 60
+        sheets, digest = issue(directory, issued_at=issued_at)
+        pairs = {
+            reader: [[DEADLINE - 1, dict(id=row["id"], status="clear")] for row in rows]
+            for reader, rows in sheets.items()
+        }
+        pairs[READERS[0]][0][0] = DEADLINE
+        pairs[READERS[1]].pop()
+        args = directory, sheets, digest, pairs, DEADLINE, issued_at
+        receipts = custody._restart(*args, stage=close)
+        return dict(synthetic=True, **custody._restart(*args, receipts, stage=replay))
 
 
 def check():
@@ -133,6 +212,9 @@ def check():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 1:
+    if sys.argv[1:] == ["--closure"]:
+        print(json.dumps(check_closure(), sort_keys=True))
+    elif len(sys.argv) != 1:
         sys.exit("This public demonstration accepts no inputs.")
-    print(json.dumps(check(), sort_keys=True))
+    else:
+        print(json.dumps(check(), sort_keys=True))
