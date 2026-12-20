@@ -298,3 +298,112 @@ def test_unanimous_wrong_key_does_not_pass(bundle):
     assert (
         summary["status"] == "needs_review" and summary["flagged_prompts"] == 16
     ), "all answers inverted"
+
+
+@pytest.fixture
+def locked_rounds(bundle, tmp_path):
+    root, _, _ = bundle
+    readers = []
+    for n in (1, 2):
+        folder = tmp_path / f"private-reader-{n}"
+        folder.mkdir()
+        for packet in (root / f"reader-{n}").iterdir():
+            # Deliberately omit final newlines and change order within each round.
+            rows = [json.dumps(_response(r)) for r in reversed(_lines(packet))]
+            (folder / packet.name).write_text("\n".join(rows), encoding="utf-8")
+        readers.append(folder)
+    return readers
+
+
+def test_locked_rounds_preserve_originals_and_missing_reviews(bundle, locked_rounds):
+    root, combined, digest = bundle
+    before = {p: p.read_bytes() for d in locked_rounds for p in d.iterdir()}
+    result = review.check(root, locked_rounds, digest, by_round=True)
+    assert result == review.check(root, combined, digest)
+    assert all(p.read_bytes() == original for p, original in before.items())
+    empty = locked_rounds[0] / "round-2.jsonl"
+    empty.write_bytes(b"")
+    result = review.check(root, locked_rounds, digest, by_round=True)
+    assert result["status"] == "needs_review"
+    assert result["readers"][0]["missing"] == 4
+    assert result["double_reviewed"] == 12
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "round",
+        "reader",
+        "missing",
+        "extra",
+        "link",
+        "hardlink",
+        "directory",
+        "issues",
+        "digest",
+        "invalid",
+    ],
+)
+def test_locked_round_cli_fails_privately(bundle, locked_rounds, tmp_path, fault):
+    root, _, digest = bundle
+    a, b = locked_rounds
+    first = a / "round-1.jsonl"
+    issues = tmp_path / "issues.jsonl"
+    token = _lines(first)[0]["id"]
+    if fault == "round":
+        second = a / "round-2.jsonl"
+        first_data = first.read_bytes()
+        first.write_bytes(second.read_bytes())
+        second.write_bytes(first_data)
+    elif fault == "reader":
+        first.write_bytes((b / first.name).read_bytes())
+    elif fault == "missing":
+        first.unlink()
+    elif fault == "extra":
+        (a / "round-5.jsonl").touch()
+    elif fault in {"link", "hardlink", "directory"}:
+        path = a if fault == "directory" else first
+        saved = path.rename(tmp_path / "original")
+        try:
+            if fault == "hardlink":
+                path.hardlink_to(saved)
+            else:
+                path.symlink_to(saved, target_is_directory=fault == "directory")
+        except OSError:
+            pytest.skip("Links unavailable")
+    elif fault == "issues":
+        issues = a / "issues.jsonl"
+    elif fault == "digest":
+        digest = "0" * 64
+        first.unlink()  # The receipt must be checked before the response directory.
+    elif fault == "invalid":
+        first.write_text('{"reason":"private rationale",', encoding="utf-8")
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            "-S",
+            "-B",
+            str(Path(review.__file__).resolve()),
+            "check",
+            str(root),
+            "--by-round",
+            "--reference-sha256",
+            digest,
+            "--reader-1",
+            str(a),
+            "--reader-2",
+            str(b),
+            "--issues",
+            str(issues),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 2 and not result.stdout
+    assert not issues.exists()
+    assert all(
+        secret not in result.stderr for secret in (token, "private rationale", str(a))
+    )
+    if fault == "digest":
+        assert "reference digest mismatch" in result.stderr

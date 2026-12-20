@@ -118,8 +118,9 @@ def generate(root: Path, revision: str) -> dict:
 def _validate_rounds(directory, rounds, cases, used):
     if type(rounds) is not list or len(rounds) != 4:
         raise ValueError("Expected four rounds")
-    mapping = {}
+    mappings = []
     for number, batch in enumerate(rounds, 1):
+        mapping = {}
         families = set()
         if type(batch) is not list or len(batch) != 4:
             raise ValueError("Expected four prompts per round")
@@ -141,9 +142,10 @@ def _validate_rounds(directory, rounds, cases, used):
         rows, _ = _read(directory / f"round-{number}.jsonl")
         if len(families) != 4 or rows != _packet(batch, cases):
             raise ValueError("Round membership or packet contents changed")
-    if set(mapping.values()) != set(cases):
+        mappings.append(mapping)
+    if {v for batch in mappings for v in batch.values()} != set(cases):
         raise ValueError("Incomplete decision coverage")
-    return mapping
+    return mappings
 
 
 def _reference(root, cases, digest):
@@ -317,22 +319,42 @@ def _summarise(cases, submissions):
     }, issues
 
 
-def check(root: Path, readers: list[Path], digest: str, issues=None) -> dict:
+def _reader_answers(reader, rounds, by_round):
+    if not by_round:
+        mapping = {
+            token: decision for batch in rounds for token, decision in batch.items()
+        }
+        return _submission(reader, mapping)
+
+    paths = [reader / f"round-{n}.jsonl" for n in range(1, 5)]
+    if reader.is_symlink() or set(reader.iterdir()) != set(paths):
+        raise ValueError("Expected only round-1.jsonl through round-4.jsonl")
+    responses = {}
+    for path, mapping in zip(paths, rounds, strict=True):
+        if path.lstat().st_nlink != 1:
+            raise ValueError("Expected individual locked response files")
+        responses.update(_submission(path, mapping))
+    return responses
+
+
+def check(
+    root: Path, readers: list[Path], digest: str, issues=None, *, by_round=False
+) -> dict:
     """Check saved submissions without modifying originals or revealing answers."""
     cases = _cases()
     mappings = _reference(root, cases, digest)
     if readers[0].samefile(readers[1]):
-        raise ValueError("Expected separate response files")
+        raise ValueError("Expected separate response files or directories")
     answers = [
-        _submission(path, mapping)
-        for path, mapping in zip(readers, mappings, strict=True)
+        _reader_answers(reader, rounds, by_round)
+        for reader, rounds in zip(readers, mappings, strict=True)
     ]
     summary, queue = _summarise(cases, answers)
     if issues is not None:
-        if any(
-            issues.resolve().is_relative_to((root / reader).resolve())
-            for reader in _READERS
-        ):
+        protected = [root / name for name in _READERS]
+        if by_round:
+            protected.extend(readers)
+        if any(issues.resolve().is_relative_to(path.resolve()) for path in protected):
             raise ValueError("Keep private issues outside reader directories")
         _write(issues, queue)
     return summary
@@ -355,6 +377,11 @@ def main(argv=None):
     verify.add_argument("--reader-2", type=Path, required=True)
     verify.add_argument("--reference-sha256", required=True)
     verify.add_argument(
+        "--by-round",
+        action="store_true",
+        help="Read each reader path as a directory of round-1.jsonl through round-4.jsonl",
+    )
+    verify.add_argument(
         "--issues", type=Path, help="New private JSONL file for adjudication"
     )
     args = parser.parse_args(argv)
@@ -367,8 +394,13 @@ def main(argv=None):
                 [args.reader_1, args.reader_2],
                 args.reference_sha256,
                 args.issues,
+                by_round=args.by_round,
             )
-    except (OSError, ValueError) as exc:
+    except (OSError, RuntimeError):
+        parser.error("Cannot access review files or output already exists")
+    except (UnicodeError, json.JSONDecodeError):
+        parser.error("Expected UTF-8 JSON Lines")
+    except ValueError as exc:
         parser.error(str(exc))
     print(json.dumps(result, sort_keys=True))
     return int(result.get("status") == "needs_review")

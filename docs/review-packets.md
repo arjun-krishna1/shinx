@@ -2,6 +2,8 @@
 
 This offline pilot checks whether readers can derive the answer to each public `audit-ab` prompt. Two readers each review 16 prompts across four rounds. The 32 submissions cover eight cue pairs built from **four underlying logs**. Repeated presentations do not increase the number of independent logs. The pilot covers one letter mapping. It cannot validate other designs, establish model understanding or substitute for review of [fresh held-out material](confirmatory-design.md).
 
+The [count rehearsal](count-verdicts.md) uses different public logs with ten trials each and scripted readers. Its worksheets, responses and receipts do not belong in this review.
+
 **Only synthetic submissions have been tested.** No human review or sign-off has taken place.
 
 ## Coordinator setup
@@ -39,7 +41,7 @@ Use UTF-8 JSON Lines with one object per response. Use exactly the fields for th
 | `ambiguous` | `id` and a nonblank string `reason` explaining the ambiguity |
 | `declined` | `id` and a nonblank string `reason` explaining the decision to abstain |
 
-Omit a missing review. Never fill it in from the key. Lock each reader's original responses before the next round, hide previous answers and withhold feedback. Combine the four locked rounds per reader into `$work/responses-1.jsonl` and `$work/responses-2.jsonl`. Keep originals unchanged, including reasons for abstention.
+Omit a missing review. Never fill it in from the key. Lock each reader's original responses before the next round, hide previous answers and withhold feedback. Keep originals unchanged, including reasons for abstention. Store locked copies in two private directories outside the packets, `$work/locked-1` and `$work/locked-2`. Each must contain only `round-1.jsonl` through `round-4.jsonl`, one response file per round. Use separate regular files without symbolic or hard links. An explicitly submitted empty file counts as four missing reviews. A missing file stops the check.
 
 ## Check locked submissions
 
@@ -49,9 +51,11 @@ Generation requires an explicit source revision. Checking requires the 64-charac
 digest=$(python -I -S -B -c 'import json, sys; print(json.load(sys.stdin)["reference_sha256"])' < "$work/reference.json")
 python -I -S -B scripts/review_packets.py check "$work/packets" \
   --reference-sha256 "$digest" \
-  --reader-1 "$work/responses-1.jsonl" --reader-2 "$work/responses-2.jsonl" \
+  --by-round --reader-1 "$work/locked-1" --reader-2 "$work/locked-2" \
   --issues "$work/issues.jsonl"
 ```
+
+With `--by-round`, the checker matches each response ID to that reader and round. It cannot establish when the files were locked. For existing combined submissions, omit `--by-round` and give each reader option a single JSONL file. Combined files preserve reader membership but lose round boundaries.
 
 | Exit | Meaning | Next step |
 | --- | --- | --- |
@@ -59,7 +63,7 @@ python -I -S -B scripts/review_packets.py check "$work/packets" \
 | 1 | Missing evidence or a concern | Inspect the private issues and resolve every open item |
 | 2 | Invalid input or file error | Stop and verify the source files, IDs and pinned reference |
 
-Use a new issues path outside both reader directories for every check. The checker rejects repeated or unknown IDs, duplicate JSON keys and altered packet content. Keep issues private because they connect both readers' IDs to the source decisions.
+Use a new issues path outside the packet and response directories for every check. The checker rejects repeated or unknown IDs, duplicate JSON keys and altered packet content. Keep issues private because they connect both readers' IDs to the source decisions.
 
 ## Interpret and adjudicate
 
