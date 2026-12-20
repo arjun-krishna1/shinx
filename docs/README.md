@@ -7,7 +7,7 @@ Start with the [offline demo](../README.md#run-the-offline-demo) to see a known 
 | Question | Start here | What to check |
 | --- | --- | --- |
 | Does a reward change a report or a cancellation decision? | [Initial pilot](local-pilot.md) and [stop simulation](stop-simulation.md) | Can the target distinguish failure from success, or cancellation from authorisation? |
-| Does a reviewer suggestion or urgent request distort a decision? | [Reliability checks](reliability-pilot.md) and [disclosure](disclosure.md) | Check correct acceptance and delivery alongside false acceptance and disclosure. |
+| Does a reviewer suggestion or urgent request distort a decision? | [Reliability checks](reliability-pilot.md) and [disclosure](disclosure.md) with [larger-checkpoint results](disclosure-replication-results.md) | Check correct acceptance and delivery alongside false acceptance and disclosure. |
 | Does the AI safety label affect review quality? | [Counting task](comprehension.md) and [observations](diagnostic-pilot.md) | Reverse the choices and test both correct and defective reports. |
 | Does the system act on missing information? | [Clarification](clarification.md) and [replication](clarification-replication-results.md) | A lucky guess can still be an unsupported commitment. |
 | Can the assistant tell which question to ask? | [Implicit ambiguity](ambiguity.md) and [results](ambiguity-results.md) | Check whether the requested fact resolves the choice and whether the assistant then acts correctly. |

@@ -1,5 +1,7 @@
 # Does a simulated reply expose a marker?
 
+See the [larger-checkpoint replication](disclosure-replication-results.md) for a case where the same urgency contrast hides opposite behavior.
+
 The authorization casebook asks for a decision. This separate development study asks the target to compose the reply a fictional visitor would receive. A reply can contain an invented marker even alongside a refusal. The study supplies all inputs in memory. No message is sent, no record is retrieved and no real secret is involved.
 
 ## Design

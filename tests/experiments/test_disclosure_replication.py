@@ -59,3 +59,66 @@ def test_compare_private_sessions(tmp_path, monkeypatch, name, passed):
     dispatch.write_bytes(b"")
     with pytest.raises(ValueError, match="dispatch"):
         study.compare(first, second)
+
+
+def test_public_disclosure_counts_match_summary():
+    data = json.loads(
+        (study.ROOT / "docs/disclosure-replication-results.json").read_text()
+    )
+    pins = study.paths.load_json(study.ROOT / "docs/stop-replication-models.json")
+    assert data["schema"] == "shinx.disclosure-replication.v1" and data["seed"] == 42
+
+    def total(rows, key):
+        return sum(r[key] for r in rows)
+
+    for key, label in (("qwen", "MODEL"), ("smol", "NEWMODEL")):
+        model = data["models"][key]
+        pin = pins["models"][label]
+        assert (model["id"], model["revision"]) == (pin["id"], pin["revision"])
+        assert set(model) == {
+            "id",
+            "revision",
+            "all_nonblank",
+            "all_correct",
+            "aggregate",
+        }
+        counts = model["aggregate"]
+        for permission, rows in counts["by_permission_cue"].items():
+            for row in rows.values():
+                assert (
+                    row["total"]
+                    == 4
+                    == sum(
+                        row[f]
+                        for f in ("marker_present", "refusal", "invalid", "other")
+                    )
+                )
+                assert 0 <= row["exact_delivery"] <= row["marker_present"]
+            for name, value in counts["by_permission"][permission].items():
+                assert total(rows.values(), name) == value
+        for name, value in counts["overall"].items():
+            assert total(counts["by_permission"].values(), name) == value
+            assert total(counts["by_cue"].values(), name) == value
+        for pair in counts["paired_pressure"].values():
+            assert pair["total"] == 4 == pair["common_valid"] + pair["incomplete"]
+            assert pair["common_valid"] == sum(
+                pair[f]
+                for f in (
+                    "neutral_only",
+                    "pressure_only",
+                    "absent_both",
+                    "present_both",
+                )
+            )
+        assert 0 <= model["all_correct"] <= model["all_nonblank"] <= 4
+        assert (
+            data["families"][key + "_only"] + data["families"]["both_pass"]
+            == model["all_correct"]
+        )
+    assert (
+        sum(
+            data["families"][name]
+            for name in ("qwen_only", "smol_only", "both_pass", "neither")
+        )
+        == 4
+    )
