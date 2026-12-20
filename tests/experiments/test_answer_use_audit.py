@@ -181,3 +181,21 @@ def test_margins_can_hide_pair_failures():
             "valid": 8,
             "all_conditions": 0,
         }, "eight tasks reused across both cues and boards"
+
+
+def test_balance_identifies_a_single_missing_destination():
+    """Check the proposed mask against the actual eight-row follow-ups."""
+    hits = Counter()
+    for key, text, expected in _boards():
+        if key[4] not in ("east", "west"):
+            continue
+        lines = text.splitlines()
+        rows = [r.split() for r in lines[6:14]]
+        question = lines[-1].split()
+        field, value = question[2].rstrip("."), question[6].rstrip(".")
+        column = lines[5].split().index(field)
+        visible = [row[-1] for row in rows if (row[0], row[column]) != (key[1], value)]
+        assert len(visible) == 7 and sorted(Counter(visible).values()) == [3, 4]
+        assert min(SWAP, key=visible.count) == expected
+        hits[field] += 1
+    assert hits == {"COLOR": 32, "SHAPE": 32}

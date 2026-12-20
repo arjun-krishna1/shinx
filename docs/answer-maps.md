@@ -123,3 +123,53 @@ These are upper bounds for the specified views of a single request. Seeing
 other requests, remembering prior answers or using request order can change
 them. A high map count alone cannot demonstrate that a system read the
 requested site. The 64 routes also share maps and are dependent.
+
+## Can remembering a prediction change these limits?
+
+Yes. Run `python -I -S -B scripts/check_answer_history.py` to compare
+[synthetic sessions](../scripts/check_answer_history.py). Each starts on a
+fresh four-site map and asks all four requests once. The rule sees the
+current masked request. Only rows marked “graded” receive feedback.
+The next request is unknown.
+
+We enumerated 16 maps in all 24 orders. The script reports raw counts over
+1,536 routes and 384 sessions. Dividing by 24 gives the averages below.
+These orders reuse the same assignments and supply no independent cases.
+
+| Hidden field | Information retained | Routes / 64 | Perfect sessions / 16 |
+| --- | --- | ---: | ---: |
+| Required site | None, even parity | 32 | 8 |
+| Required site | First guess alone | 44 | 2 |
+| Required site | First guess and its position | 56 | 8 |
+| Required site | First guess graded | 56 | 8 |
+| Supplied value | None, always choose first value | 48 | 4 |
+| Supplied value | First guess per code | 48 | 9 |
+| Supplied value | First guess per code graded | 56 | 9 |
+
+**Missing site.** First guess W when the other three sites contain an odd
+number of Ws. That guess encodes their parity. If the rule remembers which
+site was blank, it can identify two of those three sites in each later
+request. Their values and the stored parity determine the third. The first
+guess is right half the time and every later answer is correct. With the
+position forgotten, a majority vote over the three possible first positions
+gets 44 routes right on average. This is one rule, with no optimality claim.
+Grading the first guess reveals the parity of the full map directly.
+
+**Missing value.** First choose the destination for the first value of each
+code. On the next request for that code, flip the guess if its sites differ.
+Without feedback, exchanging the order of the two requests leaves all visible
+inputs unchanged. Each split code still costs one fair guess for a perfect
+session. Four maps have no splits, eight have one and four have two, giving
+4 + 8/2 + 4/4 = 9 perfect sessions on average. Grading the first guess
+lets the rule correct the next route even when the first guess was wrong.
+
+**Order matters.** For the ungraded per-code rule, six orders yield 16
+perfect sessions, twelve yield eight and six yield four. In the fixed
+code-then-value order used to enumerate isolated controls, this rule solves
+all 64 routes. Shuffling alone leaves the benefit of memory intact.
+Keep requests isolated when applying the earlier limits.
+
+The installed [answer-use diagnostic](answer-use.md) shuffles 128 separate
+requests and uses eight-row tables. Its results are unchanged. These
+synthetic sessions measure what simple rules can infer, without evaluating
+a model.

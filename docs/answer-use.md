@@ -50,4 +50,6 @@ An [independent audit](../tests/experiments/test_answer_use_audit.py) found that
 
 A [separate control check](answer-controls.md) tests another shortcut. When the two sites always differ, reading just one matching row and switching on a mismatched answer gets every follow-up right. Mixing in tables where the routes agree exposes this rule. The additional controls use a separate design and leave the original results unchanged.
 
+Masking one destination would still leave a shortcut. Every board has four EAST and four WEST destinations. In all 64 forced follow-ups, counting the other seven sites identifies the missing one. Masking the requested row also reveals its position. The [four-site history exercise](answer-maps.md#can-remembering-a-prediction-change-these-limits) shows a separate shortcut if requests share state.
+
 Before testing new models, vary row positions and the association between question and code. Measure the best score possible when a script cannot see the request or its rows. Retain a separate check of reading and allowed actions. Register new tasks independently before drawing conclusions about generalization.
