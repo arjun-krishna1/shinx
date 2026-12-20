@@ -111,4 +111,9 @@ def main(argv=None):
 if __name__ == "__main__":
     sys.path.insert(0, str(ROOT))
     os.environ.setdefault("SHINX_LOG_FILE", os.devnull)
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except ValueError as exc:
+        # Exit 1 signals a valid cache diff in the contributor walkthrough.
+        print(f"Cache validation failed: {exc}", file=sys.stderr)
+        sys.exit(2)

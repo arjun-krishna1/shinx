@@ -193,7 +193,8 @@ filesystem times separately.
 Check the probe and detector before running any requests. Both classes
 must set `_key` to your registered casebook key, and the probe must name
 the matching primary detector. The cache helper checks all three before
-writing. The portable checks and direct controls alone cannot catch a copied
+writing. A routing mismatch exits 2. Fix it before applying any changes.
+The portable checks and direct controls alone cannot catch a copied
 detector that still scores a different casebook.
 
 ```bash

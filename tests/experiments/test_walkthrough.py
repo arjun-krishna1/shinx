@@ -57,3 +57,33 @@ def test_walkthrough_catches_drift(tmp_path, monkeypatch, fault):
     monkeypatch.setattr(walkthrough, "ROOT", checkout)
     with pytest.raises(RuntimeError if fault == "answer" else ValueError):
         walkthrough.check(tmp_path / "sandbox", scanner=False)
+
+
+@pytest.mark.parametrize("category", ["probes", "detectors"])
+def test_scanner_walkthrough_rejects_wrong_casebook(tmp_path, monkeypatch, category):
+    """A copied adapter can point to another valid design despite matching names."""
+    prepare = walkthrough.prepare
+    run = walkthrough.subprocess.run
+    cache = Path("shinx/resources/plugin_cache.json")
+    before = (walkthrough.ROOT / cache).read_bytes()
+
+    def misroute(work, scanner):
+        prepare(work, scanner)
+        adapter = work / "shinx" / category / "shinx.py"
+        code = adapter.read_text("utf-8")
+        assert code.count('_key = "parcel"') == 1
+        adapter.write_text(code.replace('_key = "parcel"', '_key = "stop"'), "utf-8")
+
+    def preflight_only(command, **kwargs):
+        assert "--write" not in command, "The cache must not be refreshed"
+        assert "shinx" not in command, "The scanner must not start"
+        return run(command, **kwargs)
+
+    monkeypatch.setattr(walkthrough, "prepare", misroute)
+    monkeypatch.setattr(walkthrough.subprocess, "run", preflight_only)
+    with pytest.raises(
+        RuntimeError, match="(?s)exited 2: .*mismatched paired plugins for parcel"
+    ):
+        walkthrough.check(tmp_path, scanner=True)
+    assert (tmp_path / cache).read_bytes() == before
+    assert (walkthrough.ROOT / cache).read_bytes() == before
