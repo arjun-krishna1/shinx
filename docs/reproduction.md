@@ -389,6 +389,57 @@ check and matched all 39,096 selected files on this host. No model ran.
 Keep the image digest, native libraries and worker settings as separate
 checks before a second-host run.
 
+## Verify an independently registered image transfer
+
+Before either host imports an image, check the same archive against
+trusted pins retained separately before transfer. In a JSON object of
+at most 4 KiB provide exactly `archive_bytes` (integer) and three lowercase
+hexadecimal SHA-256 values without prefixes. Hash the exact archive bytes
+for `archive_sha256`, the raw selected platform manifest for
+`manifest_sha256` and its raw configuration for `config_sha256`. Never
+generate the expected values from the copy under test.
+
+```bash
+python -I -S -B "$CHECKOUT/scripts/check_audit_image.py" "$IMAGE_TAR" "$PINS"
+```
+
+The [checker](../scripts/check_audit_image.py) expects static regular
+files and a narrow OCI layout 1.0.0 transfer format. Use an uncompressed
+POSIX USTAR archive of regular files only, without directory entries,
+extensions or Docker metadata. Use canonical names and octal sizes.
+Include only `oci-layout`, `index.json` and the referenced SHA-256 blobs.
+The index must select exactly one image manifest with an explicit
+`linux/amd64` descriptor and matching configuration, without a variant.
+Use one or more distinct uncompressed OCI layers. Metadata documents are
+limited to 8 MiB each and the archive to 1,024 blobs.
+
+On the trusted builder, start with an approved layout that already
+matches these conventions. For example, the following GNU tar command
+wrapped a two-layer synthetic fixture successfully. Run inside the
+layout with an absolute output path outside it. Use a fresh output name.
+
+```bash
+LC_ALL=C
+export LC_ALL
+tar --format=ustar --no-recursion --owner=0 --group=0 --numeric-owner \
+  --mtime=@0 -cf "$IMAGE_TAR" blobs/sha256/* index.json oci-layout
+```
+
+Record the resulting file's exact size and digest on the **builder**.
+Retain the selected manifest and configuration digests independently
+from the transfer. File modes and the archiver can affect the outer
+digest, so distribute the one approved file. Repacking an incoming
+archive to pass a check breaks the registration.
+
+On success the checker prints the pins, platform and layer count. It
+checks descriptor sizes, digests and ordered layer identities against
+the configuration. It rejects repacking even when the OCI documents stay
+the same. It does not unpack layers, verify filesystem contents, inspect
+program behavior or establish who supplied the pins. After import,
+independently confirm the actual selected manifest and configuration
+digests on each host. A tag or image ID alone is insufficient.
+Only synthetic transfers have been tested. No shared image is registered.
+
 ## Rehearse a block without inference
 
 The [rehearsal](../scripts/thread_rehearsal.py) checks the original wheel
