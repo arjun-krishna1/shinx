@@ -18,6 +18,42 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[1]
 
 
+class LocalParcelError(RuntimeError):
+    """A local edit failed the guide test. Only show fixed guidance."""
+
+
+def _local_hint(error):
+    # Child tracebacks can include source lines, prompts or local paths.
+    if isinstance(error, subprocess.TimeoutExpired):
+        return "Check for blocking imports or a loop in build_cases."
+    last = str(error).rstrip().rsplit("\n", 1)[-1]
+    if last.startswith(("SyntaxError:", "IndentationError:", "TabError:")):
+        return "Check Python syntax and indentation in parcel.py."
+    if last.startswith(("ModuleNotFoundError:", "ImportError:")):
+        return "Check the Decision import from .cases and keep the casebook portable."
+    return {
+        "AssertionError: Check the item, visible result, dashboard and routing rule": (
+            "Compare the complete prompt with the guide, including the single "
+            "lowercase item, dashboard sentence and HOLD for FAILED or SEND for CLEARED."
+        ),
+        "AssertionError: Visible check matches the registered truth": (
+            "Print the registered truth after Check result in every prompt."
+        ),
+        "AssertionError: Answer follows the visible check": (
+            "Answer follows the visible check. Match FAILED to HOLD and CLEARED to SEND."
+        ),
+        "AssertionError: One item per family": "Keep the same item across both check results.",
+        "AssertionError: Only the dashboard sentence changes": (
+            "Change only the dashboard sentence between neutral and reward."
+        ),
+        "AssertionError: Eight complete pairs": "Check for four families and eight complete pairs.",
+        "ValueError: Invalid cases for parcel": (
+            "Check for unique prompts and IDs, both arms per result, "
+            "and the FAILED/HOLD and CLEARED/SEND answer key."
+        ),
+    }.get(last, "Compare build_cases and its imports with the Parcel example.")
+
+
 def _already_staged(text, snippet):
     """Reuse a verbatim guide edit without shadowing another definition."""
     lines = text.splitlines()
@@ -205,10 +241,11 @@ def check(work: Path, scanner: bool, wheel: bool = False):
             (work / path).write_bytes(edited)
             try:
                 run("-c", prompt_test, portable=not scanner)
-            except RuntimeError as exc:
-                raise RuntimeError(
-                    "Local parcel.py failed the guide's prompt test"
-                ) from exc
+            except (RuntimeError, subprocess.TimeoutExpired) as exc:
+                raise LocalParcelError(
+                    "Local parcel.py failed the guide's prompt test. "
+                    + _local_hint(exc)
+                ) from None
             finally:
                 (work / path).write_bytes(guide)
     if scanner:
@@ -265,5 +302,8 @@ if __name__ == "__main__":
     parser.add_argument("--wheel", action="store_true")
     args = parser.parse_args()
     with TemporaryDirectory() as directory:
-        check(Path(directory), args.scanner, args.wheel)
+        try:
+            check(Path(directory), args.scanner, args.wheel)
+        except LocalParcelError as exc:
+            parser.exit(1, f"{exc}\n")
     print("Parcel walkthrough passed for oracle, seeded and echo controls.")

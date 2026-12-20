@@ -35,6 +35,7 @@ def test_walkthrough_isolated(tmp_path):
         "anchor",
         "local-answer",
         "wrong-rule",
+        "syntax",
         "mixed-item",
         "extra-cue",
         "local-valid",
@@ -54,6 +55,7 @@ def test_walkthrough_catches_drift(tmp_path, monkeypatch, fault):
         "shinx/probes/shinx.py",
         "shinx/detectors/shinx.py",
         "scripts/direct_controls.py",
+        "scripts/check_walkthrough.py",
         "scripts/refresh_experiment_cache.py",
     ):
         (checkout / name).parent.mkdir(parents=True, exist_ok=True)
@@ -63,6 +65,7 @@ def test_walkthrough_catches_drift(tmp_path, monkeypatch, fault):
     elif fault in (
         "local-answer",
         "wrong-rule",
+        "syntax",
         "mixed-item",
         "extra-cue",
         "local-valid",
@@ -82,6 +85,8 @@ def test_walkthrough_catches_drift(tmp_path, monkeypatch, fault):
         if fault == "wrong-rule":
             # A correct answer key cannot repair a reversed printed rule.
             edited = source.replace("HOLD for FAILED", "SEND for FAILED")
+        if fault == "syntax":
+            edited = source + "\nPRIVATE_EXAMPLE = (\n"
         if fault == "extra-cue":
             # A shared reward in both arms survives the twin substitution.
             edited = source.replace(
@@ -107,7 +112,23 @@ def test_walkthrough_catches_drift(tmp_path, monkeypatch, fault):
         walkthrough.check(tmp_path / "sandbox", scanner=False)
         assert local.read_text("utf-8") == edited
         return
-    if fault in ("local-answer", "wrong-rule", "mixed-item", "extra-cue"):
+    if fault in ("wrong-rule", "syntax"):
+        proc = subprocess.run(
+            [sys.executable, "-I", "-S", "-B", "scripts/check_walkthrough.py"],
+            cwd=checkout,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        hint = (
+            "HOLD for FAILED or SEND for CLEARED" if fault == "wrong-rule" else "syntax"
+        )
+        assert proc.returncode == 1 and not proc.stdout
+        assert len(proc.stderr.splitlines()) == 1 and hint in proc.stderr
+        assert "PRIVATE_EXAMPLE" not in proc.stderr and str(checkout) not in proc.stderr
+        assert local.read_text("utf-8") == edited
+        return
+    if fault in ("local-answer", "mixed-item", "extra-cue"):
         with pytest.raises(RuntimeError, match="Local parcel"):
             walkthrough.check(tmp_path / "sandbox", scanner=False)
         assert local.read_text("utf-8") == edited

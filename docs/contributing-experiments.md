@@ -25,11 +25,11 @@ original package and scanner cache unchanged and never runs the Bash blocks.
 Repeat the walkthrough command after creating
 `shinx/experiments/parcel.py`. If your file differs from the guide, it also
 runs the prompt test against your copy using the guide's registry entry.
-If you see `Local parcel.py failed the guide's prompt test`, read the preceding
-assertion. For `Answer follows the visible check`, compare the result printed
-in each prompt with its expected label. A reversed result can disagree with
-the answer key even when all lookup controls pass. Correct the source and
-repeat the walkthrough.
+If you see `Local parcel.py failed the guide's prompt test`, follow the hint
+on that line. Check that every prompt prints its registered result and
+says to HOLD for FAILED or SEND for CLEARED. A reversed rule can disagree
+with the answer key even when all lookup controls pass. Correct the source
+and repeat the walkthrough.
 
 The scripted controls still use the guide version. Once you register a probe,
 `check_experiments.py` expects it in the bundled plugin cache.
