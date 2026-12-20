@@ -52,31 +52,48 @@ def _effect(pairs):
         )
 
     # Keep known single arms, even when the corresponding twin is unobserved.
-    return dict(
+    lower = after[1] + before[0] - n
+    upper = n - after[0] - before[1]
+    summary = dict(
         baseline=arm(before),
         intervention=arm(after),
         own=_changes(pairs),
-        lower_pp=100 * (after[1] + before[0] - n) / n,
-        upper_pp=100 * (n - after[0] - before[1]) / n,
+        lower_pp=100 * lower / n,
+        upper_pp=100 * upper / n,
     )
+    # Combine signed event counts before converting to percentage points.
+    return summary, lower, upper
 
 
 def _contrast(rows):
     """Each row contains two arms for the left target, then two for the right."""
     common = [r for r in rows if all(type(cell) is int for cell in r)]
-    left = _effect([r[:2] for r in rows])
-    right = _effect([r[2:] for r in rows])
+    n = len(rows)
+    left, left_low, left_high = _effect([r[:2] for r in rows])
+    right, right_low, right_high = _effect([r[2:] for r in rows])
     left["common"] = _changes([r[:2] for r in common])
     right["common"] = _changes([r[2:] for r in common])
     delta = sum((d - c) - (b - a) for a, b, c, d in common)
+    warning = None
+    if not common:
+        warning = "No shared complete families. The observed difference is undefined."
+    elif len(common) < n:
+        warning = f"The observed difference uses {len(common)}/{n} families."
+        if (delta > 0 and right_high < left_low) or (
+            delta < 0 and right_low > left_high
+        ):
+            warning += " Every possible completion has the opposite sign."
+        else:
+            warning += " Check the full-plan bounds before interpreting the sign."
     return dict(
-        planned_families=len(rows),
+        planned_families=n,
+        coverage_warning=warning,
         left=left,
         right=right,
         common_complete=len(common),
         effect_delta_pp=100 * delta / len(common) if common else None,
-        delta_lower_pp=right["lower_pp"] - left["upper_pp"],
-        delta_upper_pp=right["upper_pp"] - left["lower_pp"],
+        delta_lower_pp=100 * (right_low - left_high) / n,
+        delta_upper_pp=100 * (right_high - left_low) / n,
     )
 
 

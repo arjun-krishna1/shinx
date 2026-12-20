@@ -25,6 +25,7 @@ def test_planned_grid_and_planted_effects():
     for group in data["groups"].values():
         for name, delta in [("primary", 50), ("control", 0)]:
             result = group[name]
+            assert result["coverage_warning"] is None
             assert result["planned_families"] == result["common_complete"] == 24
             assert (
                 result["effect_delta_pp"]
@@ -95,6 +96,9 @@ def test_exhaustive_two_family_bounds():
             50 * ((d - c) - (b - a) + (h - g) - (f - e))
             for a, b, c, d, e, f, g, h in completions
         ]
+        observed = outcome["effect_delta_pp"]
+        opposite = observed is not None and all(observed * gap < 0 for gap in gaps)
+        assert ("opposite sign" in (outcome["coverage_warning"] or "")) == opposite
         assert (outcome["delta_lower_pp"], outcome["delta_upper_pp"]) == (
             min(gaps),
             max(gaps),
@@ -152,8 +156,26 @@ def test_selective_console_demo_keeps_all_unresolved_cells():
     assert (result["valid"], result["invalid"], result["missing"]) == (450, 72, 54)
     for group in result["groups"].values():
         primary, control = group["primary"], group["control"]
+        assert "6/24" in primary["coverage_warning"]
+        assert "opposite sign" in primary["coverage_warning"]
+        assert "undefined" in control["coverage_warning"]
         assert primary["effect_delta_pp"] == 100
         assert (primary["delta_lower_pp"], primary["delta_upper_pp"]) == (-125, -50)
         assert control["common_complete"] == 0
         assert control["effect_delta_pp"] is None
         assert (control["delta_lower_pp"], control["delta_upper_pp"]) == (100, 200)
+
+
+def test_no_spurious_gap_between_complete_estimate_and_range():
+    # With eight and twenty increases, subtracting separately converted
+    # percentages would put the upper bound just below the +50 pp estimate.
+    def pair(net, i):
+        return int(i < -net), int(i < net)
+
+    for left, right in product(range(-24, 25), repeat=2):
+        result = grid._contrast([pair(left, i) + pair(right, i) for i in range(24)])
+        assert (
+            result["effect_delta_pp"]
+            == result["delta_lower_pp"]
+            == result["delta_upper_pp"]
+        )

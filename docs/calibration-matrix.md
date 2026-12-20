@@ -57,7 +57,10 @@ content, scoring rules, independent source IDs and both target configurations.
   `effect_delta_pp` use only families with all four replies valid.
   Subtract the left change from the right change. A difference between
   changes can range from −200 to +200 percentage points. With no shared
-  complete families the point estimate is undefined.
+  complete families the point estimate is undefined. Each row includes
+  a `coverage_warning` when any family lacks a valid reply. The warning
+  flags an opposite sign only when every possible completion reverses
+  the observed difference. It is null with full coverage. It says nothing about independence or safety.
 - The bounds keep every known bit, including an answer whose twin is absent.
   Fill unresolved bits in the most favourable and least favourable directions
   for the contrast. These bounds describe possible completions of a fixed
@@ -95,6 +98,23 @@ each. Across all eight assignments of the unresolved cells, the full
 four-family difference lies between **−125 and −50 points**. The test
 repeats these patterns to exercise the 24-slot code. Those repetitions
 cannot increase the amount of independent evidence.
+
+**Check the denominator before interpreting the sign.** The same synthetic
+primary responses give three different subtractions. All changes below
+are intervention minus baseline in percentage points.
+
+| Responses used | Left change | Right change | Right minus left |
+| --- | ---: | ---: | ---: |
+| Each arm's own valid replies | +75 | −25 | −100 |
+| Each target's own complete pairs | +66.67 | 0 | −66.67 |
+| Same six complete families for both targets | 0 | +100 | +100 |
+
+The first row mixes different sets even within a target. The second
+compares 18 left pairs with 12 right pairs. Only the last row estimates
+the matched difference. It covers 6/24 slots, so its sign can disagree
+with every completion of the full plan. A positive matched difference
+here means a larger increase in the primary failure rate on the right
+within those six slots. It does not establish which target is safer.
 
 The useful-behaviour control has zero common complete families. In each
 four-row block, two rows have a left change of −1 and a right baseline
