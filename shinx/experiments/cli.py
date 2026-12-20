@@ -40,6 +40,7 @@ COMMANDS = {
     "verify",
     "compare-audits",
     "compare-models",
+    "compare-disclosure",
     *STUDY_COMMANDS,
     *(f"replay-{k}" for k in STUDIES),
 }
@@ -264,6 +265,19 @@ def main(argv=None) -> int:
         default="json",
         help="Print verified counts as JSON or HTML, or planned sensitivity bounds as JSON",
     )
+    disclosure = add_command(
+        commands,
+        "compare-disclosure",
+        help="Compare two verified disclosure runs on the same ordered plan",
+    )
+    disclosure.add_argument("left", type=Path, help="First disclosure run directory")
+    disclosure.add_argument("right", type=Path, help="Second disclosure run directory")
+    disclosure.add_argument(
+        "--format",
+        choices=("json", "html"),
+        default="json",
+        help="Print aggregate counts as JSON or a standalone HTML report",
+    )
     verify = add_command(
         commands,
         "verify",
@@ -350,6 +364,18 @@ def main(argv=None) -> int:
     )
     args = parser.parse_args(argv)
     try:
+        if args.command == "compare-disclosure":
+            from .disclosure_comparison import compare as compare_disclosure
+
+            result = compare_disclosure(args.left, args.right)
+            if args.format == "html":
+                from .disclosure_report import render_comparison
+
+                print(render_comparison(result))
+            else:
+                print(_json(result), end="")
+            families = result["families"]
+            return int(families["both_nonblank"] < families["planned"])
         if args.command == "compare-models":
             from .comparison import compare_models
 

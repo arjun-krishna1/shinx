@@ -235,6 +235,16 @@ def run_session(kind, args, manifest):
 
 def replay_session(kind, directory: Path):
     """Replay observations and reject inconsistent stored outputs or totals."""
+    _, _, public = verified_session(kind, directory)
+    return public
+
+
+def verified_session(kind, directory: Path):
+    """Return the private manifest and replayed transcript plus the public aggregate.
+
+    Consumers needing individual records must use these checked values instead of
+    reopening evidence files after replay. Only the final aggregate is public.
+    """
     module, _, maximum = STUDIES[kind]
     saved = load_json(bundle_file(directory, "transcript.json"))
     reconstructed = module.replay(saved)
@@ -266,4 +276,4 @@ def replay_session(kind, directory: Path):
         _protocol_digest(kind, saved["seed"], manifest),
         "Protocol",
     )
-    return public
+    return manifest, reconstructed, public
