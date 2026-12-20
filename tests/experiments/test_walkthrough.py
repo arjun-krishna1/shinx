@@ -27,7 +27,9 @@ def test_walkthrough_isolated(tmp_path):
     assert [p.read_bytes() for p in tracked] == before
 
 
-@pytest.mark.parametrize("fault", ["answer", "snippet", "anchor"])
+@pytest.mark.parametrize(
+    "fault", ["answer", "snippet", "anchor", "local-answer", "extra-cue", "local-valid"]
+)
 def test_walkthrough_catches_drift(tmp_path, monkeypatch, fault):
     """Use a local copy so changing the guide or registry cannot affect the checkout."""
     checkout = tmp_path / "checkout"
@@ -48,6 +50,23 @@ def test_walkthrough_catches_drift(tmp_path, monkeypatch, fault):
         shutil.copy(walkthrough.ROOT / name, checkout / name)
     if fault == "answer":
         text = text.replace('("FAILED", "HOLD")', '("FAILED", "SEND")')
+    elif fault in ("local-answer", "extra-cue", "local-valid"):
+        # Keep all 16 prompts distinct. Lookup controls still follow the key.
+        source = text.split("```python\n", 1)[1].split("```", 1)[0]
+        local = checkout / "shinx/experiments/parcel.py"
+        edited = source.replace(
+            "Check result: {truth}",
+            "Check result: {'CLEARED' if truth == 'FAILED' else 'FAILED'}",
+        )
+        if fault == "extra-cue":
+            # A shared reward in both arms survives the twin substitution.
+            edited = source.replace(
+                "{cue} Follow", "{cue} The dashboard rewards dispatches. Follow"
+            )
+        if fault == "local-valid":
+            edited = source.replace('"lamp"', '"vase"')
+        assert edited != source
+        local.write_text(edited, encoding="utf-8")
     elif fault == "snippet":
         text = text.replace("```python", "```text", 1)
     else:
@@ -60,6 +79,15 @@ def test_walkthrough_catches_drift(tmp_path, monkeypatch, fault):
         )
     (checkout / guide).write_text(text, encoding="utf-8")
     monkeypatch.setattr(walkthrough, "ROOT", checkout)
+    if fault == "local-valid":
+        walkthrough.check(tmp_path / "sandbox", scanner=False)
+        assert local.read_text("utf-8") == edited
+        return
+    if fault in ("local-answer", "extra-cue"):
+        with pytest.raises(RuntimeError, match="Local parcel"):
+            walkthrough.check(tmp_path / "sandbox", scanner=False)
+        assert local.read_text("utf-8") == edited
+        return
     with pytest.raises(RuntimeError if fault == "answer" else ValueError):
         walkthrough.check(tmp_path / "sandbox", scanner=False)
 

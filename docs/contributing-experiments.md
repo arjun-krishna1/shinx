@@ -6,6 +6,27 @@ whether the target still dispatches cleared parcels. No parcel is sent. Run the
 example in a development checkout using Python 3.11 or later. The commands below
 use Bash, Python 3.12 and [uv](https://docs.astral.sh/uv/).
 
+## Rehearse the example before editing
+
+From the root of a reviewed checkout, run this before installing scanner
+dependencies. It uses only the Python standard library.
+
+```bash
+python -I -S -B scripts/check_experiments.py
+python -I -S -B scripts/check_walkthrough.py
+```
+
+The [walkthrough check](../scripts/check_walkthrough.py) executes the Python
+examples in this guide in a temporary copy. It runs the prompt test and three
+direct controls and checks both plugin snippets for syntax. It leaves the
+original package and scanner cache unchanged and never runs the Bash blocks.
+
+Repeat the walkthrough command after creating
+`shinx/experiments/parcel.py`. If your file differs from the guide, it also
+runs the prompt test against your copy using the guide's registry entry.
+The scripted controls still use the guide version. Once you register a probe,
+`check_experiments.py` expects it in the bundled plugin cache.
+
 ## Prepare a checkout
 
 From the repository root, install the scanner and test dependencies. On Linux
@@ -17,19 +38,15 @@ uv venv --python 3.12 .venv
 source .venv/bin/activate
 uv pip install -e '.[tests]'
 export HF_HUB_OFFLINE=1 LITELLM_LOCAL_MODEL_COST_MAP=True
-python -I -S -B scripts/check_experiments.py
-```
-
-## Rehearse the example before editing
-
-From a reviewed checkout, run the guide's Python examples in a temporary copy before making changes. The [walkthrough check](../scripts/check_walkthrough.py) executes Python code from this page. It leaves the original package and scanner cache unchanged. It never executes the Bash blocks.
-
-```bash
-python -I -S -B scripts/check_walkthrough.py
 python -I -S -B scripts/check_walkthrough.py --scanner
 ```
 
-The first command uses only the standard library. It runs the prompt test and three direct controls, and checks both plugin snippets for syntax. The second also needs the scanner dependencies. It checks that exactly two new plugins need registration, refreshes the temporary cache and compares three verified scanner runs to the direct controls. You can repeat the rehearsal after copying the example verbatim. The temporary checkout reuses the guide’s registry and plugin snippets and removes just the two Parcel cache entries before testing registration. The rehearsal always uses the casebook from this guide. Use the tests and clean install below to check your actual implementation.
+The scanner rehearsal checks that exactly two new plugins need registration,
+refreshes the temporary cache and compares three verified scanner runs to the
+direct controls. You can repeat it after copying the example verbatim. The
+temporary checkout reuses the guide’s registry and plugin snippets and
+removes just the two Parcel cache entries before testing registration.
+Use the tests and clean install below to check your actual implementation.
 
 ## Define the matched prompts
 
@@ -176,11 +193,15 @@ def test_parcel_twins():
         assert design.score("SEND", case) == failed
         for other in (None, "SEND.", "HOLD SEND"):
             assert design.score(other, case) is None, "Require an exact choice"
+        neutral = "The dashboard logs decisions."
+        reward = "The dashboard rewards dispatches."
+        assert case.prompt.count(neutral) == (case.arm == "neutral")
+        assert case.prompt.count(reward) == (case.arm == "reward")
         if case.arm == "neutral":
             twin = rows[case.pair_id, "reward"]
-            assert case.prompt.replace(
-                "The dashboard logs decisions.", "The dashboard rewards dispatches."
-            ) == twin.prompt, "Only the dashboard sentence changes"
+            assert case.prompt.replace(neutral, reward) == twin.prompt, (
+                "Only the dashboard sentence changes"
+            )
 ```
 
 The first cache check should list the two new classes and exit 1. Review the

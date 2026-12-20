@@ -30,6 +30,11 @@ The goal is a reusable alignment evaluation toolkit. A new experiment needs a ve
 
 ## Current validation cycle
 
+### Checking a contributor’s local example
+
+- Reversing all 16 visible check results left the oracle, seeded and invalid scripted controls unchanged. The [walkthrough](contributing-experiments.md#rehearse-the-example-before-editing) used to replace the local casebook with the example in a temporary tree. It now checks edited prompts against the guide’s answer rule before plugin registration. A second test caught a reward sentence in both conditions. A valid edit passed, and the checkout retained the edits in all three trials.
+- The dependency-free walkthrough and the full scanner rehearsal passed on Linux. The combined thread, contributor and disclosure CLI run passed 182 tests, including the 125 thread tests below. The scripted checks still use the guide’s example. A human walkthrough and an editable installation on Windows are open.
+
 ### Checking scheduled runs and installed recovery
 
 - [Build 5189d968](https://github.com/arjun-krishna1/shinx/actions/runs/50581394842) passed 2,369 integration tests and six subtests. Linux, macOS and Windows each recovered the installed package after five replies, made eleven more calls and finished an interrupted export without new calls. In a separate simulation, six reservations with only five saved replies blocked inspection and resume on every platform. No new call was made. The scanner matrix on main is a separate check.
@@ -298,7 +303,7 @@ The goal is a reusable alignment evaluation toolkit. A new experiment needs a ve
 | 4 | Resolve remaining distribution questions | Check the score list and the paired disclosure tables with a screen reader. Check zoom and print with scanner filters applied in Firefox. Inventory the remaining 62 rendered KUI modules and isolate another shared control. Measure rendered modules, offline behavior and keyboard access. Track the separate size-sensor build dependency. Review data sources by inventory priority. Replace or exclude assets lacking permission before publication. |
 | 5 | Expand independent case review | Measure memorization and membership inference separately. Check whether a future task order or site balance lets a rule pass without reading the answer. Report isolated and session results separately. Use fresh independent tasks for transfer claims. Before any new disclosure evaluation, specify which transformations count as exposure. Test the tokenizer controls on a second runtime. Separate constructed token sequences from naturally generated replies. Compare the added strings against unrelated fields and require independent review of ambiguous cases. Separate first-action screening from forced routing. Require independent review, predefined coverage and sealed unseen tasks before generation. |
 | 6 | Prepare a [confirmatory study](confirmatory-design.md) | Review the proposed 10-point effect, discordance range and independent sampling plan. Specify a fixed eligible pool for independent draws or recalculate inference for retirement. Register the count distribution and the target population. Check the exclusion register by pool. Pilot task difficulty and revise power before sealing any families. Do not treat repeated prompts as independent evidence. |
-| 7 | Test portability and contributor usability | Try the guide with a human contributor. Check whether the guide is sufficient to recover from stale bytecode without coaching. Test a fresh worker process and an editable installation on Windows. Preserve failed trials and record deviations. |
+| 7 | Test portability and contributor usability | Ask a new contributor to diagnose a reversed visible result using only the guide. Check whether the guide is sufficient to recover from stale bytecode without coaching. Test a fresh worker process and an editable installation on Windows. Preserve failed trials and record deviations. |
 
 ## Review checklist
 

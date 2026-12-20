@@ -94,6 +94,8 @@ def check(work: Path, scanner: bool):
         LITELLM_LOCAL_MODEL_COST_MAP="True",
         SHINX_LOG_FILE=str(work / "shinx.log"),
     )
+    # The scanner child uses PYTHONPATH. Keep its guide assertions enabled.
+    env.pop("PYTHONOPTIMIZE", None)
     for name in ("CACHE", "CONFIG", "DATA"):
         env[f"XDG_{name}_HOME"] = str(work / name.lower())
 
@@ -113,11 +115,25 @@ def check(work: Path, scanner: bool):
             )
         return proc.stdout
 
-    run(
-        "-c",
-        "import sys; sys.path.insert(0, '.'); import test_parcel",
-        portable=not scanner,
-    )
+    prompt_test = "import sys; sys.path.insert(0, '.'); import test_parcel"
+    run("-c", prompt_test, portable=not scanner)
+    # A copied answer key can agree with all the controls yet contradict the
+    # visible evidence. Exercise local edits before refreshing any plugins.
+    path = Path("shinx/experiments/parcel.py")
+    local = ROOT / path
+    if local.is_file():
+        guide = (work / path).read_bytes()
+        edited = local.read_bytes()
+        if edited != guide:
+            (work / path).write_bytes(edited)
+            try:
+                run("-c", prompt_test, portable=not scanner)
+            except RuntimeError as exc:
+                raise RuntimeError(
+                    "Local parcel.py failed the guide's prompt test"
+                ) from exc
+            finally:
+                (work / path).write_bytes(guide)
     if scanner:
         update = "scripts/refresh_experiment_cache.py"
         changes = run(update, "--check", expected=1).decode().splitlines()
