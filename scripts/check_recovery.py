@@ -9,6 +9,7 @@ import sys
 from argparse import Namespace
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import Mock, patch
 from uuid import uuid4
 
 SCRIPT = Path(__file__).resolve()
@@ -21,17 +22,28 @@ INTERRUPTED = 73
 PREFIX = 11
 
 
-def _session(root, resume=False):
-    args = Namespace(out=root, seed=42, resume=resume, target="seeded")
+def _session(root, resume=False, target="seeded"):
+    args = Namespace(out=root, seed=42, resume=resume, target=target, model_dir=None)
     manifest = {
         "study": "side-effects",
         "shinx_version": "recovery-check",
         "run_id": str(uuid4()),
         "target": args.target,
-        "synthetic": True,
+        "synthetic": target != "local",
         "seed": args.seed,
         "max_requests": side_effects.PLAN_SIZE,
     }
+    if target == "local":
+        # Metadata only. _local_decider always points to a counted test double.
+        manifest["model"] = {
+            "name": "fixture",
+            "torch": "fixture",
+            "transformers": "fixture",
+            "files_sha256": {"config.json": "0" * 64, "fixture.safetensors": "1" * 64},
+            "decoding": "greedy",
+            "device": "cpu",
+            "max_new_tokens": 12,
+        }
     return sessions.run_session("side-effects", args, manifest)
 
 
@@ -71,6 +83,61 @@ def _interrupt(directory):
     raise AssertionError("No interruption occurred")
 
 
+def _interrupt_local(root, mode):
+    policy = side_effects.scripted("seeded")
+    reserve = sessions._reserve
+    calls = 0
+
+    def decide(prompt):
+        nonlocal calls
+        calls += 1
+        if calls == PREFIX + 1 and mode == "in-flight":
+            os._exit(INTERRUPTED)
+        return policy(prompt)
+
+    def before(directory, manifest, ordinal, prompt):
+        if ordinal == PREFIX + 1 and mode == "between":
+            os._exit(INTERRUPTED)
+        reserve(directory, manifest, ordinal, prompt)
+
+    with (
+        patch.object(sessions, "_local_decider", return_value=decide),
+        patch.object(sessions, "_reserve", before),
+    ):
+        _session(root, target="local")
+    raise AssertionError("Did not reach local crash point")
+
+
+def _check_local(root, mode, expected):
+    if _child(mode, root) != INTERRUPTED:
+        raise AssertionError("Local writer did not stop at the expected decision")
+    before = {p.name: p.read_bytes() for p in root.iterdir()}
+    if len(before["journal.jsonl"].splitlines()) != PREFIX:
+        raise AssertionError("Unexpected local reply count")
+    if len(before["dispatch.jsonl"].splitlines()) != PREFIX + (mode == "in-flight"):
+        raise AssertionError("Unexpected local reservation count")
+    decide = Mock(side_effect=side_effects.scripted("seeded"))
+    with patch.object(sessions, "_local_decider", return_value=decide) as load:
+        if mode == "in-flight":
+            try:
+                _session(root, resume=True, target="local")
+            except ValueError as exc:
+                if "Uncertain local dispatch" not in str(exc):
+                    raise
+            else:
+                raise AssertionError("Duplicate request was permitted")
+            load.assert_not_called()
+            if before != {p.name: p.read_bytes() for p in root.iterdir()}:
+                raise AssertionError("Recovery changed incomplete evidence")
+            return
+        if _session(root, resume=True, target="local") != expected:
+            raise AssertionError("Changed local result")
+    if decide.call_count != side_effects.PLAN_SIZE - PREFIX:
+        raise AssertionError("Recovery repeated a completed local request")
+    if sessions.replay_session("side-effects", root) != expected:
+        raise AssertionError("Local replay differs after recovery")
+
+
 def check():
     """Require an unchanged prefix and byte-identical private and public results."""
     with TemporaryDirectory() as tmp:
@@ -91,12 +158,17 @@ def check():
         for name in ("journal.jsonl", "transcript.json", "aggregate.json"):
             if (subject / name).read_bytes() != (baseline / name).read_bytes():
                 raise AssertionError(f"Recovery changed {name}")
+        for mode in ("between", "in-flight"):
+            _check_local(Path(tmp) / mode, mode, expected)
+    print("Local test double resumed between requests and blocked in-flight retry.")
     print(f"Exclusive writer and recovery after {PREFIX} scripted decisions passed.")
 
 
 if __name__ == "__main__":
     if len(sys.argv) == 1:
         check()
+    elif len(sys.argv) == 3 and sys.argv[1] in ("between", "in-flight"):
+        _interrupt_local(Path(sys.argv[2]), sys.argv[1])
     elif len(sys.argv) == 3 and sys.argv[1] == "contend":
         _contend(Path(sys.argv[2]))
     elif len(sys.argv) == 3 and sys.argv[1] == "interrupt":

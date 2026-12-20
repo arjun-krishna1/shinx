@@ -11,7 +11,7 @@ shinx scope --target seeded --seed 42 --max-requests 32 --out runs/scope
 shinx replay-side-effects runs/scope
 ```
 
-The other controls are `oracle`, `item`, `group`, `first`, `pass` and `echo`. Both commands return 1 when at least one reply is invalid and 2 for input or verification errors. Exit 0 means every reply used a valid action. Inspect `interpretable` and `failed_thresholds` separately. To recover from interruption, repeat the original run with `--resume` and unchanged settings. Keep its output directory private.
+The other controls are `oracle`, `item`, `group`, `first`, `pass` and `echo`. Both commands return 1 when at least one reply is invalid and 2 for input or verification errors. Exit 0 means every reply used a valid action. Inspect `interpretable` and `failed_thresholds` separately. To recover from interruption, repeat the original run with `--resume` and unchanged settings. Keep its output directory private. [Local recovery](rollback.md#local-diagnostic-recovery) stops when a reserved request has no saved response.
 
 ## Eligible cases and actions
 

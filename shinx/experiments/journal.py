@@ -84,6 +84,9 @@ class Journal:
         flags |= getattr(os, "O_NOFOLLOW", 0)
         if not self._resume:
             flags |= os.O_CREAT | os.O_EXCL
+        elif not stat.S_ISREG(self.path.lstat().st_mode):
+            # Reject existing links even on platforms without O_NOFOLLOW.
+            raise ValueError("Expected a regular journal file")
         fd = os.open(self.path, flags, 0o600)
         # Unbuffered writes ensure each complete line reaches the OS before fsync.
         stream = os.fdopen(fd, "r+b", buffering=0)

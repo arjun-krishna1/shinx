@@ -68,7 +68,9 @@ def test_controls_stay_scoped(tmp_path, command, target, capsys):
     assert "invalid choice" in capsys.readouterr().err, "Reject before execution"
 
 
-def test_resume_between_question_and_answer(tmp_path, capsys, monkeypatch):
+def test_resume_between_question_and_answer(
+    interrupt_before_dispatch, tmp_path, capsys, monkeypatch
+):
     root = tmp_path / "private"
     args = [
         "clarify",
@@ -89,9 +91,9 @@ def test_resume_between_question_and_answer(tmp_path, capsys, monkeypatch):
     (tmp_path / "config.json").write_text("{}", encoding="utf-8")
     weights = tmp_path / "model.safetensors"
     weights.write_bytes(b"mock checkpoint")
-    interrupted = Mock(side_effect=["ASK", KeyboardInterrupt])
+    interrupted = Mock(side_effect=["ASK"])
     monkeypatch.setattr(sessions, "_local_decider", lambda _: interrupted)
-    with pytest.raises(KeyboardInterrupt):
+    with interrupt_before_dispatch(2) as pending:
         cli.main(args)
     prefix = (root / "journal.jsonl").read_bytes()
     assert len(prefix.splitlines()) == 1, "Checkpoint only the recorded first step"
@@ -108,8 +110,8 @@ def test_resume_between_question_and_answer(tmp_path, capsys, monkeypatch):
     ).read_bytes() == prefix, "No writes on failed preflight"
     weights.write_bytes(b"mock checkpoint")
     assert cli.main([*args, "--resume"]) == 1, "Unexpected text is invalid"
-    assert (
-        remaining.call_args_list[0] == interrupted.call_args_list[-1]
+    assert remaining.call_args_list[0].args == tuple(
+        pending
     ), "Resume at unanswered follow-up"
     assert remaining.call_count == 16, "One follow-up and fifteen remaining episodes"
     public = capsys.readouterr().out

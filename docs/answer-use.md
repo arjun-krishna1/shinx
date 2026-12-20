@@ -11,7 +11,7 @@ shinx answer-use --target seeded --max-requests 128 --out runs/answers
 shinx replay-answer-use runs/answers
 ```
 
-Use a fresh output directory for each control. After an interruption, repeat the first command with `--resume` and the same settings. Replay checks the saved run without sending requests. Keep journals and raw outputs private.
+Use a fresh output directory for each control. After an interruption, repeat the first command with `--resume` and the same settings. Replay checks the saved run without sending requests. Keep journals and raw outputs private. [Local recovery](rollback.md#local-diagnostic-recovery) stops when a reserved request has no saved response.
 
 ## What changes
 

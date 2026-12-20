@@ -1,6 +1,7 @@
 """Run fixed local diagnostics, keeping transcripts separate from aggregate exports."""
 
 import json
+import os
 import sys
 from contextlib import redirect_stdout
 from hashlib import sha256
@@ -102,10 +103,57 @@ def _require_same(actual, expected, name):
         raise ValueError(f"{name} mismatch")
 
 
+_DISPATCH = "shinx.local-dispatch.v1"
+
+
 def _check_manifest(directory, manifest):
     saved = load_json(bundle_file(directory, "manifest.json"))
-    run_id = check_run_identity(saved, local=manifest["target"] == "local")
+    local = manifest["target"] == "local"
+    run_id = check_run_identity(saved, local=local)
+    if local and "dispatch_schema" in saved:
+        manifest["dispatch_schema"] = _DISPATCH
+    manifest["protocol_sha256"] = _protocol_digest(
+        manifest["study"], manifest["seed"], manifest
+    )
     _require_same(saved, {**manifest, "run_id": run_id}, "Study configuration")
+    return saved
+
+
+def _reservation(manifest, ordinal, prompt):
+    row = {
+        "run_id": manifest["run_id"],
+        "ordinal": ordinal,
+        "prompt_sha256": sha256(prompt.encode("utf-8")).hexdigest(),
+    }
+    return (json.dumps(row, sort_keys=True) + "\n").encode()
+
+
+def _check_reservations(directory, manifest, decisions):
+    """A reservation without a complete response might have reached the target."""
+    path = directory / "dispatch.jsonl"
+    if "dispatch_schema" not in manifest:
+        if path.exists() or path.is_symlink():
+            raise ValueError("Dispatch records without a dispatch schema")
+        return
+    if manifest["target"] != "local" or manifest["dispatch_schema"] != _DISPATCH:
+        raise ValueError("Unexpected dispatch schema")
+    expected = b"".join(
+        _reservation(manifest, i, row["prompt"]) for i, row in enumerate(decisions, 1)
+    )
+    if bundle_file(directory, path.name).read_bytes() != expected:
+        raise ValueError("Uncertain local dispatch. Preserve the run and do not retry")
+
+
+def _reserve(directory, manifest, ordinal, prompt):
+    """Append under the journal lock. Do not recreate a missing dispatch log."""
+    path = bundle_file(directory, "dispatch.jsonl")
+    flags = os.O_WRONLY | os.O_APPEND | getattr(os, "O_BINARY", 0)
+    fd = os.open(path, flags | getattr(os, "O_NOFOLLOW", 0))
+    with os.fdopen(fd, "wb", buffering=0) as stream:
+        line = _reservation(manifest, ordinal, prompt)
+        if stream.write(line) != len(line):
+            raise OSError("Incomplete dispatch reservation")
+        os.fsync(stream.fileno())
 
 
 def _aggregate(result):
@@ -130,21 +178,26 @@ def run_session(kind, args, manifest):
     """Run one bounded protocol and check its replay before exporting counts."""
     module, run, maximum = STUDIES[kind]
     directory = args.out.resolve()
-    manifest["protocol_sha256"] = _protocol_digest(kind, args.seed, manifest)
     if not args.resume:
+        if args.target == "local":
+            manifest["dispatch_schema"] = _DISPATCH
+        manifest["protocol_sha256"] = _protocol_digest(kind, args.seed, manifest)
         directory.mkdir(mode=0o700, parents=True, exist_ok=False)
         _save(directory / "manifest.json", manifest)
     with Journal(directory, resume=args.resume) as journal:
         if args.resume:
-            _check_manifest(directory, manifest)
+            manifest = _check_manifest(directory, manifest)
             if (directory / "aggregate.json").exists():
                 raise ValueError("Study already finished. Use replay instead")
+        elif args.target == "local":
+            (directory / "dispatch.jsonl").touch(mode=0o600, exist_ok=False)
         transcript = directory / "transcript.json"
         saved = None
         if transcript.exists() or transcript.is_symlink():
             saved = load_json(bundle_file(directory, "transcript.json"))
         decide = None if args.target == "local" else module.scripted(args.target)
         prefix = journal.saved_prefix
+        _check_reservations(directory, manifest, prefix)
         if args.resume and decide is not None:
             expected = _decisions(kind, run(decide, args.seed))
             if len(prefix) > len(expected) or any(
@@ -164,10 +217,13 @@ def run_session(kind, args, manifest):
             if decide is None:
                 decide = _local_decider(args.model_dir)
             requests += 1
+            if "dispatch_schema" in manifest:
+                _reserve(directory, manifest, requests, prompt)
             return decide(prompt)
 
         result = run(journal.wrap(bounded), args.seed)
         journal.finish()
+        _check_reservations(directory, manifest, _decisions(kind, result))
         public = _aggregate(module.replay(result))
         if saved is not None:
             _require_same(saved, result, "Interrupted transcript")
@@ -195,6 +251,7 @@ def replay_session(kind, directory: Path):
     if not isinstance(target, str) or target not in study_targets(kind):
         raise ValueError("Unknown study target")
     check_run_identity(manifest, local=target == "local")
+    _check_reservations(directory, manifest, decisions)
     if target != "local":
         _require_same(
             STUDIES[kind][1](module.scripted(target), saved["seed"]),

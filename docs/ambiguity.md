@@ -38,7 +38,8 @@ whole prompt, which the scorer rejects.
 Both run and replay print the aggregate. Exit 1 indicates invalid replies
 and exit 2 indicates an error. To continue an interrupted session, repeat
 the original command with `--resume`. The journal reuses saved responses
-in order. The protocol check includes the settings, oracle and all 96
+in order. [Local recovery](rollback.md#local-diagnostic-recovery) stops when
+a reserved request has no saved response. The protocol check includes the settings, oracle and all 96
 reachable prompts, including unused questions. Keep journals, manifests,
 transcripts and local file paths private. Replay checks consistency and
 cannot independently prove which model ran.

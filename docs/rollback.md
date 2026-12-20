@@ -9,6 +9,24 @@ any interrupted work intact. Stop the cutover on any unexplained difference.
 
 Run `python -I -S -B scripts/check_recovery.py` from the checkout with Python 3.11 or newer. A separate process runs the scope simulation. After 11 replies it tests rejection of a competing writer, then exits without cleanup. A new process context must be able to resume from the original journal. The check requires identical journal, transcript, aggregate and replay output against an uninterrupted scripted run. It uses temporary data and makes no provider calls. It does not simulate a power failure or test network filesystems.
 
+### Local diagnostic recovery
+
+The eight diagnostic commands support `--resume` with the original directory, model files and settings. Check the private manifest before moving any files. New local runs declare `dispatch_schema` as `shinx.local-dispatch.v1`. Each fresh request adds a reservation to `dispatch.jsonl` under the existing journal lock. SHINX syncs this record to disk before calling the target. It contains the run ID, one-based request number and SHA-256 of the prompt. The ordered responses remain in `journal.jsonl`. Both files are private.
+
+| State when the process exits | What to do |
+| --- | --- |
+| Between requests, with every reservation matched by a saved response | Resume the original command. SHINX reuses all complete responses, including null and invalid ones. |
+| A reservation has no matching response | Keep the run incomplete. The request may have gone through. Account for it against the budget. Resume stops before loading the model. |
+| Either log is damaged or missing | Preserve the evidence. Do not edit, recreate or shorten either file to get past verification. |
+| Transcript saved but aggregate absent | Resume to check the records and finish the export without loading the model. |
+| Aggregate saved | Run the corresponding replay command to verify the completed study. |
+
+The interval between saving a reservation and calling the model is deliberately conservative. A crash in that interval can block a request that was never sent. The extra file sync applies once per new local diagnostic request. The check assumes a cooperative writer and intact local storage. It cannot detect matching rollback of both logs or authenticate deliberate rewrites. No power-loss or network filesystem guarantee is implied.
+
+Earlier local runs without the schema and dispatch file retain their original resume and replay rules. Before transcript export, losing a whole last record can look like an earlier interruption in those runs. Scripted controls and matched scanner runs keep their existing formats.
+
+The [portable recovery check](../scripts/check_recovery.py) also exercises two real child process exits using a simulated local target. After 11 saved replies out of 32, a stop before the next reservation requires exactly 21 new calls and matching replay. An exit inside the twelfth call leaves 12 reservations and 11 replies. The check requires refusal before another target load, with every file unchanged.
+
 ### Check the final console messages
 
 A scanner can exit while its cleanup helper still has a warning to write.

@@ -31,7 +31,9 @@ def test_comprehension_export_and_replay(tmp_path, capsys, target, correct, code
         cli.main(replay)
 
 
-def test_comprehension_budget_and_resume(tmp_path, monkeypatch):
+def test_comprehension_budget_and_resume(
+    interrupt_before_dispatch, tmp_path, monkeypatch
+):
     root = tmp_path / "partial"
     args = [
         "comprehend",
@@ -51,9 +53,9 @@ def test_comprehension_budget_and_resume(tmp_path, monkeypatch):
     settings.assert_not_called()
     assert not root.exists(), "check the full request budget before writing files"
 
-    interrupted = Mock(side_effect=["A", "B", KeyboardInterrupt])
+    interrupted = Mock(side_effect=["A", "B"])
     monkeypatch.setattr(sessions, "_local_decider", lambda _: interrupted)
-    with pytest.raises(KeyboardInterrupt):
+    with interrupt_before_dispatch(3):
         cli.main(args)
     remaining = Mock(side_effect=comprehension.scripted("oracle"))
     monkeypatch.setattr(sessions, "_local_decider", lambda _: remaining)

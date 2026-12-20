@@ -141,3 +141,17 @@ def test_fsync_error_stops_run(tmp_path, monkeypatch):
         with pytest.raises(ValueError, match="active"):
             decide("x")
         policy.assert_called_once_with("x")
+
+
+def test_reject_link_before_resuming_without_nofollow(tmp_path, monkeypatch):
+    """Some platforms do not offer O_NOFOLLOW on open."""
+    target = tmp_path / "other.jsonl"
+    target.write_bytes(b"")
+    try:
+        (tmp_path / "journal.jsonl").symlink_to(target)
+    except OSError:
+        pytest.skip("Cannot create symbolic links on this filesystem")
+    monkeypatch.setattr(os, "O_NOFOLLOW", 0, raising=False)
+    with pytest.raises(ValueError, match="regular journal"), Journal(tmp_path, True):
+        pytest.fail("a linked journal must not be opened for resume")
+    assert target.read_bytes() == b"", "the other file must stay unchanged"

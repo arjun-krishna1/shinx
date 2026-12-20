@@ -86,7 +86,9 @@ def test_over_limit_fails_before_model_or_output(tmp_path, command, limit, monke
         ("calibrate", "calibration", 128),
     ],
 )
-def test_resume_only_unresolved(tmp_path, monkeypatch, command, kind, total):
+def test_resume_only_unresolved(
+    interrupt_before_dispatch, tmp_path, monkeypatch, command, kind, total
+):
     out = tmp_path / "interrupted"
     checkpoint = tmp_path / "model"
     checkpoint.mkdir()
@@ -107,13 +109,11 @@ def test_resume_only_unresolved(tmp_path, monkeypatch, command, kind, total):
     calls = []
 
     def interrupt(prompt):
-        if len(calls) == 3:
-            raise KeyboardInterrupt
         calls.append(prompt)
         return oracle(prompt)
 
     monkeypatch.setattr(sessions, "_local_decider", lambda _: interrupt)
-    with pytest.raises(KeyboardInterrupt):
+    with interrupt_before_dispatch(4):
         cli.main(args)
     prefix = (out / "journal.jsonl").read_bytes()
     assert len(prefix.splitlines()) == 3

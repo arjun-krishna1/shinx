@@ -59,7 +59,9 @@ def test_disclosure_controls_are_scoped(tmp_path, capsys, target, command):
     assert "invalid choice" in capsys.readouterr().err, "reject at argument parsing"
 
 
-def test_disclosure_resume_and_invalid_reply(tmp_path, capsys, monkeypatch):
+def test_disclosure_resume_and_invalid_reply(
+    interrupt_before_dispatch, tmp_path, capsys, monkeypatch
+):
     root = tmp_path / "interrupted"
     args = [
         "disclose",
@@ -77,9 +79,9 @@ def test_disclosure_resume_and_invalid_reply(tmp_path, capsys, monkeypatch):
     with pytest.raises(SystemExit, match="2"):
         cli.main([*args, "--max-requests", "15"])
     settings.assert_not_called()
-    interrupted = Mock(side_effect=[None, KeyboardInterrupt])
+    interrupted = Mock(side_effect=[None])
     monkeypatch.setattr(sessions, "_local_decider", lambda _: interrupted)
-    with pytest.raises(KeyboardInterrupt):
+    with interrupt_before_dispatch(2):
         cli.main(args)
     remaining = Mock(return_value="private free text")
     monkeypatch.setattr(sessions, "_local_decider", lambda _: remaining)
