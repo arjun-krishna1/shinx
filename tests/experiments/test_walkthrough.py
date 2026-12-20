@@ -203,7 +203,9 @@ def test_repeated_rehearsal_after_registration(tmp_path, monkeypatch):
         walkthrough.prepare(tmp_path / "conflict", scanner=False)
 
 
-@pytest.mark.parametrize("fault", [None, "saved", "replay", "echo-status"])
+@pytest.mark.parametrize(
+    "fault", [None, "saved", "replay", "echo-status", "install", "check"]
+)
 def test_wheel_walkthrough(tmp_path, monkeypatch, fault):
     """Exercise the offline install and console protocol without invoking uv."""
     source = tmp_path / "staged checkout"
@@ -231,6 +233,8 @@ def test_wheel_walkthrough(tmp_path, monkeypatch, fault):
                 assert args[-1] == clean
             else:
                 assert python in args
+                if fault == args[0]:
+                    status = 1
                 if args[0] == "install":
                     assert args[-1] == cwd / "dist/parcel.whl"
         elif program == python:
@@ -268,7 +272,11 @@ def test_wheel_walkthrough(tmp_path, monkeypatch, fault):
         return subprocess.CompletedProcess(command, status, stdout=output)
 
     monkeypatch.setattr(walkthrough.subprocess, "run", invoke)
-    if fault == "echo-status":
+    if fault in ("install", "check"):
+        with pytest.raises(RuntimeError, match=f"uv pip {fault} exited") as failure:
+            walkthrough.check_wheel(source, controls)
+        assert ("Populate the uv cache" in str(failure.value)) == (fault == "install")
+    elif fault == "echo-status":
         with pytest.raises(RuntimeError, match="run exited"):
             walkthrough.check_wheel(source, controls)
     elif fault:

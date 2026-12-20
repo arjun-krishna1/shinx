@@ -103,8 +103,14 @@ def check_wheel(source, controls):
                 command, cwd=work, env=env, capture_output=True, timeout=300
             )
             if result.returncode != expected:
+                step = command[1]
+                if command[:2] == ("uv", "pip"):
+                    step = f"uv pip {command[2]}"
+                hint = ""
+                if step == "uv pip install":
+                    hint = " Populate the uv cache with a full wheel install in a fresh environment."
                 raise RuntimeError(
-                    f"Wheel walkthrough {command[1]} exited {result.returncode}"
+                    f"Wheel walkthrough {step} exited {result.returncode}.{hint}"
                 )
             return result.stdout
 

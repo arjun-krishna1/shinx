@@ -64,7 +64,12 @@ and dependencies, including CPU PyTorch on Windows and Linux. It builds
 the temporary checkout **after** registration, installs into a fresh
 environment offline and runs the installed `shinx` command outside both
 checkouts. All three verified results must match the direct controls.
-Linux and Windows CI exercise this path.
+Linux and Windows CI exercise this path after installing an unedited
+wheel in an empty environment. An editable install on a system with
+existing packages can leave some dependencies out of the uv cache.
+If the offline install fails, run the wheel build and install steps below
+in a fresh environment with the same uv cache and CPU backend. Retry
+the rehearsal with the scanner environment active.
 
 Use the tests and clean install below to check your actual implementation.
 

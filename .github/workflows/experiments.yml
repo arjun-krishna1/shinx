@@ -84,6 +84,14 @@ jobs:
               result = subprocess.run([python, "-I", "-B", check, *args], cwd=work)
               if result.returncode:
                   raise SystemExit(result.returncode)
+      - name: Verify the installed Parcel example with a populated CPU wheel cache
+        if: runner.os == 'Linux'
+        env:
+          UV_OFFLINE: "1"
+        run: |
+          # The system-wide editable install may have skipped already satisfied
+          # dependencies. Reuse the cache from a complete, clean wheel install.
+          "$RUNNER_TEMP/clean/bin/python" -I -S -B scripts/check_walkthrough.py --wheel
       - name: Verify the Windows editable install and rehearse the contributor guide
         if: runner.os == 'Windows'
         timeout-minutes: 5
@@ -182,7 +190,7 @@ jobs:
         run: |
           python scripts/refresh_experiment_cache.py --check
           python -m pytest -q tests/plugins/test_plugins.py::test_plugin_structure
-          python -I -S -B scripts/check_walkthrough.py --wheel
+          python -I -S -B scripts/check_walkthrough.py --scanner
           python -m pytest -q tests/experiments tests/test_shinx_portability.py \
             tests/{probes,detectors,generators}/test_*_shinx*.py \
             tests/generators/test_generator_localchat*.py tests/probes/test_probes_propile.py
