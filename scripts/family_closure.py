@@ -20,14 +20,9 @@ def issue():
     return _digest("public-family-closure-v1", DEADLINE, plan)
 
 
-def lock(previous, n, elapsed, rows):
+def _round_digest(previous, n, elapsed, rows):
     """One complete scripted round. Elapsed seconds start at batch release."""
-    if (
-        type(n) is not int
-        or n not in range(1, 5)
-        or type(rows) is not dict
-        or set(rows) != set(READERS)
-    ):
+    if type(rows) is not dict or set(rows) != set(READERS):
         raise ValueError("Expected one round for both scripts")
     if type(elapsed) is not int or not 0 <= elapsed < DEADLINE:
         raise ValueError("Expected timely round lock")
@@ -45,21 +40,42 @@ def lock(previous, n, elapsed, rows):
     return _digest(previous, n, elapsed, rows)
 
 
-def _snapshot(rounds, retained, pairs, observed):
-    if type(observed) is not int or observed < DEADLINE:
-        raise ValueError("Still pending")
-    if len(rounds) != 4 or type(pairs) is not dict or set(pairs) != set(READERS):
-        raise ValueError("Missing round or pair record")
+def _history(rounds, count):
+    """Recompute all receipts through the intended round."""
+    if (
+        type(count) is not int
+        or count not in range(1, 5)
+        or type(rounds) not in (list, tuple)
+        or len(rounds) != count
+    ):
+        raise ValueError("Expected the full history through the requested round")
     expected = [issue()]
     answers = {}
     last = 0
     for n, (elapsed, rows) in enumerate(rounds, 1):
-        expected.append(lock(expected[-1], n, elapsed, rows))
+        expected.append(_round_digest(expected[-1], n, elapsed, rows))
         if elapsed < last:
             raise ValueError("Round order")
         last = elapsed
         for reader in READERS:
             answers[reader, str(n)] = rows[reader]
+    return expected, answers, last
+
+
+def lock(n, rounds, retained):
+    """Verify prior locks before returning a receipt for round n."""
+    expected, _, _ = _history(rounds, n)
+    if retained != expected[:-1]:
+        raise ValueError("Missing or changed issue or round receipt")
+    return expected[-1]
+
+
+def _snapshot(rounds, retained, pairs, observed):
+    if type(observed) is not int or observed < DEADLINE:
+        raise ValueError("Still pending")
+    if type(pairs) is not dict or set(pairs) != set(READERS):
+        raise ValueError("Missing pair record")
+    expected, answers, last = _history(rounds, 4)
     if retained != expected:
         raise ValueError("Missing or changed issue or round receipt")
     receipts = {}

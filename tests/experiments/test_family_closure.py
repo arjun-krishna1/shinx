@@ -15,7 +15,7 @@ def _history():
     for n in range(1, 5):
         rows = {r: answers[r, str(n)] for r in pilot.READERS}
         rounds.append((n * 60, rows))
-        retained.append(pilot.lock(retained[-1], n, n * 60, rows))
+        retained.append(pilot.lock(n, rounds, retained))
     pairs = {r: [[end - 1, row] for row in answers[r, "pairs"]] for r in pilot.READERS}
     return rounds, retained, pairs, end + 1
 
@@ -208,3 +208,38 @@ def test_matching_receipts_still_require_both_records(tmp_path, monkeypatch):
     monkeypatch.setattr(pilot.demo, "score", lambda *_: pytest.fail("No score"))
     with pytest.raises(ValueError, match="Changed second copy"):
         _reconcile(a, b)
+
+
+def test_verify_before_releasing_pairs():
+    rounds, retained, _, _ = _history()
+    assert pilot.lock(4, rounds, retained[:-1]) == retained[-1]
+    for prior in (None, [], retained[1:-1], retained[:-2], [*retained[:3], "0" * 64]):
+        with pytest.raises(ValueError):
+            pilot.lock(4, rounds, prior)
+    with pytest.raises(ValueError):
+        pilot.lock(4, rounds[:-1], retained[:3])
+    with pytest.raises(ValueError):
+        pilot.lock(4, [*rounds[:3], (1, rounds[-1][1])], retained[:-1])
+    rounds[0][1]["reader-1"][0]["total"] += 1
+    with pytest.raises(ValueError):
+        pilot.lock(4, rounds, retained[:-1])
+
+
+def test_complete_declines_can_lock_without_exact_credit():
+    rounds, retained, pairs, observed = _history()
+    for _, batch in rounds:
+        for reader, rows in batch.items():
+            batch[reader] = [
+                dict(id=r["id"], status="declined", reason="demo") for r in rows
+            ]
+    retained = retained[:1]
+    for n in range(1, 5):
+        retained.append(pilot.lock(n, rounds[:n], retained))
+    args = rounds, retained, pairs, observed
+    result = pilot.replay(*args, pilot.close(*args))["initial"]
+    assert result["agreement"] == dict(planned=16, eligible=0, agreed=None)
+    assert result["families"]["eight_exact_and_four_clear"] == 0
+    assert result["first"]["declined"] == 8 and result["repeat"]["declined"] == 24
+    rounds[-1][1]["reader-2"].pop()
+    with pytest.raises(ValueError, match="Missing responses"):
+        pilot.lock(4, rounds, retained[:-1])

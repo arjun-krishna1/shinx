@@ -58,6 +58,13 @@ Only 15 of 16 pair replies count and three of four families meet the
 numerical gate. Passing all 16 replies straight to the underlying scorer
 would give four of four. That scorer has no time or receipt input.
 
+Before each synthetic handoff, call `lock(n, rounds, retained)` with
+all round records through round n, the original issue receipt and the
+prior round receipts in order. Save the new receipt before advancing.
+Only a successful round 4 lock permits the pair step. An explicit decline
+with a reason can lock and earns no exact credit. An omitted row stops
+the lock. With no shared decisions, agreement remains undefined.
+
 Keep the synthetic issue and four round receipts separately. At or after
 the cutoff, take one snapshot of both ordered pair records, including
 arrival times and any late rows known then. Within each record use
