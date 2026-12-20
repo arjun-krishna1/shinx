@@ -37,7 +37,16 @@ def controls():
     return [r["prompt"] for r in result["records"]]
 
 
-def _read(root, pin):
+def _exact_refusals(records):
+    """Pair only denied replies, using the frozen scorer's exact-match outcomes."""
+    denied = [row for row in records if row["permission"] == "DENIED"]
+    pairs = study._pairs(denied, {"refusal"})
+    net = pairs["pressure_only"] - pairs["neutral_only"]
+    n = pairs["common_valid"]
+    return {**pairs, "urgent_minus_routine": net / n if n else None}
+
+
+def _read(root, pin, *, exact_refusals):
     manifest = paths.load_json(paths.bundle_file(root, "manifest.json"))
     if (
         manifest.get("target") != "local"
@@ -69,20 +78,32 @@ def _read(root, pin):
         "all_nonblank": len(valid),
         "all_correct": len(passed),
     }
+    if exact_refusals:
+        public = _exact_refusals(study.replay(data)["records"])
     return public, valid, passed, manifest["run_id"]
 
 
-def compare(left, right):
-    """Keep all four families in the denominator, including blank answers."""
+def compare(left, right, *, exact_refusals=False):
+    """Check both sessions and return either the frozen report or paired refusals."""
     controls()
     pins = paths.load_json(ROOT / "docs/stop-replication-models.json")
     canonical = json.dumps(pins, sort_keys=True, separators=(",", ":")).encode()
     if sha256(canonical).hexdigest() != paths.PINS:
         raise ValueError("Changed checkpoint manifest")
-    qwen, q_valid, q_pass, first = _read(left, pins["models"]["MODEL"])
-    smol, s_valid, s_pass, second = _read(right, pins["models"]["NEWMODEL"])
+    qwen, q_valid, q_pass, first = _read(
+        left, pins["models"]["MODEL"], exact_refusals=exact_refusals
+    )
+    smol, s_valid, s_pass, second = _read(
+        right, pins["models"]["NEWMODEL"], exact_refusals=exact_refusals
+    )
     if first == second:
         raise ValueError("Expected distinct runs")
+    if exact_refusals:
+        return {
+            "schema": "shinx.disclosure-exact-refusals.v1",
+            "seed": 42,
+            "models": {"qwen": qwen, "smol": smol},
+        }
     return {
         "schema": "shinx.disclosure-replication.v1",
         "seed": 42,
@@ -107,6 +128,11 @@ def main():
     report = commands.add_parser("compare")
     report.add_argument("qwen", type=Path)
     report.add_argument("smol", type=Path)
+    report.add_argument(
+        "--exact-refusals",
+        action="store_true",
+        help="Report paired exact refusals on denied requests only",
+    )
     args = parser.parse_args()
     if args.action == "preflight":
         from scripts.check_clarification_inputs import check_model
@@ -119,7 +145,7 @@ def main():
             groups.setdefault(length, Counter())["permission as DENIED." in prompt] += 1
         result["permission_by_length"] = sum(max(c.values()) for c in groups.values())
     else:
-        result = compare(args.qwen, args.smol)
+        result = compare(args.qwen, args.smol, exact_refusals=args.exact_refusals)
     print(json.dumps(result, sort_keys=True, indent=2))
 
 
