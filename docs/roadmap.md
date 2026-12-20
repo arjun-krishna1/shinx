@@ -30,6 +30,13 @@ The goal is a reusable alignment evaluation toolkit. A new experiment needs a ve
 
 ## Current validation cycle
 
+### Detecting changed replies when summaries still agree
+
+- [Validation at 1542bd25](https://github.com/arjun-krishna1/shinx/actions/runs/50598794894) passed all seven required jobs, 2,685 tests, 35 subtests and 414 plugin checks. Main passed all eight Linux and four macOS scanner jobs at 7c66e668. Two Windows jobs were still running at the last check.
+- A synthetic swap preserved both summaries but moved the shared acceptance gap from 0 to +14.29 points. The optional [private receipt](evidence-results.md#check-that-the-same-replies-were-used) caught the swap. The actual 64-reply comparison reproduced the published counts before and after saving a private receipt. It was created after generation and cannot establish earlier integrity. The original frozen runner is unchanged. All 151 focused tests passed.
+- A simulated one-line package update prevented both replays. [Separate clean checkouts](rollback.md#replay-the-public-evidence-study-after-updating) restored the published results without touching the private runs. An automated first reader interpreted all three synthetic reports and identified friction matching denominators to JSON fields. The [reading key](evidence-results.md#how-to-read-the-comparison-json) now maps each field to the correct denominator. This exercise involved no human readers.
+- Next, exercise the Parcel guide in a separate checkout and check that mistakes in the local family and item identifiers fail before scanner registration. Verify the resulting wheel outside the source tree. Try the receipt path with a separate custodian before relying on it in an independent study.
+
 ### Comparing only shared complete Evidence pairs
 
 - [Validation at f1c65b65](https://github.com/arjun-krishna1/shinx/actions/runs/50598113353) passed all seven required jobs, 2,672 integration tests, 35 subtests and 414 plugin checks. Both archives matched 395 package files. A clean checkout replayed both public Evidence runs and matched their frozen inputs, published counts and independent recount.

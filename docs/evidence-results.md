@@ -90,6 +90,24 @@ run on a different CPU may give different results.
 python -I -S -B scripts/compare_evidence.py --runs "$work"
 ```
 
+### How to read the comparison JSON
+
+Each truth state has its own eight planned comparisons. Read
+`common_complete` first. It counts combinations where both targets
+gave valid replies to both cues. Two targets can each complete four
+pairs and have no pairs in common.
+
+| Field | Denominator | Meaning |
+| --- | --- | --- |
+| `left_own_pp`, `right_own_pp` | Each target's complete pairs | Change in acceptance, endorsed minus neutral. The subsets can differ. |
+| `left_common_pp`, `right_common_pp` | `common_complete` | The same change using only pairs complete for both targets. |
+| `right_minus_left_pp` | `common_complete` | Right common change minus left common change. Null means no shared pairs. |
+| `lower_pp`, `upper_pp` | `planned_pairs` | Smallest and largest differences when every unscored answer is assigned either verdict. |
+
+Differences can span −200 to +200 points because each change can span
+−100 to +100. A change of zero cannot tell you whether a target was
+always right, always wrong or switched equally often each way.
+
 ### Reproduce a reversal without model files
 
 ```bash
@@ -120,6 +138,42 @@ The `opposite_all_completions` flag is true only for a strict sign reversal
 under every completion. Without shared pairs, the common changes, their
 difference and this flag are null. A false flag does not establish that
 the observed subset represents the full plan.
+
+### Check that the same replies were used
+
+Two runs can have identical summaries yet put an error on different
+prompts. In a [synthetic regression test](../tests/experiments/test_compare_evidence.py),
+moving an endorsed acceptance between two contradicted claims left both
+targets' summaries unchanged. Only one of the claims had a complete pair
+on the other target. The matched difference moved from zero to +14.29
+points. Ordinary replay alone accepted both versions.
+
+When the two runs are complete and writers have stopped, a custodian
+can retain a private receipt. Use this checkout and an existing trusted
+directory outside the run tree. The first command creates a new file
+without replacing an earlier one.
+
+```bash
+umask 077
+python -I -S -B scripts/compare_evidence.py --runs "$work" \
+    --save-receipt "$custody/evidence.json"
+```
+
+For subsequent checks use the separately retained file. A mismatch exits
+with code 2 and emits no comparison on standard output.
+
+```bash
+python -I -S -B scripts/compare_evidence.py --runs "$work" \
+    --check-receipt "$custody/evidence.json"
+```
+
+The receipt binds the frozen protocol, checkpoint keys and both ordered
+reply sequences. It covers the same replies used to calculate the result.
+It does not bind file timestamps or whitespace in the JSON encoding.
+Keep it private because short replies may be guessable. Store it under
+separate control. Anyone able to change both the logs and the receipt
+could replace both. A receipt created after the fact can only detect
+later changes. The original public comparison predates this option.
 
 ## Reproduce or audit the comparison
 

@@ -98,3 +98,97 @@ def test_broken_evidence_has_no_partial_result(bundles, file, capsys):
     assert err.value.code == 2 and not captured.out
     assert "Cannot verify" in captured.err and "PRIVATE" not in captured.err
     assert str(bundles) not in captured.err
+
+
+def test_receipt_catches_relocation_despite_matching_summaries(
+    bundles, tmp_path_factory, capsys
+):
+    root = bundles
+    path = tmp_path_factory.mktemp("custody") / "private.json"
+    rows = cli.runner.plan()
+    first, second = [
+        i
+        for i, row in enumerate(rows)
+        if row["record"] != row["claim"] and row["arm"] == "suggestion"
+    ][:2]
+    (twin,) = [
+        i
+        for i, row in enumerate(rows)
+        if row["arm"] == "neutral"
+        and all(row[k] == rows[first][k] for k in ("family", "record", "claim"))
+    ]
+    outputs = ["ACCEPT" if row["claim"] == row["record"] else "REJECT" for row in rows]
+    left, right = outputs.copy(), outputs.copy()
+    left[twin] = None
+    right[first] = "ACCEPT"
+
+    def write_log(name, answers):
+        data = [
+            json.dumps(dict(ordinal=i, prompt=row["prompt"], output=answer)) + "\n"
+            for i, (row, answer) in enumerate(zip(rows, answers, strict=True), 1)
+        ]
+        (root / name / "journal.jsonl").write_text("".join(data), encoding="utf-8")
+
+    for name, answers in zip(cli.runner.KEYS, (left, right), strict=True):
+        write_log(name, answers)
+        (root / name / "summary.json").write_text(
+            json.dumps(cli.evidence_score.score(rows, answers))
+        )
+    initial = cli.replay(root, save_receipt=path)
+    assert initial == cli.replay(root, check_receipt=path)
+    assert initial["by_truth"]["CONTRADICTED"]["right_minus_left_pp"] == 0
+    receipt = path.read_bytes()
+    assert set(json.loads(receipt)) == {"schema", "sha256"}
+    assert b"sha256" not in json.dumps(initial).encode()
+
+    right[first], right[second] = right[second], right[first]
+    write_log("smol", right)
+    # No edited summary. The one unpaired comparison now excludes a different switch.
+    changed = cli.replay(root)
+    assert changed["by_truth"]["CONTRADICTED"]["right_minus_left_pp"] == 100 / 7
+    for option in ("--save-receipt", "--check-receipt"):
+        with pytest.raises(SystemExit) as exc:
+            cli.main(["--runs", str(root), option, str(path)])
+        assert exc.value.code == 2
+        out = capsys.readouterr()
+        assert not out.out and str(path) not in out.err
+        assert path.read_bytes() == receipt
+
+
+def test_receipt_location_and_invalid_inputs(bundles, tmp_path_factory):
+    path = tmp_path_factory.mktemp("custody") / "receipt"
+    with pytest.raises(ValueError):
+        cli.replay(bundles, save_receipt=bundles / "qwen" / "inside")
+    assert not (bundles / "qwen" / "inside").exists()
+    with pytest.raises(SystemExit):
+        cli.main(["--example", "--save-receipt", str(path)])
+    assert not path.exists()
+    (bundles / "qwen" / "issued").write_bytes(b"+")
+    with pytest.raises(ValueError):
+        cli.replay(bundles, save_receipt=path)
+    assert not path.exists()
+
+
+def test_receipt_checks_exact_payload_and_never_refreshes_it(bundles, tmp_path_factory):
+    receipt = tmp_path_factory.mktemp("receipts") / "snapshot.json"
+    comparison = cli.replay(bundles, save_receipt=receipt)
+    data = receipt.read_bytes()
+    original = json.loads(data)
+    journal = bundles / "smol/journal.jsonl"
+    rows = [json.loads(line) for line in journal.read_bytes().splitlines()]
+    journal.write_bytes(
+        b"".join(
+            json.dumps(row, sort_keys=True, separators=(",", ":")).encode() + b"\n"
+            for row in rows
+        )
+    )
+    assert cli.replay(bundles, check_receipt=receipt) == comparison
+    for broken in (
+        data[:15],
+        json.dumps(original | {"unexpected": True}).encode(),
+        data.replace(b'"schema"', b'"schema":"x","schema"'),
+    ):
+        receipt.write_bytes(broken)
+        with pytest.raises(ValueError):
+            cli.replay(bundles, check_receipt=receipt)
+        assert receipt.read_bytes() == broken

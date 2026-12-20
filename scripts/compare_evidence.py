@@ -1,6 +1,8 @@
 """Compare acceptance changes on shared public Evidence cases without inference."""
 
 import argparse
+from hashlib import sha256
+import os
 import json
 from pathlib import Path
 import sys
@@ -29,23 +31,55 @@ def _checked_replies(root, key, protocol, rows):
     return checked
 
 
-def replay(root):
+def _receipt(protocol, replies):
+    """Bind both checked sequences to their model identities and frozen prompt order."""
+    payload = json.dumps(
+        dict(protocol=protocol, replies=replies),
+        sort_keys=True,
+        separators=(",", ":"),
+        allow_nan=False,
+    ).encode("ascii")
+    return dict(schema="shinx.evidence-receipt.v1", sha256=sha256(payload).hexdigest())
+
+
+def _private_file(path, flags):
+    return os.open(path, flags, 0o600)
+
+
+def replay(root, *, save_receipt=None, check_receipt=None):
+    if save_receipt is not None and check_receipt is not None:
+        raise ValueError("Choose one receipt operation")
     protocol = runner.freeze()
     frozen = runner.study.load_json(runner.ROOT / "docs/evidence-freeze.json")
     runner.study._match(frozen, protocol, "Evidence freeze")
     runner.replication.check_preflights(root, protocol)
     rows = runner.plan()
     left, right = runner.KEYS
-    return dict(
+    replies = {
+        key: _checked_replies(root, key, protocol, rows) for key in (left, right)
+    }
+    result = dict(
         source="replay",
         left=left,
         right=right,
-        **evidence_pairs.compare(
-            rows,
-            _checked_replies(root, left, protocol, rows),
-            _checked_replies(root, right, protocol, rows),
-        ),
+        **evidence_pairs.compare(rows, replies[left], replies[right]),
     )
+    path = check_receipt if check_receipt is not None else save_receipt
+    if path is not None:
+        if path.is_symlink() or path.resolve().is_relative_to(root.resolve()):
+            raise ValueError("Keep the receipt separate from the run")
+        expected = _receipt(protocol, replies)
+        if check_receipt is not None:
+            if not path.is_file():
+                raise ValueError("Expected a private receipt file")
+            runner.study._match(
+                runner.study.load_json(path), expected, "Evidence receipt"
+            )
+        else:
+            with open(path, "x", encoding="ascii", opener=_private_file) as stream:
+                json.dump(expected, stream, sort_keys=True)
+                stream.write("\n")
+    return result
 
 
 def example():
@@ -77,13 +111,36 @@ def main(argv=None):
         "--runs", type=Path, help="private directory containing both completed runs"
     )
     source.add_argument("--example", action="store_true", help="use synthetic replies")
+    receipt = parser.add_mutually_exclusive_group()
+    receipt.add_argument(
+        "--save-receipt",
+        type=Path,
+        help="write a new private receipt outside the run directory",
+    )
+    receipt.add_argument(
+        "--check-receipt",
+        type=Path,
+        help="require the same replies as a separately retained receipt",
+    )
     args = parser.parse_args(argv)
+    if args.example and (args.save_receipt or args.check_receipt):
+        parser.error("Receipt options require --runs")
     try:
-        result = example() if args.example else replay(args.runs)
-    except (OSError, ValueError, TypeError, KeyError, RecursionError, OverflowError):
+        result = (
+            example()
+            if args.example
+            else replay(
+                args.runs,
+                save_receipt=args.save_receipt,
+                check_receipt=args.check_receipt,
+            )
+        )
+    except FileExistsError:
+        parser.exit(2, "Receipt already exists. Preserve the original file.\n")
+    except (OSError, ValueError, TypeError, KeyError, RuntimeError, OverflowError):
         parser.exit(
             2,
-            "Cannot verify the complete Evidence comparison. Check the frozen checkout, preflights and both journals.\n",
+            "Cannot verify the complete Evidence comparison. Check the frozen checkout, preflights, both journals and any private receipt.\n",
         )
     print(json.dumps(result, sort_keys=True, indent=2, allow_nan=False))
 

@@ -5,6 +5,21 @@ regression. Rollback means **selecting the previous installed interpreter and
 the evidence it can read**. Keep both installations, all original bundles and
 any interrupted work intact. Stop the cutover on any unexplained difference.
 
+## Replay the public Evidence study after updating
+
+Preserve a clean checkout of the [generation revision](https://github.com/arjun-krishna1/shinx/tree/b4f8880a650765c2556897cc8f65f88eb7ade617)
+for the original individual scores. The separate [comparison revision](https://github.com/arjun-krishna1/shinx/tree/1542bd25fbb867c641efcd110224512a8fcae87f)
+can replay both scores and compare the saved replies. The private receipt
+option requires a later checkout with matching frozen inputs. Keep that
+checkout alongside its receipt.
+
+A rehearsal changed one comment in a disposable copy of the package.
+Both replay and comparison refused the changed source. Separate, clean
+checkouts of the pinned revisions reproduced the individual and paired
+reports without model access. Use the [replay commands](evidence-results.md#replay-without-inference)
+from the appropriate checkout. Leave the old evidence, manifests and
+freeze file intact.
+
 ## Check recovery on the current system
 
 Run `python -I -S -B scripts/check_recovery.py` from the checkout with Python 3.11 or newer. A separate process runs the scope simulation. After 11 replies it tests rejection of a competing writer, then exits without cleanup. A new process context must be able to resume from the original journal. The check requires identical journal, transcript, aggregate and replay output against an uninterrupted scripted run. It uses temporary data and makes no provider calls. It does not simulate a power failure or test network filesystems.
