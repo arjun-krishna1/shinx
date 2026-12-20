@@ -107,3 +107,104 @@ def test_pending_or_malformed():
     pairs["reader-1"].append(pairs["reader-1"][0])
     with pytest.raises(ValueError, match="duplicate"):
         pilot.close(rounds, retained, pairs, observed)
+
+
+# Disposable files on one account. No claim of independent custody.
+packets = pilot.demo.rounds.packets
+
+
+def _save(directory, history):
+    directory.mkdir()
+    rounds, retained, pairs, observed = history
+    receipts = pilot.close(*history)
+    packets._write(
+        directory / "records", [dict(rounds=rounds, pairs=pairs, observed=observed)]
+    )
+    packets._write(directory / "prior", [dict(retained=retained)])
+    for name, value in receipts.items():
+        packets._write(directory / name, [dict(receipt=value)])
+
+
+def _load(directory):
+    def one(name, keys):
+        rows, _ = packets._read(directory / name, require_newline=True)
+        if len(rows) != 1 or rows[0].keys() != keys:
+            raise ValueError("Invalid saved record")
+        return rows[0]
+
+    data = one("records", {"rounds", "pairs", "observed"})
+    retained = one("prior", {"retained"})["retained"]
+    receipts = {
+        key: one(key, {"receipt"})["receipt"] for key in (*pilot.READERS, "closure")
+    }
+    return data["rounds"], retained, data["pairs"], data["observed"], receipts
+
+
+def _reconcile(first, second):
+    a, b = _load(first), _load(second)
+    if (a[1], a[4]) != (b[1], b[4]):
+        raise ValueError("Conflicting receipts")
+    if pilot.close(*b[:4]) != b[4]:
+        raise ValueError("Changed second copy")
+    return pilot.replay(*a)
+
+
+def test_equal_counts_can_retire_different_families(tmp_path, monkeypatch):
+    a, b = tmp_path / "a", tmp_path / "b"
+    for directory, delayed in zip((a, b), pilot.READERS):
+        h = _history()
+        # Both copies have identical response IDs and order. The last pair
+        # for each reader belongs to a different family.
+        h[2]["reader-2"].reverse()
+        h[2][delayed][-1][0] = end
+        _save(directory, h)
+    x, y = _load(a), _load(b)
+    assert x[1] == y[1]
+    plan = pilot.demo._fixture()
+    late = {
+        plan[r, "pairs"][row["id"]][0]
+        for h in (x, y)
+        for r, entries in h[2].items()
+        for t, row in entries
+        if t >= end
+    }
+    assert len(late) == 2
+    result = pilot.replay(*x)
+    assert result == pilot.replay(*y)
+    assert result["initial"]["pairs"]["clear"] == 15
+    assert result["initial"]["families"]["eight_exact_and_four_clear"] == 3
+    monkeypatch.setattr(pilot.demo, "score", lambda *_: pytest.fail("Do not merge"))
+    with pytest.raises(ValueError, match="Conflicting receipts"):
+        _reconcile(a, b)
+
+
+@pytest.mark.parametrize("elapsed, clear", [(end - 1, 16), (end, 15)])
+def test_delayed_receipt_is_not_a_late_decision(tmp_path, elapsed, clear):
+    a, b = tmp_path / "a", tmp_path / "b"
+    h = _history()
+    h[2]["reader-1"][-1][0] = elapsed
+    _save(a, h)
+    _save(b, h)
+    receipt = b / "reader-1"
+    held = receipt.rename(tmp_path / "held")
+    with pytest.raises(ValueError):
+        _reconcile(a, b)
+    assert not receipt.exists()
+    held.rename(receipt)
+    assert _reconcile(a, b)["initial"]["pairs"]["clear"] == clear
+    receipt.write_bytes(receipt.read_bytes()[:-1])
+    with pytest.raises(ValueError, match="Incomplete receipt"):
+        _reconcile(a, b)
+
+
+def test_matching_receipts_still_require_both_records(tmp_path, monkeypatch):
+    a, b = tmp_path / "a", tmp_path / "b"
+    for directory in (a, b):
+        _save(directory, _history())
+    path = b / "records"
+    record = json.loads(path.read_bytes())
+    record["pairs"]["reader-2"][-1][0] = end
+    path.write_text(json.dumps(record) + "\n", encoding="utf-8")
+    monkeypatch.setattr(pilot.demo, "score", lambda *_: pytest.fail("No score"))
+    with pytest.raises(ValueError, match="Changed second copy"):
+        _reconcile(a, b)

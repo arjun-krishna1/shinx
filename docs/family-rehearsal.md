@@ -73,3 +73,23 @@ retention. The fixture repeats the same issue IDs. It cannot distinguish
 identical runs, prove chronology or detect complete replacement of the
 records and receipts together. It exercises no private intake, live clocks,
 reader authentication, independent storage or crash recovery.
+
+### When two copies give the same counts
+
+The closure tests also save two disposable copies in separate directories.
+Both replay successfully in isolation. Both show 15/16 timely clear replies
+and 3/4 families meeting the numerical gate. They contain identical decisions
+in identical order. Only two arrival times differ by one second, placing
+**different families** at the cutoff. The aggregate cannot tell the
+coordinator which family failed.
+
+Before acting on a result, require agreement on the original issue, round,
+reader and combined closure receipts. Verify both copies against the
+receipts. Stop on missing, partial or conflicting records. Never combine
+the most favourable rows from different copies. If a retained receipt
+arrives later, check the original snapshot at its original cutoff. A delay
+in forwarding evidence cannot move an answer across the deadline.
+
+This test uses one local account, synthetic decisions and an artificial
+clock. The two directories simulate separate copies. They cannot establish
+independent custody, a trustworthy clock or a reader's identity.
