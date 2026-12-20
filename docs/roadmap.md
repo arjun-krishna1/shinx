@@ -30,6 +30,13 @@ The goal is a reusable alignment evaluation toolkit. A new experiment needs a ve
 
 ## Current validation cycle
 
+### Recovering a partial local journal and testing which record matters
+
+- [Main at 0cf86483](https://github.com/arjun-krishna1/shinx/actions/runs/50599934476) passed all seven experiment jobs. The broader scanner matrix is still running. [Validation at d661d521](https://github.com/arjun-krishna1/shinx/actions/runs/50600160372) passed all seven required jobs, 2,691 integration tests, 35 subtests and 414 plugin checks.
+- The [clean Linux wheel](rollback.md#re-export-a-complete-legacy-local-journal) now handles three simulated interruptions in one run. The first worker saved six local replies. The next made ten new calls in order. Recovery completed after an interrupted export and a split archive with no extra calls. Both invalid replies and all three archive folders were checked. The historical 394-file v1 wheel passed separately. These runs used test doubles. All 2,699 local integration tests, 35 subtests and 414 plugin checks passed.
+- A [two-row Evidence exercise](calibration-matrix.md#does-the-reader-use-the-signed-row) crossed 256 prompts from four existing fields. Independent enumeration matched every verdict. Two rules each solved 192/256 decisions and 64/128 pairs, with no overlap in the pairs they solved. One always used the first value. The other assumed the values differed. The frozen model comparison and both original reports still replayed exactly. No new inference or independent families.
+- Next, verify the three interruptions under hosted Windows and macOS. Exercise the ordered pair worksheet after four locked rounds. Check that missing, declined and out-of-order decisions stay distinct. Keep individual accuracy separate from pair review and source clearance.
+
 ### Checking an edited experiment and a transferred comparison
 
 - All 16 scanner jobs at 7c66e668 passed on [Linux](https://github.com/arjun-krishna1/shinx/actions/runs/50594855227), [macOS](https://github.com/arjun-krishna1/shinx/actions/runs/50594855206) and [Windows](https://github.com/arjun-krishna1/shinx/actions/runs/50594855158). [Validation at 0cf86483](https://github.com/arjun-krishna1/shinx/actions/runs/50599308804) passed seven required jobs, 2,688 integration tests, 35 subtests and 414 plugin checks. Both archives matched 395 package files. The new main matrix started at 0cf86483.

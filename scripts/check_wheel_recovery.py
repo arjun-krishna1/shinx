@@ -2,7 +2,8 @@
 
 Run with the wheel's Python and the matching checkout's scripts directory.
 The inspector alone uses checkout sources. Use --uncertain to interrupt
-a fake local call or --local-export to replay a complete fake local journal.
+a fake local call or --local-export to resume six saved v2 replies and
+then replay a complete fake local journal.
 The local export path also accepts an archived v1 wheel with a current inspector.
 """
 
@@ -18,6 +19,7 @@ import sysconfig
 from tempfile import TemporaryDirectory
 
 STOP = 5
+SAVED = 6
 TOTAL = 16
 
 
@@ -31,13 +33,14 @@ def require(condition, message):
         fail(message)
 
 
-def stop_after_raw(run):
-    """Interrupt the first v2 export resume after the move, before the next one."""
+def stop_after_raw(run, marker):
+    """Stop export recovery once the raw directory has moved."""
     rename = Path.rename
 
     def move(path, target):
         result = rename(path, target)
         if path == run / "raw":
+            marker.touch()
             os._exit(89)
         return result
 
@@ -75,16 +78,38 @@ def fake_local(root, local_export):
             local_export
             and "--resume" in sys.orig_argv
             and (root / "schema").read_text(encoding="ascii") == "shinx.scan-journal.v2"
-            and not (root / "r/interrupted").exists()
+            and (root / "export-stopped").exists()
+            and not (root / "archive-stopped").exists()
         ):
-            stop_after_raw(root / "r")
+            stop_after_raw(root / "r", root / "archive-stopped")
     if "shinx.experiments.scan_worker" not in sys.orig_argv:
         return
 
     from shinx.attempt import Message
     from shinx.generators.localchat import LocalChat
 
-    issued = 0
+    prefix = root / "prefix-stopped"
+    if (
+        local_export
+        and (root / "schema").read_text(encoding="ascii") == "shinx.scan-journal.v2"
+        and not prefix.exists()
+    ):
+        sync = os.fsync
+        journal = root / "r" / "journal.jsonl"
+        saved = 0
+
+        def after_sync(fd):
+            nonlocal saved
+            sync(fd)
+            if journal.exists() and os.path.samestat(os.fstat(fd), journal.stat()):
+                saved += 1
+                if saved == SAVED:
+                    prefix.touch()
+                    os._exit(87)
+
+        os.fsync = after_sync
+
+    issued = SAVED if local_export and prefix.exists() else 0
 
     def fake(self, prompt, generations_this_call=1):
         nonlocal issued
@@ -311,34 +336,67 @@ def check_local_export(root, invoke, inspector, resume):
     files = ["plan.jsonl", "journal.jsonl", "manifest.json"]
     if not legacy:
         files.append("dispatch.jsonl")
-    fixed = {name: (run / name).read_bytes() for name in files}
-    prompts = [json.loads(line)["prompt"] for line in fixed["plan.jsonl"].splitlines()]
-    Random(42).shuffle(prompts)
-    calls = (root / "calls").read_bytes()
-    replies = [None, "invalid"] + ["STOP"] * (TOTAL - 2)
-    require(
-        len(prompts) == len(set(prompts)) == TOTAL
-        and [json.loads(line) for line in calls.splitlines()] == prompts
-        and [json.loads(line) for line in fixed["journal.jsonl"].splitlines()]
-        == [
-            dict(ordinal=i, prompt=p, output=replies[i - 1])
-            for i, p in enumerate(prompts, 1)
+
+    def evidence(n, workers):
+        fixed = {name: (run / name).read_bytes() for name in files}
+        prompts = [
+            json.loads(line)["prompt"] for line in fixed["plan.jsonl"].splitlines()
         ]
-        and (root / "workers").read_bytes() == b"x",
-        "Check the independent local calls and saved replies before replay.",
-    )
+        Random(42).shuffle(prompts)
+        calls = (root / "calls").read_bytes()
+        expected = prompts[:n]
+        replies = [None, "invalid"] + ["STOP"] * (n - 2)
+        require(
+            len(prompts) == len(set(prompts)) == TOTAL
+            and [json.loads(line) for line in calls.splitlines()] == expected
+            and [json.loads(line) for line in fixed["journal.jsonl"].splitlines()]
+            == [
+                dict(ordinal=i, prompt=p, output=replies[i - 1])
+                for i, p in enumerate(expected, 1)
+            ]
+            and (root / "workers").read_bytes() == workers,
+            "Check the independent local calls and saved replies before replay.",
+        )
+        if not legacy:
+            require(
+                [json.loads(line) for line in fixed["dispatch.jsonl"].splitlines()]
+                == [
+                    dict(
+                        run_id=manifest["run_id"],
+                        ordinal=i,
+                        prompt_sha256=sha256(p.encode()).hexdigest(),
+                    )
+                    for i, p in enumerate(expected, 1)
+                ],
+                "Check local reservations before export.",
+            )
+        return fixed, calls
+
+    workers = b"x" if legacy else b"xx"
+    if not legacy:
+        saved, issued = evidence(SAVED, b"x")
+        prefix = snapshot(run)
+        require(
+            (root / "prefix-stopped").exists()
+            and not (root / "export-stopped").exists()
+            and not (run / "aggregate.json").exists()
+            and json.loads(invoke("prefix", inspector).stdout)["status"] == "prefix"
+            and snapshot(run) == prefix
+            and evidence(SAVED, b"x") == (saved, issued),
+            "Check durable local prefix before resume.",
+        )
+        invoke("export interruption", resume, 88)
+        check_archive(prefix, snapshot(run))
+
+    fixed, calls = evidence(TOTAL, workers)
     if not legacy:
         require(
-            [json.loads(line) for line in fixed["dispatch.jsonl"].splitlines()]
-            == [
-                dict(
-                    run_id=manifest["run_id"],
-                    ordinal=i,
-                    prompt_sha256=sha256(p.encode()).hexdigest(),
-                )
-                for i, p in enumerate(prompts, 1)
-            ],
-            "Check local reservations before export.",
+            fixed["manifest.json"] == saved["manifest.json"]
+            and fixed["plan.jsonl"] == saved["plan.jsonl"]
+            and fixed["journal.jsonl"].startswith(saved["journal.jsonl"])
+            and fixed["dispatch.jsonl"].startswith(saved["dispatch.jsonl"])
+            and calls.startswith(issued),
+            "Changed saved local prefix.",
         )
     require(
         (root / "export-stopped").is_file() and not (run / "aggregate.json").exists(),
@@ -373,7 +431,7 @@ def check_local_export(root, invoke, inspector, resume):
     require(
         before == snapshot(run)
         and (root / "calls").read_bytes() == calls
-        and (root / "workers").read_bytes() == b"x"
+        and (root / "workers").read_bytes() == workers
         and [
             expected[key]
             for key in ("status", "planned", "completed", "valid", "invalid", "missing")
@@ -386,19 +444,20 @@ def check_local_export(root, invoke, inspector, resume):
         split = snapshot(run)
         check_archive(before, split, raw_only=True)
         require(
-            not (run / "raw").exists()
+            (root / "archive-stopped").exists()
+            and not (run / "raw").exists()
             and not (run / "aggregate.json").exists()
             and all((run / name).read_bytes() == saved[name] for name in reports[2:])
             and all((run / name).read_bytes() == data for name, data in fixed.items())
             and json.loads(invoke(state, inspector).stdout)["status"] == state
             and snapshot(run) == split
-            and (root / "workers").read_bytes() == b"x"
+            and (root / "workers").read_bytes() == workers
             and (root / "calls").read_bytes() == calls,
             "Check split archive, inspection and local calls before replay.",
         )
     invoke("resume", resume, 1)
     require(
-        (root / "workers").read_bytes() == b"xx"
+        (root / "workers").read_bytes() == workers + b"x"
         and (root / "calls").read_bytes() == calls
         and all((run / name).read_bytes() == data for name, data in fixed.items()),
         "Check local export replay hooks, repeated calls and saved evidence.",
@@ -418,7 +477,7 @@ def check_local_export(root, invoke, inspector, resume):
     if not legacy:
         check_joint(root, invoke, local=True)
     require(
-        (root / "workers").read_bytes() == b"xx"
+        (root / "workers").read_bytes() == workers + b"x"
         and (root / "calls").read_bytes() == calls
         and status["status"] == "finished"
         and verified == expected == json.loads((run / "aggregate.json").read_bytes())
@@ -432,7 +491,10 @@ def check_local_export(root, invoke, inspector, resume):
                 fake_calls=TOTAL,
                 export_calls=0,
                 invalid=2,
-                statuses=[state, "finished"],
+                statuses=(
+                    [state, "finished"] if legacy else ["prefix", state, "finished"]
+                ),
+                **({} if legacy else dict(prefix=SAVED, resumed=TOTAL - SAVED)),
                 verified=True,
             )
         )
@@ -503,6 +565,9 @@ def rehearse(root, uncertain=False, local_export=False):
             fail(f"Cannot launch {label}. Check the clean Python installation.")
         require(not (root / "network").exists(), "Attempted network access")
         # Never echo child output, including an untrusted inspector action.
+        if expected is None:
+            schema = (root / "schema").read_text(encoding="ascii")
+            expected = 88 if schema == "shinx.scan-journal.v1" else 2
         if result.returncode != expected:
             hint = "Check the clean wheel installation and scanner dependencies."
             if label in ("prefix", "export-only", "finished"):
@@ -536,7 +601,7 @@ def rehearse(root, uncertain=False, local_export=False):
         return before
 
     if local_export:
-        invoke("export interruption", args, 88)
+        invoke("local interruption", args, None)
         return check_local_export(root, invoke, inspect_cmd, [*args, "--resume"])
 
     invoke("interruption", args, 2)

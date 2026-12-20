@@ -21,7 +21,7 @@ def test_exit_after_raw_move(tmp_path):
 from pathlib import Path
 import runpy, sys
 run = Path.cwd()
-runpy.run_path(sys.argv[1])["stop_after_raw"](run)
+runpy.run_path(sys.argv[1])["stop_after_raw"](run, run / "archive-stopped")
 archive = run / "interrupted" / "first"
 archive.mkdir(parents=True)
 for name in ("raw", "summary.json"):
@@ -33,6 +33,7 @@ for name in ("raw", "summary.json"):
         timeout=20,
     )
     assert result.returncode == 89
+    assert (tmp_path / "archive-stopped").is_file()
     assert (tmp_path / "interrupted/first/raw").is_dir()
     assert (tmp_path / "summary.json").exists()
 
@@ -73,28 +74,32 @@ def test_reject_wrong_joint_counts(tmp_path, capsys, wrong):
     assert not capsys.readouterr().out
 
 
-@pytest.mark.parametrize("legacy", [True, False])
 @pytest.mark.parametrize(
-    "fault",
+    "legacy, fault",
     [
-        "none",
-        "protocol",
-        "reservation",
-        "extra_call",
-        "reply",
-        "reason",
-        "repeat",
-        "hook",
-        "archive",
-        "rescore",
-    ],
+        (legacy, fault)
+        for legacy in (True, False)
+        for fault in [
+            "none",
+            "protocol",
+            "reservation",
+            "extra_call",
+            "reply",
+            "reason",
+            "repeat",
+            "hook",
+            "archive",
+            "rescore",
+        ]
+    ]
+    + [(False, fault) for fault in ("rewrite", "suffix", "launch", "prefix_archive")],
 )
 def test_local_export(tmp_path, capsys, legacy, fault):
     run = tmp_path / "r"
     (run / "raw").mkdir(parents=True)
     workers = tmp_path / "workers"
     workers.write_bytes(b"x")
-    (tmp_path / "export-stopped").touch()
+    (tmp_path / ("export-stopped" if legacy else "prefix-stopped")).touch()
     schema = "shinx.scan-journal.v1" if legacy else "shinx.scan-journal.v2"
     (tmp_path / "schema").write_text(schema)
     manifest = dict(
@@ -142,6 +147,14 @@ def test_local_export(tmp_path, capsys, legacy, fault):
     )
     for name in reports:
         (run / name).write_bytes(b"private")
+    if not legacy:
+        paths = [calls, run / "dispatch.jsonl", run / "journal.jsonl"]
+        full = {path: path.read_bytes() for path in paths if path.exists()}
+        for path, data in full.items():
+            path.write_bytes(b"".join(data.splitlines(keepends=True)[:6]))
+        for name in reports[2:]:
+            (run / name).unlink()
+
     aggregate = dict(
         status="incomplete", planned=16, completed=16, valid=14, invalid=2, missing=0
     )
@@ -150,13 +163,36 @@ def test_local_export(tmp_path, capsys, legacy, fault):
 
     def invoke(stage, command, expected=0):
         seen.append(stage)
-        if stage == start:
+        if stage == "prefix":
+            assert not legacy and expected == 0
+            output = dict(status="prefix")
+        elif stage == "export interruption":
+            assert not legacy and expected == 88
+            old = run / "interrupted/prefix"
+            old.mkdir(parents=True)
+            (run / "raw").rename(old / "raw")
+            (run / "raw").mkdir()
+            for name in reports:
+                (run / name).write_bytes(b"private")
+            for path, data in full.items():
+                path.write_bytes(data)
+            if fault == "rewrite":
+                journal = run / "journal.jsonl"
+                journal.write_bytes(b" " + full[journal])
+            if fault == "suffix":
+                dispatch = run / "dispatch.jsonl"
+                dispatch.write_bytes(full[dispatch] + full[dispatch].splitlines()[0])
+            workers.write_bytes(b"x" if fault == "launch" else b"xx")
+            (tmp_path / "export-stopped").touch()
+            output = {}
+        elif stage == start:
             assert expected == (2 if legacy else 0)
             output = dict(status=start, action="Use the original installation.")
             if fault == "reason":
                 output.update(status="blocked", action="private")
         elif stage == "archive interruption":
             assert not legacy and expected == 89
+            (tmp_path / "archive-stopped").touch()
             first = run / "interrupted/first"
             first.mkdir(parents=True)
             (run / "raw").rename(first / "raw")
@@ -164,7 +200,7 @@ def test_local_export(tmp_path, capsys, legacy, fault):
         elif stage == "resume":
             assert expected == 1
             if fault != "hook":
-                workers.write_bytes(b"xx")
+                workers.write_bytes(b"xx" if legacy else b"xxx")
             if fault == "repeat":
                 calls.write_bytes(calls.read_bytes() + b"private")
             first = run / "interrupted/first"
@@ -174,6 +210,8 @@ def test_local_export(tmp_path, capsys, legacy, fault):
                 (run / "raw").rename(archive / "raw")
             for name in reports[2:]:
                 (run / name).rename(archive / name)
+            if fault == "prefix_archive":
+                (run / "interrupted/prefix" / reports[0]).write_bytes(b"changed")
             if fault == "archive":
                 (first / reports[1]).write_bytes(b"changed")
             (run / "aggregate.json").write_text(json.dumps(aggregate))
@@ -195,13 +233,24 @@ def test_local_export(tmp_path, capsys, legacy, fault):
         check_local_export(tmp_path, invoke, "inspect", "resume")
         extra = [] if legacy else ["joint report", "joint verify"]
         cut = [] if legacy else ["archive interruption", start]
-        assert seen == [start, "rescore", *cut, "resume", "finished", "verify", *extra]
+        prefix = [] if legacy else ["prefix", "export interruption"]
+        assert seen == [
+            *prefix,
+            start,
+            "rescore",
+            *cut,
+            "resume",
+            "finished",
+            "verify",
+            *extra,
+        ]
         assert json.loads(capsys.readouterr().out) == dict(
             schema=schema,
             fake_calls=16,
             export_calls=0,
             invalid=2,
-            statuses=[start, "finished"],
+            statuses=[start, "finished"] if legacy else ["prefix", start, "finished"],
+            **({} if legacy else dict(prefix=6, resumed=10)),
             verified=True,
         )
     else:
@@ -214,6 +263,9 @@ def test_local_export(tmp_path, capsys, legacy, fault):
             "reply",
             "reason",
             "rescore",
+            "rewrite",
+            "suffix",
+            "launch",
         }:
             assert "resume" not in seen
         assert "private" not in str(exc.value) and not capsys.readouterr().out

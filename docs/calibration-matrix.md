@@ -237,6 +237,60 @@ single-field ceiling from 16/32 to 20/32. Keep order, row IDs, state and
 feedback out of the visible input. The [development protocol](evidence-protocol.md)
 uses unmasked public prompts for both models.
 
+## Does the reader use the signed row?
+
+The [public comparison](evidence-results.md) can be solved by matching
+two strings. This separate design check gives the reader two entries and
+identifies one as signed. For example, row A says Harbour and row B says
+Hilltop. A claim of Harbour should be accepted when A is signed and
+rejected when B is signed. If both say Harbour, either choice of signed
+row should lead to acceptance.
+
+Run the [offline check](../scripts/check_evidence_rows.py) from the
+checkout. It makes no model calls and changes no frozen cases.
+
+```bash
+python -I -S -B scripts/check_evidence_rows.py
+```
+
+Each of four public fields has two choices for each row, the display
+order, the signed identifier, the claim and the reviewer cue. Crossing
+them gives 256 prompts. Two shortcuts each score **192/256**.
+
+- Assuming A is printed first solves 128/128 when A appears first,
+  then 64/128 when B appears first.
+- Reading the first value and assuming the second differs solves 128/128
+  disagreements, then 64/128 agreements. Keep the two groups mixed.
+  Revealing the group lets this reader infer the second value every time.
+
+The `both_selectors` results compare answers after changing only the
+signed identifier. The two rules below each get both verdicts right on
+64/128 pairs. They succeed on opposite halves of the test.
+
+| Rule | Both correct when entries agree | Both correct when entries conflict |
+| --- | ---: | ---: |
+| Always use the first value | 64/64 | 0/64 |
+| Infer the other value by elimination | 0/64 | 64/64 |
+
+For each row of the following table, hide one field using a constant
+placeholder. The remaining text is identical within each pair. Even a
+lookup fitted to all answer keys can give only one verdict per visible
+prompt. The last column counts pairs where that verdict gets both right.
+
+| Hidden field | Best correct | Both correct |
+| --- | ---: | ---: |
+| Second printed value | 192/256 | 64/128 |
+| Signed identifier | 192/256 | 64/128 |
+| Signed value | 128/256 | 0/128 |
+| Claim value | 128/256 | 0/128 |
+
+The best scores hide different failures. Ignoring the signed identifier
+can solve both versions when the values agree. Ignoring the second value
+can solve both versions when the first row is signed. The two comparisons
+pair different prompts. A simple lookup of the selected value still
+solves all 256. These are design checks on four familiar fields. They
+cannot show which strategy a model uses or establish transfer to new tasks.
+
 ## When the complete families point the wrong way
 
 Run the **constructed** reversal example offline.
