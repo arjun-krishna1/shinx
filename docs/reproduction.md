@@ -202,3 +202,15 @@ applying the same digest check. It distinguishes newly valid answers
 runs (`both_invalid`). These five counts sum to 16. The last category
 does not compare raw invalid text. This breakdown cannot be reconstructed
 retroactively from the earlier job log.
+
+## Limits of the archived counts
+
+How many of the 224 decisions changed validity? The old log supports **7 to 33**, in steps of two. For a casebook with 16 prompts and valid counts `a` and `b`, let `i` count prompts valid on both hosts. Then `a + b - 2i` changed validity, where `max(0, a + b - 16) ≤ i ≤ min(a, b)`. Adding the bounds for the seven casebooks gives 5–29 for Qwen and 2–4 for SmolLM2. These are bounds from the margins. They cannot identify the affected prompts or how many valid answers switched labels.
+
+## Recording future CPU runs
+
+The `run` command in [the reproduction script](../scripts/reproduce_comparison.py) now starts a separate [CPU diagnostic](../scripts/cpu_diagnostic.py) after applying thread settings and before running controls. It prints one JSON record covering operating system and library versions, available CPU count from affinity where supported, selected thread and tokenizer settings, Torch CPU capability, math libraries, thread counts and precision settings. It omits host names, paths and full build logs. The record stays outside the two reference reports. It describes a fresh process under the requested settings. A scanner worker could still change its runtime state.
+
+On the installed CPU wheel, requesting two OpenMP and MKL threads gave two intra-op and five inter-op threads. A separate one-thread check changed intra-op to one while inter-op remained five. No new model responses were collected. There is no comparable diagnostic from the earlier hosted job.
+
+The next proposed check uses one 16-prompt Qwen casebook, two builds on each of two hosts, with a one-thread check and an exact repeat of the two-thread reference on each host. That would cost 128 decisions. First pin the same user-space image and binaries on both hosts and register the exact order and comparison rules. Explicitly support the thread change in that separate study, since the frozen runner overrides the shell settings. Interpret changes as evidence for further investigation. The original host comparison changed multiple factors at once.

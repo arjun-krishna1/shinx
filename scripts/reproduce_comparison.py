@@ -224,6 +224,12 @@ def main():
             TOKENIZERS_PARALLELISM="false",
             CUDA_VISIBLE_DEVICES="",
         )
+        # A short-lived process reads the requested settings without initializing
+        # the scanner's thread pools. It cannot attest to later worker state.
+        subprocess.run(
+            [sys.executable, "-B", str(Path(__file__).with_name("cpu_diagnostic.py"))],
+            check=True,
+        )
         reproduce(args.models, args.out, args.controls_only)
 
 
