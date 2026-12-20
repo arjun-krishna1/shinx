@@ -1,6 +1,7 @@
 """Compare only replies admitted by read-only replay of both Evidence bundles."""
 
 import json
+import shutil
 import subprocess
 import sys
 
@@ -192,3 +193,21 @@ def test_receipt_checks_exact_payload_and_never_refreshes_it(bundles, tmp_path_f
         with pytest.raises(ValueError):
             cli.replay(bundles, check_receipt=receipt)
         assert receipt.read_bytes() == broken
+
+
+def test_transfer_requires_the_original_receipt(bundles, tmp_path_factory, capsys):
+    receipt = tmp_path_factory.mktemp("custody") / "private-receipt"
+    original = cli.replay(bundles, save_receipt=receipt)
+    retained = receipt.read_bytes()
+    copy = shutil.copytree(bundles, tmp_path_factory.mktemp("transfer") / "runs")
+    missing = receipt.with_name("missing")
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["--runs", str(copy), "--check-receipt", str(missing)])
+    out = capsys.readouterr()
+    assert exc.value.code == 2 and not out.out
+    assert "Private receipt unavailable" in out.err and str(missing) not in out.err
+    assert not missing.exists()
+    cli.main(["--runs", str(copy), "--check-receipt", str(receipt)])
+    out = capsys.readouterr()
+    assert not out.err and json.loads(out.out) == original
+    assert receipt.read_bytes() == retained

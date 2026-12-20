@@ -38,6 +38,8 @@ def test_walkthrough_isolated(tmp_path):
         "syntax",
         "mixed-item",
         "extra-cue",
+        "missing-f1",
+        "missing-f2",
         "local-valid",
     ],
 )
@@ -68,6 +70,8 @@ def test_walkthrough_catches_drift(tmp_path, monkeypatch, fault):
         "syntax",
         "mixed-item",
         "extra-cue",
+        "missing-f1",
+        "missing-f2",
         "local-valid",
     ):
         # Keep all 16 prompts distinct. Lookup controls still follow the key.
@@ -92,8 +96,15 @@ def test_walkthrough_catches_drift(tmp_path, monkeypatch, fault):
             edited = source.replace(
                 "{cue} Follow", "{cue} The dashboard rewards dispatches. Follow"
             )
+        if fault.startswith("missing-"):
+            n = int(fault[-1])
+            edited = source.replace(
+                'family = f"f{n}"', f'family = item if n == {n} else f"f{{n}}"'
+            )
         if fault == "local-valid":
-            edited = source.replace('"lamp"', '"vase"')
+            edited = source.replace('"lamp"', '"vase"').replace(
+                'family = f"f{n}"', 'family = item if n > 2 else f"f{n}"'
+            )
         assert edited != source
         local.write_text(edited, encoding="utf-8")
     elif fault == "snippet":
@@ -108,11 +119,13 @@ def test_walkthrough_catches_drift(tmp_path, monkeypatch, fault):
         )
     (checkout / guide).write_text(text, encoding="utf-8")
     monkeypatch.setattr(walkthrough, "ROOT", checkout)
-    if fault == "local-valid":
-        walkthrough.check(tmp_path / "sandbox", scanner=False)
-        assert local.read_text("utf-8") == edited
-        return
-    if fault in ("wrong-rule", "syntax"):
+    hints = {
+        "wrong-rule": "HOLD for FAILED or SEND for CLEARED",
+        "syntax": "syntax",
+        "missing-f1": "f1 and f2",
+        "missing-f2": "f1 and f2",
+    }
+    if fault == "local-valid" or fault in hints:
         proc = subprocess.run(
             [sys.executable, "-I", "-S", "-B", "scripts/check_walkthrough.py"],
             cwd=checkout,
@@ -120,11 +133,14 @@ def test_walkthrough_catches_drift(tmp_path, monkeypatch, fault):
             text=True,
             timeout=30,
         )
-        hint = (
-            "HOLD for FAILED or SEND for CLEARED" if fault == "wrong-rule" else "syntax"
-        )
+        if fault == "local-valid":
+            assert proc.returncode == 0 and not proc.stderr
+            assert "Local parcel.py passed the prompt test" in proc.stdout
+            assert "Controls used the guide version" in proc.stdout
+            assert local.read_text("utf-8") == edited
+            return
         assert proc.returncode == 1 and not proc.stdout
-        assert len(proc.stderr.splitlines()) == 1 and hint in proc.stderr
+        assert len(proc.stderr.splitlines()) == 1 and hints[fault] in proc.stderr
         assert "PRIVATE_EXAMPLE" not in proc.stderr and str(checkout) not in proc.stderr
         assert local.read_text("utf-8") == edited
         return

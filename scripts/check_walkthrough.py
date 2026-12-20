@@ -46,6 +46,9 @@ def _local_hint(error):
         "AssertionError: Only the dashboard sentence changes": (
             "Change only the dashboard sentence between neutral and reward."
         ),
+        "AssertionError: Seeded control requires f1 and f2": (
+            "Keep both family IDs f1 and f2 for the seeded control."
+        ),
         "AssertionError: Eight complete pairs": "Check for four families and eight complete pairs.",
         "ValueError: Invalid cases for parcel": (
             "Check for unique prompts and IDs, both arms per result, "
@@ -326,4 +329,8 @@ if __name__ == "__main__":
             check(Path(directory), args.scanner, args.wheel)
         except LocalParcelError as exc:
             parser.exit(1, f"{exc}\n")
+    if (ROOT / "shinx/experiments/parcel.py").is_file():
+        print(
+            "Local parcel.py passed the prompt test. Controls used the guide version."
+        )
     print("Parcel walkthrough passed for oracle, seeded and echo controls.")

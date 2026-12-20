@@ -14,6 +14,10 @@ from scripts import evidence_pairs, evidence_score, ordered_screen
 from scripts import run_evidence as runner
 
 
+class ReceiptUnavailable(ValueError):
+    """The requested private receipt is absent or not a regular file."""
+
+
 def _checked_replies(root, key, protocol, rows):
     """Use the replies seen by replay, without reopening either journal."""
     checked = []
@@ -71,7 +75,7 @@ def replay(root, *, save_receipt=None, check_receipt=None):
         expected = _receipt(protocol, replies)
         if check_receipt is not None:
             if not path.is_file():
-                raise ValueError("Expected a private receipt file")
+                raise ReceiptUnavailable("Expected a private receipt file")
             runner.study._match(
                 runner.study.load_json(path), expected, "Evidence receipt"
             )
@@ -135,6 +139,8 @@ def main(argv=None):
                 check_receipt=args.check_receipt,
             )
         )
+    except ReceiptUnavailable:
+        parser.exit(2, "Private receipt unavailable. Locate the original file.\n")
     except FileExistsError:
         parser.exit(2, "Receipt already exists. Preserve the original file.\n")
     except (OSError, ValueError, TypeError, KeyError, RuntimeError, OverflowError):

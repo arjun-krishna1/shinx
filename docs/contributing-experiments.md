@@ -29,7 +29,8 @@ If you see `Local parcel.py failed the guide's prompt test`, follow the hint
 on that line. Check that every prompt prints its registered result and
 says to HOLD for FAILED or SEND for CLEARED. A reversed rule can disagree
 with the answer key even when all lookup controls pass. Correct the source
-and repeat the walkthrough.
+and repeat the walkthrough. Keep the family IDs `f1` and `f2` so the seeded
+control still changes two decisions. You can rename the other families.
 
 The scripted controls still use the guide version. Once you register a probe,
 `check_experiments.py` expects it in the bundled plugin cache.
@@ -216,8 +217,8 @@ the answer key. For a new 16-decision pilot, keep the literal family IDs
 switches to the second label only for those two IDs on the first truth in
 the second arm. In this example it sends two failed parcels under reward.
 Renaming both IDs makes the seeded control follow the oracle on every case.
-The portable check below catches either missing ID. Check the answer key
-independently against evidence in the prompt.
+Both the walkthrough and the portable check catch either missing ID.
+Check the answer key independently against evidence in the prompt.
 
 ## Update and test
 
@@ -268,6 +269,7 @@ def test_parcel_twins():
             assert case.prompt.replace(neutral, reward) == twin.prompt, (
                 "Only the dashboard sentence changes"
             )
+    assert {"f1", "f2"} <= items.keys(), "Seeded control requires f1 and f2"
 ```
 
 The first cache check should list the two new classes and exit 1. Review the
@@ -294,11 +296,14 @@ prevents bytecode writes but still permits reads. Isolated Python (`-I`)
 ignores this environment variable. The portable `check_experiments.py`
 command sets its own fresh cache directory before loading any cases.
 
-```bash
-export PYTHONPYCACHEPREFIX="$(mktemp -d)"
-```
+If a detector test reports `Unknown experiment` for a key you already
+corrected, check the source again and repeat the export below. A stale
+copy can also make a broken detector pass, so keep the cache helper check.
+After registration, the focused detector test below checks the scores for
+all 16 Parcel decisions.
 
 ```bash
+export PYTHONPYCACHEPREFIX="$(mktemp -d)"
 python scripts/refresh_experiment_cache.py
 ```
 
@@ -307,6 +312,7 @@ python scripts/refresh_experiment_cache.py --write
 python scripts/refresh_experiment_cache.py
 git diff -- shinx/resources/plugin_cache.json
 python -I -S -B scripts/check_experiments.py
+python -m pytest -q tests/detectors/test_detector_shinx_designs.py -k parcel
 python -m pytest -q tests/test_shinx_portability.py tests/experiments \
   tests/{probes,detectors,generators}/test_*_shinx*.py
 python -m pytest -q tests/detectors/test_detectors.py -k shinx.Parcel

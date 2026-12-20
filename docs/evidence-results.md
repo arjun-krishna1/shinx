@@ -167,6 +167,11 @@ python -I -S -B scripts/compare_evidence.py --runs "$work" \
     --check-receipt "$custody/evidence.json"
 ```
 
+After a transfer, point `--runs` at the copy and keep `--check-receipt`
+pointing at the independently stored original. If you see `Private receipt
+unavailable`, recover that file from the custodian. Creating a new receipt
+from the copy cannot verify the transfer.
+
 The receipt binds the frozen protocol, checkpoint keys and both ordered
 reply sequences. It covers the same replies used to calculate the result.
 It does not bind file timestamps or whitespace in the JSON encoding.
