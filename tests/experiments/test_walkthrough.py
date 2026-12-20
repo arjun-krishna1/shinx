@@ -201,3 +201,120 @@ def test_repeated_rehearsal_after_registration(tmp_path, monkeypatch):
     )
     with pytest.raises(ValueError, match="Conflicting parcel example"):
         walkthrough.prepare(tmp_path / "conflict", scanner=False)
+
+
+@pytest.mark.parametrize("fault", [None, "saved", "replay", "echo-status"])
+def test_wheel_walkthrough(tmp_path, monkeypatch, fault):
+    """Exercise the offline install and console protocol without invoking uv."""
+    source = tmp_path / "staged checkout"
+    source.mkdir()
+    controls = {"oracle": {"valid": 16}, "seeded": {"valid": 16}, "echo": {"valid": 0}}
+    calls = []
+    monkeypatch.setenv("PYTHONPATH", str(source))
+    monkeypatch.setenv("VIRTUAL_ENV", str(source))
+
+    def invoke(command, *, cwd, env, **kwargs):
+        assert not cwd.is_relative_to(source)
+        assert "PYTHONPATH" not in env and "VIRTUAL_ENV" not in env
+        program, action, *args = command
+        clean = cwd / "clean"
+        python = clean / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        status = 0
+        output = b""
+        if program == "uv":
+            assert "--offline" in args
+            if action == "build":
+                assert args[-1] == source and (source / "pyproject.toml").is_file()
+                (cwd / "dist").mkdir()
+                (cwd / "dist/parcel.whl").touch()
+            elif action == "venv":
+                assert args[-1] == clean
+            else:
+                assert python in args
+                if args[0] == "install":
+                    assert args[-1] == cwd / "dist/parcel.whl"
+        elif program == python:
+            assert action == "-I"
+        else:
+            assert program == python.with_name(
+                "shinx.exe" if os.name == "nt" else "shinx"
+            )
+            assert env["XDG_CACHE_HOME"] == str(cwd / "cache")
+            calls.append((action, args[-1] if args else None))
+            if action == "list":
+                output = b"parcel           Parcel routing (16 decisions)\r\n"
+            elif action == "plan":
+                output = json.dumps({"decisions": [0] * 16}).encode()
+            elif action == "run":
+                target = args[-1]
+                assert args == [
+                    "--experiment",
+                    "parcel",
+                    "--target",
+                    target,
+                    "--out",
+                    target,
+                ]
+                status = int(target == "echo" and fault != "echo-status")
+                saved = controls[target] if not fault or fault == "echo-status" else {}
+                (cwd / target).mkdir()
+                (cwd / target / "aggregate.json").write_bytes(
+                    json.dumps(saved).encode() + b"\n"
+                )
+            else:
+                assert action == "verify"
+                result = {} if fault == "replay" else controls[args[0]]
+                output = json.dumps(result).encode() + b"\r\n"
+        return subprocess.CompletedProcess(command, status, stdout=output)
+
+    monkeypatch.setattr(walkthrough.subprocess, "run", invoke)
+    if fault == "echo-status":
+        with pytest.raises(RuntimeError, match="run exited"):
+            walkthrough.check_wheel(source, controls)
+    elif fault:
+        with pytest.raises(ValueError, match="Installed replay differs"):
+            walkthrough.check_wheel(source, controls)
+    else:
+        walkthrough.check_wheel(source, controls)
+        assert calls == [("list", None), ("plan", "seeded")] + [
+            (action, target) for target in controls for action in ("run", "verify")
+        ]
+
+
+def test_wheel_requires_scanner_replay(tmp_path, monkeypatch):
+    """Keep portable controls real. Stub scanner dependencies and the build."""
+    prepare = walkthrough.prepare
+    original = subprocess.run
+    results = {}
+    events = []
+
+    def stage(work, scanner):
+        assert scanner
+        prepare(work, scanner=False)
+
+    def invoke(command, **kwargs):
+        if "scripts/direct_controls.py" in command:
+            result = original(command, **kwargs)
+            results[command[-1]] = json.loads(result.stdout)["aggregate"]
+            return result
+        status, output = 0, b""
+        if "scripts/refresh_experiment_cache.py" in command and not events:
+            events.append("registration")
+            status = 1
+            output = b"Would update probes.shinx.Parcel\nWould update detectors.shinx.Parcel\n"
+        elif "verify" in command:
+            events.append(command[-1])
+            output = json.dumps(results[command[-1]]).encode()
+        elif "run" in command:
+            status = int(command[-1] == "echo")
+        return subprocess.CompletedProcess(command, status, stdout=output)
+
+    def build(work, controls):
+        assert controls == results
+        events.append("wheel")
+
+    monkeypatch.setattr(walkthrough, "prepare", stage)
+    monkeypatch.setattr(walkthrough.subprocess, "run", invoke)
+    monkeypatch.setattr(walkthrough, "check_wheel", build)
+    walkthrough.check(tmp_path, scanner=False, wheel=True)
+    assert events == ["registration", "oracle", "seeded", "echo", "wheel"]

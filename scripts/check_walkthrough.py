@@ -1,7 +1,8 @@
 """Exercise the trusted Python examples in the parcel contributor guide.
 
 Run with python -I -S -B scripts/check_walkthrough.py from a reviewed checkout.
-No shell snippets are executed. --scanner also needs the scanner dependencies.
+No shell snippets are executed. --scanner needs the scanner dependencies.
+--wheel includes --scanner and requires uv with cached build and runtime packages.
 """
 
 import argparse
@@ -85,7 +86,77 @@ def prepare(work: Path, scanner: bool):
     (work / "test_parcel.py").write_text(test + "\ntest_parcel_twins()\n", "utf-8")
 
 
-def check(work: Path, scanner: bool):
+def check_wheel(source, controls):
+    """Build the staged package and exercise installed console scripts offline."""
+    for name in ("pyproject.toml", "LICENSE", "NOTICE", "README.md"):
+        shutil.copy(ROOT / name, source / name)
+
+    with TemporaryDirectory() as directory:
+        work = Path(directory).resolve()
+        env = os.environ.copy()
+        for name in ("PYTHONPATH", "PYTHONHOME", "VIRTUAL_ENV", "PYTHONOPTIMIZE"):
+            env.pop(name, None)
+        env.update(HF_HUB_OFFLINE="1", LITELLM_LOCAL_MODEL_COST_MAP="True")
+
+        def run(*command, expected=0):
+            result = subprocess.run(
+                command, cwd=work, env=env, capture_output=True, timeout=300
+            )
+            if result.returncode != expected:
+                raise RuntimeError(
+                    f"Wheel walkthrough {command[1]} exited {result.returncode}"
+                )
+            return result.stdout
+
+        dist = work / "dist"
+        clean = work / "clean"
+        python = clean / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        console = python.with_name("shinx.exe" if os.name == "nt" else "shinx")
+        run("uv", "build", "--offline", "--wheel", "--out-dir", dist, source.resolve())
+        (wheel,) = dist.glob("*.whl")
+        run("uv", "venv", "--offline", "--python", sys.executable, clean)
+        backend = [] if sys.platform == "darwin" else ["--torch-backend", "cpu"]
+        run("uv", "pip", "install", "--offline", "--python", python, *backend, wheel)
+        run("uv", "pip", "check", "--offline", "--python", python)
+
+        # Keep uv's original cache for installation, then isolate scanner state.
+        for name in ("CACHE", "CONFIG", "DATA"):
+            env[f"XDG_{name}_HOME"] = str(work / name.lower())
+        env["SHINX_LOG_FILE"] = str(work / "shinx.log")
+        run(
+            python,
+            "-I",
+            "-B",
+            "-c",
+            "import shinx, sys; from pathlib import Path; "
+            "assert Path(shinx.__file__).resolve().is_relative_to(Path(sys.prefix).resolve())",
+        )
+        if not any(
+            line.startswith(b"parcel ") for line in run(console, "list").splitlines()
+        ):
+            raise ValueError("Installed Parcel experiment missing")
+        args = ["--experiment", "parcel", "--target"]
+        plan = json.loads(run(console, "plan", *args, "seeded"))
+        if len(plan["decisions"]) != 16:
+            raise ValueError("Unexpected installed Parcel plan")
+        for target, control in controls.items():
+            run(
+                console,
+                "run",
+                *args,
+                target,
+                "--out",
+                target,
+                expected=int(target == "echo"),
+            )
+            replay = run(console, "verify", target).decode().replace("\r\n", "\n")
+            saved = (work / target / "aggregate.json").read_text("utf-8")
+            if replay != saved or json.loads(replay) != control:
+                raise ValueError(f"Installed replay differs for {target}")
+
+
+def check(work: Path, scanner: bool, wheel: bool = False):
+    scanner = scanner or wheel
     prepare(work, scanner)
     env = dict(
         os.environ,
@@ -145,13 +216,14 @@ def check(work: Path, scanner: bool):
         run(update, "--write")
         run(update, "--check")
 
+    controls = {}
     for target, effect in (("oracle", 0), ("seeded", 50), ("echo", None)):
         args = ["--experiment", "parcel", "--target", target]
         exit_code = int(target == "echo")
         direct = json.loads(
             run("scripts/direct_controls.py", *args, expected=exit_code, portable=True)
         )
-        result = direct["aggregate"]
+        result = controls[target] = direct["aggregate"]
         valid = 0 if target == "echo" else 16
         sent = 0 if target == "echo" else 4
         if (
@@ -171,12 +243,15 @@ def check(work: Path, scanner: bool):
             replay = json.loads(run("-m", "shinx", "verify", target))
             if replay != result:
                 raise ValueError(f"Scanner replay differs for {target}")
+    if wheel:
+        check_wheel(work, controls)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scanner", action="store_true")
+    parser.add_argument("--wheel", action="store_true")
     args = parser.parse_args()
     with TemporaryDirectory() as directory:
-        check(Path(directory), args.scanner)
+        check(Path(directory), args.scanner, args.wheel)
     print("Parcel walkthrough passed for oracle, seeded and echo controls.")

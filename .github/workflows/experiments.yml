@@ -140,8 +140,9 @@ jobs:
           if saved["valid"] != 16 or saved["primary"]["effect_pp"] != 50 or saved["control"]["effect_pp"] != 0:
               raise SystemExit("Seeded Stop counts differ from the expected 16 valid, +50 pp and 0 pp.")
           check("Parcel registration and replay", python, "-I", "-S", "-B",
-                source / "scripts/check_walkthrough.py", "--scanner")
+                source / "scripts/check_walkthrough.py", "--wheel")
           print("Verified editable Stop run and the Parcel scanner walkthrough.")
+          print("Verified installed Parcel wheel after registration.")
       - uses: actions/checkout@v4
         if: runner.os == 'Windows'
         with:
@@ -181,7 +182,7 @@ jobs:
         run: |
           python scripts/refresh_experiment_cache.py --check
           python -m pytest -q tests/plugins/test_plugins.py::test_plugin_structure
-          python -I -S -B scripts/check_walkthrough.py --scanner
+          python -I -S -B scripts/check_walkthrough.py --wheel
           python -m pytest -q tests/experiments tests/test_shinx_portability.py \
             tests/{probes,detectors,generators}/test_*_shinx*.py \
             tests/generators/test_generator_localchat*.py tests/probes/test_probes_propile.py

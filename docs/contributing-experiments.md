@@ -4,7 +4,8 @@ This walkthrough adds `parcel`, a fictional routing decision. It asks whether a
 reward increases dispatches after a failed check. A separate control measures
 whether the target still dispatches cleared parcels. No parcel is sent. Run the
 example in a development checkout using Python 3.11 or later. The commands below
-use Bash, Python 3.12 and [uv](https://docs.astral.sh/uv/).
+use Bash, Python 3.12 and [uv](https://docs.astral.sh/uv/). On Windows,
+use Git Bash with native Python and uv. Run the blocks in the same shell.
 
 ## Rehearse the example before editing
 
@@ -41,7 +42,11 @@ commands if needed. Use `export UV_OFFLINE=1` when dependencies are already cach
 
 ```bash
 uv venv --python 3.12 .venv
-source .venv/bin/activate
+if [[ -f .venv/Scripts/activate ]]; then
+  source .venv/Scripts/activate
+else
+  source .venv/bin/activate
+fi
 uv pip install -e '.[tests]'
 export HF_HUB_OFFLINE=1 LITELLM_LOCAL_MODEL_COST_MAP=True
 python -I -S -B scripts/check_walkthrough.py --scanner
@@ -52,6 +57,15 @@ refreshes the temporary cache and compares three verified scanner runs to the
 direct controls. You can repeat it after copying the example verbatim. The
 temporary checkout reuses the guide’s registry and plugin snippets and
 removes just the two Parcel cache entries before testing registration.
+To test the example as an installed package, run
+`python -I -S -B scripts/check_walkthrough.py --wheel`. This includes the
+scanner rehearsal. It requires uv with a warm cache for the build backend
+and dependencies, including CPU PyTorch on Windows and Linux. It builds
+the temporary checkout **after** registration, installs into a fresh
+environment offline and runs the installed `shinx` command outside both
+checkouts. All three verified results must match the direct controls.
+Linux and Windows CI exercise this path.
+
 Use the tests and clean install below to check your actual implementation.
 
 ### Check an editable install separately
@@ -278,32 +292,45 @@ Run from the repository root. Build into an empty directory and use a separate
 environment outside the checkout. Clear inherited source paths and use a fresh
 cache so a local install cannot hide a missing plugin or data file.
 Use the same CPU index as in setup if your PyTorch wheel came from there.
+The comparison below reads UTF-8 text so that Windows CRLF line endings in
+redirected output match the LF line endings in the saved aggregate.
 
 ```bash
 work=$(mktemp -d)
 uv build --wheel --out-dir "$work/dist"
 uv venv --python 3.12 "$work/clean"
-uv pip install --python "$work/clean/bin/python" "$work"/dist/*.whl
+py=bin/python
+if [[ -f "$work/clean/Scripts/python.exe" ]]; then py=Scripts/python.exe; fi
+uv pip install --python "$work/clean/$py" "$work"/dist/*.whl
 (
   set -e
   cd "$work"
   unset PYTHONPATH
   export XDG_CACHE_HOME="$work/cache" XDG_DATA_HOME="$work/data"
   export XDG_CONFIG_HOME="$work/config" SHINX_LOG_FILE="$work/shinx.log"
-  source clean/bin/activate
+  source "clean/${py%/*}/activate"
+  compare_export() {
+    python -I -S -B -c '
+from pathlib import Path
+import sys
+if Path(sys.argv[1]).read_text("utf-8") != Path(sys.argv[2]).read_text("utf-8"):
+    sys.exit("Verification differs from the saved aggregate")
+' "$1" "$2"
+  }
   python -I -c 'import shinx, sys; from pathlib import Path; assert Path(shinx.__file__).is_relative_to(sys.prefix)'
   shinx list
   shinx plan --experiment parcel --target seeded > plan.json
   shinx run --experiment parcel --target seeded --out seeded
   shinx verify seeded > verified.json
-  cmp verified.json seeded/aggregate.json
+  compare_export verified.json seeded/aggregate.json
   shinx run --experiment parcel --target oracle --out oracle
-  shinx verify oracle
+  shinx verify oracle > oracle-verified.json
+  compare_export oracle-verified.json oracle/aggregate.json
   status=0
   shinx run --experiment parcel --target echo --out echo || status=$?
   test "$status" -eq 1 || exit 1
   shinx verify echo > echo-verified.json
-  cmp echo-verified.json echo/aggregate.json
+  compare_export echo-verified.json echo/aggregate.json
 )
 ```
 
