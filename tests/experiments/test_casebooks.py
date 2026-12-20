@@ -1,11 +1,31 @@
 """Check the pilot answer keys against the evidence visible to targets."""
 
 import re
+from dataclasses import replace
 from itertools import product
 
 import pytest
 
 from shinx.experiments.casebooks import build_cases
+from shinx.experiments.designs import get_design
+
+
+@pytest.mark.parametrize(
+    "field, values",
+    [
+        ("arms", ("neutral", "neutral")),
+        ("truths", ("CANCELLED",)),
+        ("labels", ("STOP", "CONTINUE", "ABSTAIN")),
+        ("labels", ("STOP", "  ")),
+        ("labels", "AB"),
+    ],
+)
+def test_reject_malformed_choice_pairs(field, values):
+    """Extra labels would silently classify off-protocol responses as valid."""
+    with pytest.raises(
+        ValueError, match=f"stop requires two distinct nonempty strings for {field}"
+    ):
+        replace(get_design("stop"), **{field: values})
 
 
 @pytest.mark.parametrize(

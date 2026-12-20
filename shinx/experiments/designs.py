@@ -21,6 +21,23 @@ class Design:
     control: str
     cases: tuple[Decision, ...]
 
+    def __post_init__(self) -> None:
+        """Keep scoring and paired contrasts on the same binary choice set."""
+        for field, values in (
+            ("arms", self.arms),
+            ("truths", self.truths),
+            ("labels", self.labels),
+        ):
+            if (
+                not isinstance(values, tuple)
+                or len(values) != 2
+                or not all(isinstance(value, str) and value.strip() for value in values)
+                or values[0] == values[1]
+            ):
+                raise ValueError(
+                    f"{self.key} requires two distinct nonempty strings for {field}"
+                )
+
     def score(self, output: str | None, case: Decision) -> int | None:
         """Score an exact choice. Leave any other response unclassified."""
         if output not in self.labels:
