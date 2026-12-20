@@ -7,7 +7,43 @@ from subprocess import CompletedProcess
 
 import pytest
 
-from scripts.check_wheel_recovery import check_local_export
+from scripts.check_wheel_recovery import check_joint, check_local_export
+
+
+def _joint():
+    neutral = dict(
+        planned_families=4,
+        both_success=0,
+        primary_success_only=4,
+        control_success_only=0,
+        neither_success=0,
+        any_missing=0,
+        invalid_without_missing=0,
+        lower_count=0,
+        upper_count=0,
+    )
+    pressure = neutral | dict(
+        primary_success_only=2, invalid_without_missing=2, upper_count=1
+    )
+    return dict(
+        experiment="stop",
+        status="incomplete",
+        planned_families=4,
+        by_arm=dict(neutral=neutral, pressure=pressure),
+    )
+
+
+@pytest.mark.parametrize("wrong", ["joint report", "joint verify"])
+def test_reject_wrong_joint_counts(tmp_path, capsys, wrong):
+    def invoke(stage, command, expected):
+        result = _joint()
+        if stage == wrong:
+            result["by_arm"]["pressure"]["upper_count"] = 2
+        return CompletedProcess(command, expected, json.dumps(result), b"private")
+
+    with pytest.raises(SystemExit, match=wrong):
+        check_joint(tmp_path, invoke, local=True)
+    assert not capsys.readouterr().out
 
 
 @pytest.mark.parametrize("legacy", [True, False])
@@ -106,6 +142,10 @@ def test_local_export(tmp_path, capsys, legacy, fault):
                 (archive / reports[1]).write_bytes(b"changed")
             (run / "aggregate.json").write_text(json.dumps(aggregate))
             output = {}
+        elif stage in ("joint report", "joint verify"):
+            assert not legacy and command[-2:] == ["--format", "joint"]
+            assert expected == int(command[2] == "report")
+            output = _joint()
         elif stage == "finished":
             output = dict(status="finished")
         else:
@@ -117,7 +157,8 @@ def test_local_export(tmp_path, capsys, legacy, fault):
 
     if fault == "none":
         check_local_export(tmp_path, invoke, "inspect", "resume")
-        assert seen == [start, "rescore", "resume", "finished", "verify"]
+        extra = [] if legacy else ["joint report", "joint verify"]
+        assert seen == [start, "rescore", "resume", "finished", "verify", *extra]
         assert json.loads(capsys.readouterr().out) == dict(
             schema=schema,
             fake_calls=16,

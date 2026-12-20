@@ -130,6 +130,13 @@ interrupted report blocks recovery. Completed runs also check the
 archives on verification. Missing setup records are possible after a
 crash. Matching declarations cannot prove which checkpoint ran.
 
+Keep the entire run directory, including every folder under
+`interrupted/`. If recovery itself stops while moving files, one attempt's
+raw records may be in one folder and its summary and HTML in another.
+An empty folder may also survive. Leave the pieces in place for inspection
+and resume. Counting archive folders cannot tell you how many attempts or
+model calls ran.
+
 The [portable test](../scripts/check_recovery.py) runs a child writer on a
 fictional local scan. After one saved reply it exits without cleanup.
 The next child reuses that reply, verifies that a competing process cannot

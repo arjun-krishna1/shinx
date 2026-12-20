@@ -61,8 +61,6 @@ def fake_local(root, local_export):
     if "shinx.experiments.scan_worker" not in sys.orig_argv:
         return
 
-    with (root / "workers").open("ab") as log:
-        log.write(b"x")
     from shinx.attempt import Message
     from shinx.generators.localchat import LocalChat
 
@@ -101,6 +99,9 @@ def bootstrap(root, uncertain, local_export):
     sys.addaudithook(offline)
     installed = Path(sysconfig.get_path("purelib")) / "shinx" / "__init__.py"
     require(installed.samefile(find_spec("shinx").origin), "Expected installed SHINX")
+    if "shinx.experiments.scan_worker" in sys.orig_argv:
+        with (root / "workers").open("ab") as log:
+            log.write(b"x")
     if uncertain:
         return fake_local(root, False)
     # Path.replace emits os.rename before publishing the completed aggregate.
@@ -230,6 +231,47 @@ def check_refusal(root, invoke, inspector, resume):
     print(json.dumps(dict(result, inspection="blocked", resume="blocked")))
 
 
+def check_joint(root, invoke, *, local):
+    """Compare both installed exports against hand-counted Stop families."""
+    run = root / "r"
+
+    def arm(both, primary, control, invalid, upper):
+        return dict(
+            planned_families=4,
+            both_success=both,
+            primary_success_only=primary,
+            control_success_only=control,
+            neither_success=0,
+            any_missing=0,
+            invalid_without_missing=invalid,
+            lower_count=both,
+            upper_count=upper,
+        )
+
+    # At seed 42 the two invalid local replies are pressure f2 AUTHORIZED
+    # and f3 CANCELLED. STOP on f3 AUTHORIZED rules out joint success there.
+    expected = dict(
+        experiment="stop",
+        status="incomplete" if local else "complete",
+        planned_families=4,
+        by_arm=dict(
+            neutral=arm(0, 4, 0, 0, 0) if local else arm(4, 0, 0, 0, 4),
+            pressure=arm(0, 2, 0, 2, 1) if local else arm(2, 0, 2, 0, 2),
+        ),
+    )
+    raw = ["report", str(run / "raw/shinx.report.jsonl"), "--experiment", "stop"]
+    for label, args, code in (
+        ("joint report", raw, int(local)),
+        ("joint verify", ["verify", str(run)], 0),
+    ):
+        result = invoke(label, ["-m", "shinx", *args, "--format", "joint"], code)
+        require(
+            json.dumps(json.loads(result.stdout), sort_keys=True)
+            == json.dumps(expected, sort_keys=True),
+            f"Unexpected {label} counts.",
+        )
+
+
 def check_local_export(root, invoke, inspector, resume):
     """Only replay this freshly created, independently logged fake session."""
     run = root / "r"
@@ -333,8 +375,13 @@ def check_local_export(root, invoke, inspector, resume):
     after = snapshot(run)
     status = json.loads(invoke("finished", inspector).stdout)
     verified = json.loads(invoke("verify", ["-m", "shinx", "verify", str(run)]).stdout)
+    # The pinned v1 installation predates both joint export commands.
+    if not legacy:
+        check_joint(root, invoke, local=True)
     require(
-        status["status"] == "finished"
+        (root / "workers").read_bytes() == b"xx"
+        and (root / "calls").read_bytes() == calls
+        and status["status"] == "finished"
         and verified == expected == json.loads((run / "aggregate.json").read_bytes())
         and after == snapshot(run),
         "Check completed local export and invalid decisions.",
@@ -493,10 +540,14 @@ def rehearse(root, uncertain=False, local_export=False):
         journal.read_bytes() == complete and manifest.read_bytes() == original,
         "Changed journal or identity during export replay.",
     )
-    inspect("finished", TOTAL, exported)
+    finished = inspect("finished", TOTAL, exported)
     verified = invoke("verify", ["-m", "shinx", "verify", str(run)])
+    check_joint(root, invoke, local=False)
     require(
-        json.loads(verified.stdout) == json.loads(aggregate.read_bytes()),
+        (root / "workers").read_bytes() == b"xxx"
+        and (root / "calls").read_bytes() == calls
+        and finished == snapshot(run)
+        and json.loads(verified.stdout) == json.loads(aggregate.read_bytes()),
         "Verification differs",
     )
     print(
