@@ -68,3 +68,9 @@ receipt. Every case blocked scoring and kept the surviving records unchanged.
 Preserve an interrupted directory for investigation. This exercise covers
 process exits on a local filesystem. It cannot establish durability after
 a power failure or protection against concurrent changes.
+
+## What the public worksheets reveal
+
+A script can score **32/32** in the public rehearsal without any trial entries. On the fixed demonstration schedule both readers see the same first claim for each of four logs. Selecting the first printed option scores 8/8 on initial decisions and 8/24 on repeats. Inferring the total from option layout and then evaluating the claim scores 8/8 and 24/24. The count-only sheet contains no verdict or claim. The shortcut works on the later released material.
+
+Across all 16 independent initial truth assignments for each of two readers, choosing the first option cleared 2/32 initial sheets. The layout shortcut cleared 32/32. Crossing those assignments with all 24 layout permutations reduced that to 64/768 sheets with all four right. These are enumerated synthetic schedules, not observed frequencies from people. Independently locked counts remain necessary. The [four-panel check](reader-layouts.md) now crosses each family with every layout while holding the new truth draws fixed across panels. Its layout shortcut scores 48/128 overall and still solves one whole panel. The public examples remain vulnerable to memorization.

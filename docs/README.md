@@ -26,7 +26,7 @@ Start with the [offline demo](../README.md#run-the-offline-demo) to see a known 
 
 - [Contribute a casebook](contributing-experiments.md) using a fictional parcel example. Test the scorer and run the installed scanner.
 - [Practise independent review](reviewer-calibration.md) and inspect [blinded worksheets](review-packets.md). The [four-round rehearsal](round-rehearsal.md) uses synthetic readers and the [scheduling audit](review-schedule.md) uses empty slots. [Simulate missing reviews and replacements](review-handoff.md) before choosing a schedule.
-- [Check whether one log reveals other verdicts](review-shortcuts.md) and [rehearse counting before revealing claims](count-rehearsal.md). [Check retained receipts across restarts](count-custody.md). These exercises use public or synthetic examples.
+- [Check whether one log reveals other verdicts](review-shortcuts.md) and [rehearse counting before revealing claims](count-rehearsal.md). [Check retained receipts across restarts](count-custody.md). [Test whether the printed options alone reveal the count](reader-layouts.md). These exercises use public or synthetic examples.
 - Review [source independence](independent-families.md) and [sample size](confirmatory-design.md) before collecting held-out evidence. Repeated variants of one task remain one family.
 - Check the [offline spending simulation](metering-design.md), [recovery and rollback](rollback.md), [release audit](release-audit.md) and [roadmap](roadmap.md). Model calls through other generators can incur charges.
 
