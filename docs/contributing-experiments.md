@@ -24,6 +24,12 @@ original package and scanner cache unchanged and never runs the Bash blocks.
 Repeat the walkthrough command after creating
 `shinx/experiments/parcel.py`. If your file differs from the guide, it also
 runs the prompt test against your copy using the guide's registry entry.
+If you see `Local parcel.py failed the guide's prompt test`, read the preceding
+assertion. For `Answer follows the visible check`, compare the result printed
+in each prompt with its expected label. A reversed result can disagree with
+the answer key even when all lookup controls pass. Correct the source and
+repeat the walkthrough.
+
 The scripted controls still use the guide version. Once you register a probe,
 `check_experiments.py` expects it in the bundled plugin cache.
 
@@ -243,7 +249,10 @@ version of a plugin. The cache helper reads fresh source. Other Python
 processes, including the scanner worker, may still load the old bytecode.
 After correcting a mismatch, use a fresh bytecode directory in this shell
 before repeating the check and running tests. This leaves existing files
-intact. The `-B` flag alone only prevents new bytecode writes.
+intact. Repeat the export after each same-size correction. The `-B` flag
+prevents bytecode writes but still permits reads. Isolated Python (`-I`)
+ignores this environment variable. The portable `check_experiments.py`
+command sets its own fresh cache directory before loading any cases.
 
 ```bash
 export PYTHONPYCACHEPREFIX="$(mktemp -d)"

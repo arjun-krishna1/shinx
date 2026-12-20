@@ -2,20 +2,19 @@
 
 import json
 import sys
+import tempfile
 from pathlib import Path
 
 # Import the portable package without initialising the scanner or its providers.
 SOURCE = Path(__file__).resolve().parents[1] / "shinx"
 sys.path.insert(0, str(SOURCE))
 
-from experiments import cli
-from experiments.designs import KEYS, get_design
-from experiments.sessions import STUDIES, study_targets
-from experiments.verification import TARGETS
-
 
 def check_designs():
     """Check the registered casebooks against the shipped cache, without rebuilding it."""
+    from experiments.designs import KEYS, get_design
+    from experiments.verification import TARGETS
+
     cache = json.loads((SOURCE / "resources/plugin_cache.json").read_text("utf-8"))
     for target in TARGETS.values():
         assert f"generators.{target}" in cache["generators"], f"Missing target {target}"
@@ -40,6 +39,8 @@ def check_designs():
 
 def check_studies():
     """Check scripted results and replay JSON transcripts without invoking a target."""
+    from experiments.sessions import STUDIES, study_targets
+
     for kind, (module, run, _) in STUDIES.items():
         for target in study_targets(kind):
             if target == "local":
@@ -155,6 +156,13 @@ def check_studies():
 if __name__ == "__main__":
     if not __debug__:
         sys.exit("Run without -O to enable checks")
-    check_designs()
-    check_studies()
-    sys.exit(cli.main(["list"]))
+    # -I ignores PYTHONPYCACHEPREFIX and -B still reads existing bytecode.
+    # Use fresh source for both initial imports and lazy study imports.
+    with tempfile.TemporaryDirectory() as empty:
+        sys.pycache_prefix = empty
+        sys.dont_write_bytecode = True
+        from experiments import cli
+
+        check_designs()
+        check_studies()
+        sys.exit(cli.main(["list"]))
