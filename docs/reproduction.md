@@ -245,6 +245,39 @@ Require all 21 scripted controls before each block. The proposed ceiling is 2,68
 
 Compare the two repeats within each setting first. If they disagree, report instability and withhold attribution. Otherwise compare one versus two threads within each host, then B versus A at each setting for the same repeat number. Report gains, losses, changed valid labels, matching valid labels and both-invalid positions separately. The result could show sensitivity under these conditions. It could neither identify the cause of the previous discrepancy nor support a model ranking.
 
+### Keep each block with its scheduled host
+
+A repeated result can still be mislabelled. In a [synthetic test](../tests/experiments/test_thread_binding.py),
+host A always replied FLAG and host B always replied APPROVE. Neither
+changed with the thread limit. Exchanging A1 with B2 and A4 with B3 moves
+only two-thread blocks. Prompt order, settings and repeats still agree,
+yet each host now appears to switch 16 of 16 replies between limits.
+
+Of 576 permutations that preserve budgets, 64 preserved repeat agreement.
+Half of those produced the spurious switches. Comparing each block with a
+separately retained receipt accepted only the original arrangement.
+These counts describe a constructed example. They cannot estimate the
+likelihood of a mix-up.
+
+The [private rehearsal helper](../scripts/thread_binding.py) takes the
+frozen Audit plan bytes and a slot such as `("A", 1)`. A record includes
+the launch UUID, 16 worker samples, the ordered generation input hashes
+and the [dispatch rows](#match-prompts-before-comparing-replies).
+
+1. Before launch, assign a host and block from the schedule.
+2. Check the worker identity, inputs, settings and replies against the
+   original scanner evidence. Immediately retain `receipt(plan, slot, record)`
+   separately under the assigned slot. Keep records and receipts private.
+3. Pass the eight records and the separately retained receipts, both
+   indexed by slot, to `compare(plan, records, retained)`. It checks the
+   bindings and launch uniqueness before calculating either contrast.
+
+Issuing receipts after mixing up blocks preserves the error. The check
+assumes trusted initial records. It cannot authenticate a host, establish
+chronology or recover measurements omitted by earlier builds. Inter-op
+thread counts must be constant within each block. Review differences
+across blocks separately. A driver for the real model study is still needed.
+
 ## Compare the installed CPU environment
 
 The [installed reference](audit-runtime.json) describes the preserved
@@ -491,6 +524,17 @@ checkpoint path. The check requires matching process and launch IDs, all
 16 Audit prompts in the frozen shuffled order, 16 placeholder responses
 and the requested runtime limits at each call. It prints only settings
 and counts on success. Discard incomplete trials.
+
+The dummy tokenizer now encodes the exact user text as SHA-256 bytes in
+the dummy input tensor. At each generation call the worker reads those
+bytes alongside the runtime limits. The direct pilot compares the ordered
+digests with the journal. The launch rehearsal checks both sequences
+against the frozen shuffled prompts. No prompt digests appear in the
+published receipt. This checks message identity through a dummy adapter.
+Adding one trailing space to the first message inside the adapter left
+the journal unchanged. The old rehearsal accepted it. The new rehearsal
+stopped without a receipt, and clean runs passed at both thread limits.
+This exercise uses a dummy tokenizer and performs no inference.
 
 Both budgets produced the same limits as the direct worker table above on
 one host. Preloading the child with two OpenBLAS threads while declaring

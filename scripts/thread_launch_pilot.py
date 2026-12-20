@@ -65,6 +65,7 @@ def _hook(root, parent, budget, load_guard=None):
                             parent=parent,
                             worker=os.getpid(),
                             samples=self.samples,
+                            prompt_hashes=self.prompt_hashes,
                         ),
                         stream,
                     )
@@ -118,6 +119,10 @@ def _validate(root, prompts, budget):
         or any(type(r["ordinal"]) is not int for r in rows)
     ):
         raise ValueError("Unexpected dummy journal")
+    if record.get("prompt_hashes") != [
+        sha256(prompt.encode("utf-8")).hexdigest() for prompt in prompts
+    ]:
+        raise ValueError("Unexpected dummy generation inputs")
     samples = record["samples"]
     if type(samples) is not list or len(samples) != 16:
         raise ValueError("Missing worker settings")

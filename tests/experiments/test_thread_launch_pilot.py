@@ -3,6 +3,7 @@
 import json
 import os
 import sys
+from hashlib import sha256
 from types import SimpleNamespace
 
 import pytest
@@ -28,6 +29,9 @@ def test_child_evidence_required(tmp_path):
         "prompt",
         "reply",
         "inconsistent",
+        "missing-inputs",
+        "swapped-inputs",
+        "altered-input",
         "leak",
         "ok",
     ],
@@ -45,6 +49,7 @@ def test_receipt_only_for_matching_launch_and_all_calls(tmp_path, fault):
         worker=os.getpid() + 1,
         launch="original",
         samples=[sample.copy() for _ in rows],
+        prompt_hashes=[sha256(p.encode()).hexdigest() for p in prompts],
     )
     if fault == "parent":
         record["parent"] += 1
@@ -58,6 +63,12 @@ def test_receipt_only_for_matching_launch_and_all_calls(tmp_path, fault):
         record["samples"].append(sample)
     elif fault == "boolean":
         record["samples"][4]["omp"] = True
+    elif fault == "missing-inputs":
+        del record["prompt_hashes"]
+    elif fault == "swapped-inputs":
+        record["prompt_hashes"].reverse()
+    elif fault == "altered-input":
+        record["prompt_hashes"][0] = sha256((prompts[0] + " ").encode()).hexdigest()
     elif fault == "order":
         rows.reverse()
     elif fault == "prompt":

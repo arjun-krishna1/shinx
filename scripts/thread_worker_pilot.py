@@ -7,6 +7,7 @@ import os
 import re
 import sys
 from contextlib import redirect_stderr, redirect_stdout
+from hashlib import sha256
 from importlib.util import find_spec
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -60,15 +61,26 @@ class _Dummy:
         self.torch = torch
         self.budget = budget
         self.samples = []
+        self.prompt_hashes = []
 
-    def apply_chat_template(self, *args, **kwargs):
-        return {"input_ids": self.torch.empty((1, 1), dtype=self.torch.long)}
+    def apply_chat_template(self, messages, **kwargs):
+        # Carry the exact single user message through the dummy token boundary.
+        (turn,) = messages
+        if turn["role"] != "user" or set(turn) != {"role", "content"}:
+            raise ValueError("Unexpected dummy conversation")
+        digest = sha256(turn["content"].encode("utf-8")).digest()
+        return {"input_ids": self.torch.tensor([list(digest)], dtype=self.torch.long)}
 
     def generate(self, *, input_ids, **kwargs):
         try:
             if not self.torch.is_inference_mode_enabled() or len(self.samples) >= 16:
                 raise ValueError("Unexpected dummy call")
-            self.samples.append(_measure(self.torch, self.budget))
+            sample = _measure(self.torch, self.budget)
+            (digest,) = input_ids.tolist()
+            if not isinstance(digest, list) or len(digest) != 32:
+                raise ValueError("Unexpected dummy input")
+            self.prompt_hashes.append(bytes(digest).hex())
+            self.samples.append(sample)
         except Exception:
             # Scanner error handling must not turn an unsupported check into a reply.
             raise SystemExit("Worker thread check failed") from None
@@ -116,9 +128,16 @@ def _run(root, budget):
         ]
         if scan_worker.main():
             raise ValueError("Scanner failed")
-        rows = (root / "journal.jsonl").read_text().splitlines()
-        if len(rows) != 16 or any(json.loads(r)["output"] != "FLAG" for r in rows):
+        rows = [
+            json.loads(line)
+            for line in (root / "journal.jsonl").read_bytes().splitlines()
+        ]
+        if len(rows) != 16 or any(r["output"] != "FLAG" for r in rows):
             raise ValueError("Incomplete dummy journal")
+        if dummy.prompt_hashes != [
+            sha256(r["prompt"].encode("utf-8")).hexdigest() for r in rows
+        ]:
+            raise ValueError("Dummy inputs differ from journal")
         if len(dummy.samples) != 16 or any(
             s != dummy.samples[0] for s in dummy.samples
         ):

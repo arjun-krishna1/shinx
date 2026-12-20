@@ -1,5 +1,6 @@
 """No model or native libraries needed for dummy scanner boundary tests."""
 
+from hashlib import sha256
 from types import SimpleNamespace
 
 import pytest
@@ -17,18 +18,34 @@ def runtime(monkeypatch):
         get_num_threads=lambda: 2,
         get_num_interop_threads=lambda: 5,
         is_inference_mode_enabled=lambda: True,
+        long=int,
+        tensor=lambda rows, dtype: SimpleNamespace(tolist=lambda: rows),
     )
 
 
 def test_every_call_checks_current_limits(runtime):
     worker = pilot._Dummy(runtime, 2)
-    token = object()
+    token = worker.apply_chat_template([{"role": "user", "content": "x"}])["input_ids"]
     assert worker.generate(input_ids=token) is token
+    assert worker.prompt_hashes == [sha256(b"x").hexdigest()]
     assert worker.samples == [dict(intraop=2, interop=5, omp=2, mkl=2, openblas=1)]
     runtime.get_num_threads = lambda: 1
     with pytest.raises(SystemExit):
         worker.generate(input_ids=token)
     assert len(worker.samples) == 1
+
+
+def test_identity_comes_from_generate_input(runtime):
+    worker = pilot._Dummy(runtime, 2)
+    first, second = [
+        worker.apply_chat_template([{"role": "user", "content": text}])
+        for text in ("α", "α ")
+    ]
+    worker.generate(**second)
+    worker.generate(**first)
+    assert worker.prompt_hashes == [
+        sha256(text.encode()).hexdigest() for text in ("α ", "α")
+    ]
 
 
 @pytest.mark.parametrize(
