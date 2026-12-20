@@ -289,6 +289,39 @@ toward one thread in `one_vs_two` and toward B in `b_vs_a`. The five
 outcome counts partition 16 positions. The additional `raw_change` count
 overlaps them. These comparisons have only been tested on synthetic data.
 
+### Match prompts before comparing replies
+
+The scanner presents the 16 Audit prompts in shuffled order. Its journal
+keeps that order. The plan file lists the same prompts in a different order.
+Pass each block through `normalize_block(plan, rows)` in
+[the comparison module](../scripts/thread_comparison.py) before calling
+`analyze`. Supply the exact bytes of the frozen Audit plan. For each observed
+reply retain three fields.
+
+| Field | Meaning |
+| --- | --- |
+| `ordinal` | Original one-based dispatch position, recorded before any sorting |
+| `prompt_sha256` | Lowercase SHA-256 hex digest of the exact UTF-8 user prompt at dispatch |
+| `output` | Observed text, including invalid text, or an observed null |
+
+The helper checks the plan digest, frozen seed and all 16 identities.
+It restores plan order even when exported rows have moved. It rejects
+missing responses, duplicates and a prompt at the wrong ordinal. Do not
+infer ordinals from file position after export. Keep the returned list
+private. The original `analyze` function accepts lists without identifiers
+and cannot check this itself.
+
+**Why it matters.** A control reused the same 16 replies in every block,
+but supplied journal order for one thread and plan order for two. Every
+repeat agreed. This still produced 10 false label switches for the oracle.
+Using the same procedure on a saved Qwen block produced four apparent
+validity gains and four losses. After matching prompts, all differences
+disappeared for all five saved Audit runs, including the other checkpoint
+and scripted controls. This deliberately mixed two orderings of saved data.
+It supplies no evidence of a thread effect and cannot explain a difference
+in total validity between hosts. The helper assumes trustworthy dispatch
+records. Check runtime settings, worker identity and replies separately.
+
 ## Measure thread settings inside the worker
 
 The [dummy worker](../scripts/thread_worker_pilot.py) uses the same offline

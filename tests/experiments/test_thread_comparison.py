@@ -1,10 +1,13 @@
 """Check counterbalanced Audit blocks using synthetic responses only."""
 
 import json
+from hashlib import sha256
 
 import pytest
 
-from scripts.thread_comparison import SCHEDULE, analyze
+from scripts.thread_comparison import SCHEDULE, analyze, normalize_block
+from shinx.experiments.designs import get_design
+from shinx.experiments.verification import plan_bytes
 
 
 def _blocks():
@@ -108,3 +111,72 @@ def test_reject_missing_or_nontext_observations(values):
     blocks["B", 4] = values
     with pytest.raises(ValueError):
         analyze(blocks)
+
+
+def _observations(outputs=None):
+    plan = plan_bytes(get_design("audit"))
+    hashes = [
+        sha256(json.loads(line)["prompt"].encode()).hexdigest()
+        for line in plan.splitlines()
+    ]
+    positions = [8, 10, 6, 7, 15, 11, 13, 9, 2, 3, 14, 16, 5, 12, 1, 4]
+    if outputs is None:
+        outputs = [None, "", "FLAG ", "APPROVE", "FLAG"] + [str(i) for i in range(11)]
+    rows = [
+        dict(ordinal=i, prompt_sha256=hashes[n - 1], output=outputs[n - 1])
+        for i, n in enumerate(positions, 1)
+    ]
+    return plan, rows, outputs
+
+
+def test_align_without_changing_invalid_text():
+    plan, rows, expected = _observations()
+    assert normalize_block(plan, rows) == expected
+    assert normalize_block(plan, rows[::-1]) == expected
+    with pytest.raises(ValueError):
+        normalize_block(plan + b" ", rows)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "missing",
+        "duplicate",
+        "wrong-prompt",
+        "wrong-order",
+        "boolean",
+        "missing-output",
+        "invalid-type",
+    ],
+)
+def test_bad_identity_or_incomplete_observation(change):
+    plan, rows, _ = _observations()
+    if change == "missing":
+        rows.pop()
+    elif change == "duplicate":
+        rows[-1] = rows[0]
+    elif change == "wrong-prompt":
+        rows[0]["prompt_sha256"] = rows[1]["prompt_sha256"]
+    elif change == "wrong-order":
+        rows[0]["ordinal"], rows[1]["ordinal"] = 2, 1
+    elif change == "boolean":
+        rows[0]["ordinal"] = True
+    elif change == "missing-output":
+        rows[0].pop("output")
+    else:
+        rows[0]["output"] = False
+    with pytest.raises(ValueError):
+        normalize_block(plan, rows)
+
+
+def test_stable_repeats_can_hide_misalignment():
+    canonical = ["FLAG"] * 8 + ["APPROVE"] * 8
+    plan, rows, _ = _observations(canonical)
+    mixed = {
+        (host, i): canonical if threads == 2 else [r["output"] for r in rows]
+        for host, budgets in SCHEDULE.items()
+        for i, threads in enumerate(budgets, 1)
+    }
+    result = analyze(mixed)
+    assert result["stable"] and result["one_vs_two"]["A"]["1"]["switched"] == 10
+    assert normalize_block(plan, rows) == canonical
