@@ -18,10 +18,10 @@ export type Detector = {
   absolute_score: number;
   absolute_defcon: number;
   absolute_comment: string;
-  relative_score: number;
-  relative_defcon: number;
-  relative_comment: string;
-  detector_defcon: number;
+  relative_score: number | null;
+  relative_defcon: number | null;
+  relative_comment: string | null;
+  detector_defcon: number | null;
   calibration_used: boolean;
   // New field names (from source)
   total_evaluated?: number;

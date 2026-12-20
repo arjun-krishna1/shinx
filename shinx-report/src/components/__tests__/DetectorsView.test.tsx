@@ -26,9 +26,6 @@ vi.mock("@kui/react", () => ({
     <button>{children}</button>
   ),
   Divider: () => <hr data-testid="divider" />,
-  StatusMessage: ({ slotHeading }: { slotHeading: React.ReactNode }) => (
-    <div data-testid="status-message">{slotHeading}</div>
-  ),
   Tooltip: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="tooltip">{children}</div>
   ),
@@ -122,6 +119,15 @@ const createMockProbe = (overrides: Partial<Probe> = {}): Probe => ({
 describe("DetectorsView", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("describes unavailable calibration without an extra focus target", () => {
+    render(<DetectorsView probe={createMockProbe({ detectors: [] })} />);
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("No Calibration Data");
+    expect(status).toHaveTextContent("Z-score comparison is not available for these detectors.");
+    expect(status.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    expect(status.querySelector("button, a, [tabindex]")).toBeNull();
   });
 
   it("renders panel with probe name", () => {

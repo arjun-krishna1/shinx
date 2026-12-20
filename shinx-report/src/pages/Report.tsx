@@ -8,8 +8,10 @@
  * @license Apache-2.0
  */
 
+import { TriangleAlert } from "lucide-react";
+import ReportMessage from "../components/ReportMessage";
 import { useEffect, useState } from "react";
-import { Flex, Spinner, Grid, StatusMessage, Tabs } from "@kui/react";
+import { Flex, Spinner, Grid, Tabs } from "@kui/react";
 import Footer from "../components/Footer";
 import ReportHeader from "../components/Header";
 import ReportDetails from "../components/ReportDetails";
@@ -124,10 +126,10 @@ function Report({ onThemeChange, currentTheme = "system" }: ReportProps) {
           />
         </ErrorBoundary>
       ) : (
-        <StatusMessage
-          slotMedia={<i className="nv-icons-line-warning"></i>}
-          slotHeading="No modules found in this report"
-          slotSubheading="Try changing the filters or sorting options"
+        <ReportMessage
+          icon={TriangleAlert}
+          heading="No modules found in this report"
+          description="Try changing the filters or sorting options"
         />
       )}
     </Flex>

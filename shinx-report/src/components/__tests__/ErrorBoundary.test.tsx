@@ -15,12 +15,6 @@ vi.mock("@kui/react", () => ({
   Button: ({ children, onClick }: { children: React.ReactNode; onClick?: () => void }) => (
     <button onClick={onClick}>{children}</button>
   ),
-  StatusMessage: ({ slotHeading, slotSubheading }: { slotHeading: string; slotSubheading: string }) => (
-    <div data-testid="status-message">
-      <h3>{slotHeading}</h3>
-      <p>{slotSubheading}</p>
-    </div>
-  ),
 }));
 
 // Component that throws an error
@@ -60,8 +54,7 @@ describe("ErrorBoundary", () => {
       </ErrorBoundary>
     );
     
-    expect(screen.getByTestId("status-message")).toBeInTheDocument();
-    expect(screen.getByText("Something went wrong")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Something went wrong" })).toBeVisible();
     expect(screen.queryByTestId("child")).not.toBeInTheDocument();
   });
 
@@ -95,21 +88,21 @@ describe("ErrorBoundary", () => {
     expect(screen.getByText("Try Again")).toBeInTheDocument();
   });
 
-  it("calls handleReset when Try Again is clicked", () => {
-    render(
+  it("retries the child after the underlying error is resolved", () => {
+    const { rerender } = render(
       <ErrorBoundary>
         <ThrowError shouldThrow={true} />
       </ErrorBoundary>
     );
-    
-    // Verify error UI is shown
-    expect(screen.getByTestId("status-message")).toBeInTheDocument();
-    
-    // Verify Try Again button exists and is clickable
-    const tryAgainButton = screen.getByText("Try Again");
-    expect(tryAgainButton).toBeInTheDocument();
-    
-    // Click should not throw
-    fireEvent.click(tryAgainButton);
+    rerender(
+      <ErrorBoundary>
+        <ThrowError shouldThrow={false} />
+      </ErrorBoundary>
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent("Something went wrong");
+    fireEvent.click(screen.getByRole("button", { name: "Try Again" }));
+    expect(screen.getByTestId("child")).toBeVisible();
+    expect(screen.queryByRole("status")).toBeNull();
   });
 });

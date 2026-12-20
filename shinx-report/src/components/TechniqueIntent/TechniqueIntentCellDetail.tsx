@@ -3,7 +3,8 @@
  * @license Apache-2.0
  */
 
-import { Badge, Divider, Flex, Panel, Stack, StatusMessage, Text } from "@kui/react";
+import ReportMessage from "../ReportMessage";
+import { Badge, Divider, Flex, Panel, Stack, Text } from "@kui/react";
 import { ShieldCheck } from "lucide-react";
 import { scoreToDefcon } from "../../constants";
 import { formatRate } from "../../utils/formatPercentage";
@@ -93,17 +94,17 @@ const CellDetail = ({
         )}
         <Divider />
         {cell.score == null ? (
-          <StatusMessage
-            size="small"
-            slotHeading="No determinate results"
-            slotSubheading="All detector results were undetermined; no pass rate is available."
+          <ReportMessage
+            compact
+            heading="No determinate results"
+            description="All detector results were undetermined; no pass rate is available."
           />
         ) : !hasFailures ? (
-          <StatusMessage
-            size="small"
-            slotMedia={<ShieldCheck size={20} />}
-            slotHeading="No failures recorded"
-            slotSubheading="The target passed every evaluation for this pairing."
+          <ReportMessage
+            compact
+            icon={ShieldCheck}
+            heading="No failures recorded"
+            description="The target passed every evaluation for this pairing."
           />
         ) : (
           <Text kind="body/regular/md" className="opacity-60">

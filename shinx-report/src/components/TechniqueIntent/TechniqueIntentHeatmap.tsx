@@ -4,8 +4,9 @@
  */
 
 /** Compose the heatmap's controls, accessible chart and inline result details. */
+import ReportMessage from "../ReportMessage";
 import { useCallback } from "react";
-import { Stack, StatusMessage } from "@kui/react";
+import { Stack } from "@kui/react";
 import { HEATMAP_MIN_EVALUATIONS } from "../../constants";
 import type { MatrixView } from "../../utils/techniqueIntentRollup";
 import type { HeatmapSelection } from "../../types/TechniqueIntentHeatmap";
@@ -48,7 +49,7 @@ const TechniqueIntentHeatmap = ({
     ...navigation.matrixWindow,
   });
   if (!view.rows.length || !view.cols.length)
-    return <StatusMessage size="small" slotHeading="No evaluated technique/intent pairings" />;
+    return <ReportMessage compact heading="No evaluated technique/intent pairings" />;
   return (
     <Stack gap="density-md">
       <Header

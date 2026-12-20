@@ -9,7 +9,6 @@ import type {
   MockTextProps,
   MockCheckboxProps,
   MockSegmentedControlProps,
-  MockStatusMessageProps,
   MockBadgeProps,
   MockComponentProps,
   MockDefconBadgeProps,
@@ -75,13 +74,6 @@ vi.mock("@kui/react", () => ({
   Stack: ({ children, ...props }: MockStackProps) => (
     <div data-testid="stack" {...props}>
       {children}
-    </div>
-  ),
-  StatusMessage: ({ slotHeading, slotSubheading, slotMedia, ...props }: MockStatusMessageProps) => (
-    <div data-testid="status-message" {...props}>
-      {slotMedia}
-      <div data-testid="status-heading">{slotHeading}</div>
-      <div data-testid="status-subheading">{slotSubheading}</div>
     </div>
   ),
   Text: ({ children, kind, ...props }: MockTextProps) => (
@@ -620,8 +612,9 @@ describe("Report", () => {
       }
 
       // Should show empty state message
-      expect(screen.getByText("No modules found in this report")).toBeInTheDocument();
-      expect(screen.getByText("Try changing the filters or sorting options")).toBeInTheDocument();
+      const status = screen.getByRole("status");
+      expect(within(status).getByRole("heading", { name: "No modules found in this report" })).toBeVisible();
+      expect(status).toHaveTextContent("Try changing the filters or sorting options");
     });
   });
 

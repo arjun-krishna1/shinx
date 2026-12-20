@@ -8,11 +8,12 @@
  * @license Apache-2.0
  */
 
+import ReportMessage from "../ReportMessage";
 import { useState, useCallback } from "react";
 import type { ECharts } from "echarts";
 import ReactECharts from "echarts-for-react";
-import { Button, Divider, Flex, Stack, StatusMessage, Text, Tooltip } from "@kui/react";
-import { Info } from "lucide-react";
+import { Button, Divider, Flex, Stack, Text, Tooltip } from "@kui/react";
+import { Info, TriangleAlert } from "lucide-react";
 import type { Detector } from "../../types/ProbesChart";
 import { useDetectorChartOptions } from "../../hooks/useDetectorChartOptions";
 
@@ -75,15 +76,11 @@ const DetectorLollipopChart = ({
       {/* Empty state */}
       {!hasData ? (
         <Flex>
-          <StatusMessage
-            size="small"
-            slotMedia={<i className="nv-icons-fill-warning"></i>}
-            slotHeading="No Calibration Data"
-            slotSubheading={
-              <Text kind="label/regular/md">
-                Z-score comparison is not available for these detectors.
-              </Text>
-            }
+          <ReportMessage
+            compact
+            icon={TriangleAlert}
+            heading="No Calibration Data"
+            description="Z-score comparison is not available for these detectors."
           />
         </Flex>
       ) : (

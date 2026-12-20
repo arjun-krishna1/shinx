@@ -45,9 +45,21 @@ describe("TechniqueIntentCellDetail", () => {
       "older reports do not invent probe references"
     ).toBeNull();
   });
+  it("does not present an indeterminate pairing as a success", () => {
+    render(<CellDetail cell={{ ...cell, score: null, passed: 0, nEvaluations: 0 }} />);
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("No determinate results");
+    expect(status).toHaveTextContent("no pass rate is available");
+    expect(status.querySelector("svg")).toBeNull();
+    expect(screen.queryByText("No failures recorded")).toBeNull();
+  });
+
   it("shows a passing state for a fully passing pairing", () => {
     render(<CellDetail cell={{ ...cell, score: 1, passed: 100, nones: 0 }} />);
-    expect(screen.getByText("No failures recorded")).toBeVisible();
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("No failures recorded");
+    expect(status).toHaveTextContent("The target passed every evaluation for this pairing.");
+    expect(status.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
     expect(screen.queryByText("Undetermined")).toBeNull();
   });
 });

@@ -2,6 +2,14 @@
 
 **Release review remains open.** Standalone reports now carry component notices in the footer. KUI is the remaining bundled dependency without verified full terms. This is a technical inventory and cannot clear redistribution rights.
 
+## Missing calibration and status messages
+
+Missing, null and unavailable relative scores now stay unavailable. A finite score of zero remains a measured result. Tooltips keep the absolute score visible even when it is zero. Regenerate existing standalone reports to pick up this change.
+
+The seven status messages now use [a local component](../shinx-report/src/components/ReportMessage.tsx) with headings, explanatory text and decorative icons. Both formerly zero-sized warning icons are visible. The retry control remains keyboard accessible. The isolated substitution reduced rendered KUI modules from 101 of 798 to 93 of 792 with unchanged notices. Providers, styles and other components still require KUI.
+
+All 411 viewer tests passed. Two combined builds matched byte for byte. Offline Chromium checks at 320, 390 and 1,280 pixels in both themes covered missing calibration, empty results and recovery after a deliberately injected rendering failure. Screen-reader announcements and other browser engines remain unverified.
+
 ## Current build
 
 The [standalone build step](../shinx-report/tools/standalone.ts) identifies packages with rendered JavaScript, including nested versions. It adds the Tailwind and KUI CSS inputs and core notices for generated helpers from Vite, Rollup and esbuild. Exact duplicate bodies share labels. The report carries the root licence and notice, the Lucide and Feather attribution from the KUI stylesheet, the separate Lucide React licence, ECharts and its d3 terms, zrender, both tslib versions and other available package notices. Open **Software licences and notices** below the report to read them. The notice text is inert and displayed as plain text.

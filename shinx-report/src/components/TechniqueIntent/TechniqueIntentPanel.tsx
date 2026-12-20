@@ -7,8 +7,8 @@
  * @license Apache-2.0
  */
 
+import ReportMessage from "../ReportMessage";
 import { useMemo, useState } from "react";
-import { StatusMessage } from "@kui/react";
 import type { IntentTypology, TechniqueIntentMatrix } from "../../types/ReportEntry";
 import { buildMatrixView } from "../../utils/techniqueIntentRollup";
 import ErrorBoundary from "../ErrorBoundary";
@@ -51,10 +51,9 @@ const TechniqueIntentPanel = ({
 
   if (!hasMatrix) {
     return (
-      <StatusMessage
-        size="medium"
-        slotHeading="No technique/intent data in this report"
-        slotSubheading="This report was generated without technique and intent taxonomy tags."
+      <ReportMessage
+        heading="No technique/intent data in this report"
+        description="This report was generated without technique and intent taxonomy tags."
       />
     );
   }

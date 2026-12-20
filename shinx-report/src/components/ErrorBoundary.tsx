@@ -8,8 +8,9 @@
  * @license Apache-2.0
  */
 
+import ReportMessage from "./ReportMessage";
 import { Component, type ReactNode } from "react";
-import { Stack, Button, StatusMessage } from "@kui/react";
+import { Stack, Button } from "@kui/react";
 
 /** Props for ErrorBoundary component */
 interface Props {
@@ -54,10 +55,9 @@ class ErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       return (
         <Stack gap="density-md" paddingTop="density-2xl" paddingBottom="density-2xl">
-          <StatusMessage
-            size="medium"
-            slotHeading="Something went wrong"
-            slotSubheading={
+          <ReportMessage
+            heading="Something went wrong"
+            description={
               this.props.fallbackMessage ||
               "An error occurred while rendering this component. Please refresh the page."
             }

@@ -28,9 +28,9 @@ export type ProbeSummary = Probe["summary"];
  * Detector data as stored in the eval hierarchy.
  * Extends base Detector with optional fields for raw data.
  */
-export type EvalDetectorData = Partial<Detector> & {
-  /** Raw absolute score before processing */
-  absolute_score?: number;
+export type EvalDetectorData = Partial<Omit<Detector, "relative_score">> & {
+  /** Python uses "n/a" when no calibration is available. */
+  relative_score?: number | "n/a" | null;
 };
 
 /**

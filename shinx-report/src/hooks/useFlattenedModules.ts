@@ -39,6 +39,7 @@ function isSetupConfig(setup: unknown): setup is Record<string, unknown> {
  */
 function buildDetector(name: string, data: EvalDetectorData): Detector | null {
   if (data.absolute_score == null) return null;
+  const score = data.relative_score;
 
   return {
     detector_name: name,
@@ -46,10 +47,10 @@ function buildDetector(name: string, data: EvalDetectorData): Detector | null {
     absolute_score: data.absolute_score,
     absolute_defcon: data.absolute_defcon ?? 5,
     absolute_comment: data.absolute_comment ?? "",
-    relative_score: data.relative_score ?? 0,
-    relative_defcon: data.relative_defcon ?? 5,
-    relative_comment: data.relative_comment ?? "",
-    detector_defcon: data.detector_defcon ?? 5,
+    relative_score: typeof score === "number" && Number.isFinite(score) ? score : null,
+    relative_defcon: data.relative_defcon ?? null,
+    relative_comment: data.relative_comment ?? null,
+    detector_defcon: data.detector_defcon ?? null,
     calibration_used: data.calibration_used ?? false,
     // Pass through backend values directly - no calculations
     total_evaluated: data.total_evaluated ?? data.attempt_count,

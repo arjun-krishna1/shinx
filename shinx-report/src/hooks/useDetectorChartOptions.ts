@@ -37,7 +37,7 @@ interface ChartDetectorData {
   detector_score: number | null;
   comment: string;
   color: string;
-  defcon: number;
+  defcon?: number;
   total: number;
   failed: number;  // Direct from backend (hit_count)
 }
@@ -66,7 +66,7 @@ export function useDetectorChartOptions(
   const chartData = useMemo<ChartDetectorData[]>(() => {
     return detectors.map((d) => {
       const zscore = d.relative_score;
-      const zscoreIsValid = zscore != null && typeof zscore === "number" && !isNaN(zscore);
+      const zscoreIsValid = Number.isFinite(zscore);
       
       // Get values from backend
       const total = d.total_evaluated ?? d.attempt_count ?? 0;
@@ -78,10 +78,10 @@ export function useDetectorChartOptions(
         zscore: zscoreIsValid ? zscore : null,
         detector_score: d.absolute_score != null ? d.absolute_score * 100 : null,
         comment: d.relative_comment ?? "Unknown",
-        color: zscoreIsValid
-          ? getDefconColor(d.detector_defcon ?? 5)  // Match DEFCON badge color
+        color: zscoreIsValid && d.detector_defcon != null
+          ? getDefconColor(d.detector_defcon)  // Match DEFCON badge color
           : "#999999", // Gray for unavailable
-        defcon: d.detector_defcon ?? 5,
+        defcon: d.detector_defcon ?? undefined,
         total,
         failed: failures,  // Direct from backend (hit_count)
       };
@@ -117,6 +117,7 @@ export function useDetectorChartOptions(
         naMarkers.push({
           value: [0, index],
           name: d.name,
+          detector_score: d.detector_score,
           detector_defcon: d.defcon,
           failed: d.failed,
           total: d.total,
@@ -155,7 +156,7 @@ export function useDetectorChartOptions(
         itemStyle: {
           color: d.color,
           borderWidth: 2,
-          borderColor: getDefconColor(d.defcon),
+          borderColor: d.color,
           opacity,
         },
         symbolSize: isHovered ? CHART_SYMBOL_SIZES.normal + 4 : CHART_SYMBOL_SIZES.normal,
@@ -180,7 +181,7 @@ export function useDetectorChartOptions(
     });
 
     return { pointData: points, lineData: lines, naData: naMarkers };
-  }, [chartData, getDefconColor, hoveredDetector]);
+  }, [chartData, hoveredDetector]);
 
   // Build chart option
   const option = useMemo(
@@ -251,7 +252,7 @@ export function useDetectorChartOptions(
             const label = chartWidth > 0
               ? format.truncateText(value, chartWidth / 2, `bold ${CHART_DIMENSIONS.axis.fontSize}px sans-serif`, "…")
               : value;
-            return `{${stylePrefix}${defcon}|${label}}`;
+            return defcon == null ? label : `{${stylePrefix}${defcon}|${label}}`;
           },
         },
         axisLine: { lineStyle: { color: textColor } },
