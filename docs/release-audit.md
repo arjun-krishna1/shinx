@@ -77,6 +77,37 @@ The [plugin test](../tests/plugins/test_plugins.py) now compares each
 enumerated class with its shipped activation flag. It cannot establish
 what an older user cache will select.
 
+### Read-only rollback preflight
+
+Stop scanner processes and keep the filesystem stable. For each account
+and launch environment, identify the **existing absolute local directory**
+given by `xdg_data_home() / "shinx"`. Use its physical path. A different
+home, a different data setting or a different launcher can select another
+directory. Run locally without importing the scanner, which can create
+directories and a log. Substitute the verified root below.
+
+```sh
+python -I -S -B scripts/check_leakreplay_paths.py /absolute/path/to/shinx
+```
+
+The check counts the four default filenames in `data` and the proposed
+sibling `leakreplay` using metadata only. Keep paths and results private.
+
+* Exit 1 means at least one old entry remains. Keep older scanners stopped.
+  Copying inputs to the sibling leaves old copies exposed. Preserve approved
+  backups outside all search roots and account for each old copy before
+  removing it from the search path under your local retention policy.
+* Exit 2 means the check could not establish separation. Stop and inspect
+  the path, permissions, links and file types locally. Do not bypass a
+  flagged alias.
+* Exit 0 means no default old entry was found at this root. Repeat immediately
+  before rollback. Keep local inputs out of the old path during rollback.
+
+This check changes no files. It cannot establish an input's contents or
+equivalence, cover custom filenames, other roots or packaged data, detect
+all mount aliases, or prevent files changing after inspection. The sibling
+is a migration proposal. Current scanner defaults remain unchanged.
+
 ## Literature subset check
 
 The current archive checks require the four
