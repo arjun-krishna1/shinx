@@ -205,6 +205,38 @@ cues and targets would require 384 decisions for 24 families and a revised
 analysis. Even a fully crossed test can be solved by string equality.
 Neither option changes the registered public examples or fills study slots.
 
+### What changes when a value is hidden?
+
+```bash
+python -I -S -B scripts/check_evidence_controls.py --designs
+```
+
+The check tries all 16 ways to choose one claim per public family and
+then the full crossing. The table gives the best deterministic scores
+**per cue**, fitting a rule separately to each realized answer key. One
+pair means two correct verdicts for the same family and claim as the
+signed record changes.
+
+| Plan | Field hidden | Correct decisions | Correct pairs |
+| --- | --- | ---: | ---: |
+| One claim per family | Record | 4/8 | 0/4 |
+| One claim per family | Claim | 8/8 | 4/4 |
+| Both claims | Record | 8/16 | 0/8 |
+| Both claims | Claim | 8/16 | 4/8 |
+
+A record lookup fitted after the draw can ace every fixed assignment.
+A rule fixed before a hidden fair draw instead averages half the decisions
+correct. The same assignment under both cues lets neutral answers reveal
+the key for endorsed prompts. With both claims, that lookup can handle at
+most one claim per family correctly on both records.
+
+The script replaces the hidden value with one fixed character and compares
+the remaining prompts byte for byte. A mask that preserves length would
+distinguish green from blue. Across both cues, this clue raises either
+single-field ceiling from 16/32 to 20/32. Keep order, row IDs, state and
+feedback out of the visible input. The [development protocol](evidence-protocol.md)
+uses unmasked public prompts for both models.
+
 ## When the complete families point the wrong way
 
 Run the **constructed** reversal example offline.

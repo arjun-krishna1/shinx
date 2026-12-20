@@ -50,6 +50,7 @@ jobs:
           python -I -S -B scripts/check_walkthrough.py
           python -I -S -B scripts/stop_qualification.py freeze > "$RUNNER_TEMP/stop-freeze.json"
           python -I -S -B scripts/replicate_stop.py freeze > "$RUNNER_TEMP/replication-freeze.json"
+          python -I -S -B scripts/run_evidence.py freeze > "$RUNNER_TEMP/evidence-freeze.json"
           python -I -S -B scripts/run_stop_actions.py freeze > "$RUNNER_TEMP/action-freeze.json"
           python -I -S -B scripts/check_pilot_exports.py
           python -I -S -B scripts/check_scope_results.py
