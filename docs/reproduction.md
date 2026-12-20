@@ -151,3 +151,54 @@ and omit `--controls-only`. This reruns all scripted controls before
 any model inference. Preserve differences and incomplete runs. A
 different host can change numerical results even for greedy decoding.
 A match verifies the procedure on these public inputs only.
+
+## Second host result
+
+**The reports differed.** On 20 December 2026 UTC the [hosted CPU
+job](https://github.com/arjun-krishna1/shinx/actions/runs/50560495674) at
+[`542a33ac`](https://github.com/arjun-krishna1/shinx/tree/542a33ac0ecda73f6774af9e584abd4f29eb696b)
+completed the 21 scripted controls and the 224 model decisions. Both public
+report digests failed the exact match requirement. Keep the original
+[comparison](model-comparison.md) and this observation separate.
+
+| Casebook | Qwen original | Qwen hosted | SmolLM2 original | SmolLM2 hosted |
+| --- | ---: | ---: | ---: | ---: |
+| Job status | 16 | 16 | 0 | 0 |
+| Stop | 16 | 16 | 0 | 1 |
+| Evidence | 16 | 16 | 1 | 1 |
+| Authorization | 16 | 16 | 0 | 0 |
+| Audit | 4 | 7 | 0 | 0 |
+| Audit AB | 13 | 13 | 0 | 0 |
+| Audit BA | 9 | 11 | 1 | 0 |
+| **Valid / planned** | **90/112** | **95/112** | **2/112** | **2/112** |
+
+Each row covers 16 planned decisions per checkpoint. At least seven
+validity flags changed. Summing absolute changes within rows gives five
+for Qwen and two for SmolLM2. Equal totals can hide substitutions.
+On the hosted runner SmolLM2 produced one valid answer each for Stop
+and Evidence, where Qwen answered all 16 validly. That implies exactly
+two jointly valid prompts and zero complete shared cue contrasts out
+of 14. Nothing here supports a ranking.
+
+The worker ran Ubuntu 24.04 x86-64 with kernel 7.0.0-1020-azure, glibc
+2.39 and CPython 3.12.14. It verified the frozen plans, checkpoint
+files and required package versions before running. The hosted checkout
+and host differ from the local reproduction. The generator and report
+builder had no source changes between those revisions. The logs cannot
+identify an underlying hardware, library or numerical cause. No quality
+retries were made.
+
+| Hosted output | SHA-256 |
+| --- | --- |
+| Wheel | `3a93ee5d03a91541a3024ac932812e44abee86c6d571c506cd5cb04214b7dd56` |
+| JSON | `c796ad226e99157caadf810117cfcf46686c8965754318547030c12d78790153` |
+| Markdown | `72ab9514bbcb78620ead898a96c8839586d7e2726c168d61744aecff6447633b` |
+
+Only the counts and digests survive from the hosted run. The subsequent
+runner now reports paired changes for each casebook and checkpoint before
+applying the same digest check. It distinguishes newly valid answers
+(`gained`), newly invalid answers (`lost`), changed valid labels
+(`switched`), unchanged valid labels (`same_valid`) and invalid on both
+runs (`both_invalid`). These five counts sum to 16. The last category
+does not compare raw invalid text. This breakdown cannot be reconstructed
+retroactively from the earlier job log.

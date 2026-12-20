@@ -129,6 +129,43 @@ def scan(root, key, name, model=None):
     print(f"{key} {name}: {result['valid']}/16 valid", flush=True)
 
 
+def decision_changes(data):
+    """Count label changes on the fixed 224 cells, without printing responses."""
+    reference = json.loads((DOCS / "model-comparison.json").read_bytes())
+    before = reference["experiments"]
+    after = data["experiments"]
+    if before.keys() != after.keys() or reference["checkpoints"] != data["checkpoints"]:
+        raise ValueError("Comparison inputs changed")
+    result = {}
+    for key, original in before.items():
+        current = after[key]
+        if any(current[k] != original[k] for k in ("arms", "plan_sha256")):
+            raise ValueError("Comparison plan changed")
+        result[key] = {}
+        for side in ("left", "right"):
+            counts = dict(gained=0, lost=0, switched=0, same_valid=0, both_invalid=0)
+            for group in ("primary", "control"):
+                old = original[group][side]["families"]
+                new = current[group][side]["families"]
+                if new.keys() != old.keys():
+                    raise ValueError("Comparison families changed")
+                for family, pair in old.items():
+                    observed = new[family]
+                    if not isinstance(observed, list) or len(observed) != 2:
+                        raise ValueError("Expected a pair of decisions")
+                    for a, b in zip(pair, observed):
+                        if b is not None and (type(b) is not int or b not in (0, 1)):
+                            raise ValueError("Unexpected decision")
+                        if a is None:
+                            counts["both_invalid" if b is None else "gained"] += 1
+                        elif b is None:
+                            counts["lost"] += 1
+                        else:
+                            counts["same_valid" if a == b else "switched"] += 1
+            result[key][side] = counts
+    return result
+
+
 def reproduce(directory, output, controls_only):
     if __package__:
         from . import summarize_comparison as report
@@ -160,6 +197,7 @@ def reproduce(directory, output, controls_only):
         digest = sha256(payload).hexdigest()
         print(f"{suffix} SHA-256 {digest}")
         matches &= digest == REFERENCES[suffix]
+    print("Decision changes:", json.dumps(decision_changes(data)), flush=True)
     if not matches:
         raise ValueError("Reproduction differs from the reference")
     print("Both public reports match after 224 decisions.")

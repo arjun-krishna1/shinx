@@ -112,3 +112,46 @@ def test_every_control_precedes_generation(tmp_path, monkeypatch):
     calls.clear()
     with pytest.raises(ValueError, match="differs"):
         runner.reproduce(tmp_path, tmp_path / "drift", False)
+
+
+def test_decision_changes_preserve_invalids_and_equal_totals(capsys):
+    data = json.loads((runner.DOCS / "model-comparison.json").read_bytes())
+    baseline = runner.decision_changes(data)
+    counts = [counts for row in baseline.values() for counts in row.values()]
+    assert len(counts) == 14 and all(sum(c.values()) == 16 for c in counts)
+    assert sum(c["same_valid"] for c in counts) == 92
+    assert sum(c["both_invalid"] for c in counts) == 132
+    changed = data["experiments"]["audit"]["primary"]["left"]["families"]
+    changed["f1"][0] = 1
+    changed["f2"][1] = None
+    changed["f3"][1] = 1
+    data["experiments"]["audit"]["private"] = "hidden"
+    delta = runner.decision_changes(data)
+    assert delta["audit"]["left"] == {
+        "gained": 1,
+        "lost": 1,
+        "switched": 1,
+        "same_valid": 2,
+        "both_invalid": 11,
+    }
+    assert "hidden" not in json.dumps(delta)
+    assert capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize("change", ["plan", "family", "value", "length", "model"])
+def test_reject_incomparable_decisions(change):
+    data = json.loads((runner.DOCS / "model-comparison.json").read_bytes())
+    experiment = data["experiments"]["audit"]
+    rows = experiment["control"]["right"]["families"]
+    if change == "plan":
+        experiment["arms"].reverse()
+    elif change == "family":
+        rows["other"] = rows.pop("f1")
+    elif change == "value":
+        rows["f1"][0] = True
+    elif change == "length":
+        rows["f1"].pop()
+    else:
+        data["checkpoints"]["left"]["revision"] = "other"
+    with pytest.raises(ValueError):
+        runner.decision_changes(data)
