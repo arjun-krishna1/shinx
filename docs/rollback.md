@@ -9,6 +9,15 @@ any interrupted work intact. Stop the cutover on any unexplained difference.
 
 Run `python -I -S -B scripts/check_recovery.py` from the checkout with Python 3.11 or newer. A separate process runs the scope simulation. After 11 replies it tests rejection of a competing writer, then exits without cleanup. A new process context must be able to resume from the original journal. The check requires identical journal, transcript, aggregate and replay output against an uninterrupted scripted run. It uses temporary data and makes no provider calls. It does not simulate a power failure or test network filesystems.
 
+A local test double also checks the [read-only inspector](../scripts/diagnostic_status.py)
+before the first reservation, during a call and after three hard exits. It
+must request exactly the remaining 21 prompts after a clean prefix. It must
+load no target after an uncertain dispatch or while finishing an interrupted
+export. Each inspection checks file contents and timestamps. While a writer
+holds the lock the journal check uses size and timestamp, since Windows can
+deny a second handle access to the locked byte. The check compares the full
+journal after the writer exits.
+
 ### Local diagnostic recovery
 
 The eight diagnostic commands support `--resume` with the original directory, model files and settings. Check the private manifest before moving any files. New local runs declare `dispatch_schema` as `shinx.local-dispatch.v1`. Each fresh request adds a reservation to `dispatch.jsonl` under the existing journal lock. SHINX syncs this record to disk before calling the target. It contains the run ID, one-based request number and SHA-256 of the prompt. The ordered responses remain in `journal.jsonl`. Both files are private.

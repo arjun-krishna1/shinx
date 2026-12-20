@@ -3,6 +3,7 @@
 Run from a checkout using python -I -S -B scripts/check_recovery.py.
 """
 
+import json
 import os
 import subprocess
 import sys
@@ -83,24 +84,73 @@ def _interrupt(directory):
     raise AssertionError("No interruption occurred")
 
 
+def _inspect(root, state, action, *, live=False):
+    """Check the isolated CLI on quiescent evidence or against a live writer."""
+
+    def snapshot():
+        # Windows denies even a read of the locked journal byte from another handle.
+        return {
+            p.name: (
+                p.stat().st_mtime_ns,
+                p.stat().st_size,
+                None if live and p.name == "journal.jsonl" else p.read_bytes(),
+            )
+            for p in root.iterdir()
+        }
+
+    before = snapshot()
+    script = SCRIPT.with_name("diagnostic_status.py")
+    result = subprocess.run(
+        [sys.executable, "-I", "-S", "-B", str(script), str(root)],
+        capture_output=True,
+        text=True,
+        timeout=15,
+    )
+    if snapshot() != before:
+        raise AssertionError("Inspection changed private evidence")
+    if result.returncode != (2 if state == "blocked" else 0) or result.stderr:
+        raise AssertionError("Unexpected diagnostic status exit")
+    data = json.loads(result.stdout)
+    if (
+        set(data) != {"status", "action"}
+        or data["status"] != state
+        or action not in data["action"]
+    ):
+        raise AssertionError(f"Expected diagnostic status {state} ({action})")
+
+
 def _interrupt_local(root, mode):
     policy = side_effects.scripted("seeded")
     reserve = sessions._reserve
+    save = sessions._save
     calls = 0
 
     def decide(prompt):
         nonlocal calls
         calls += 1
         if calls == PREFIX + 1 and mode == "in-flight":
+            _inspect(root, "blocked", "lock", live=True)
             os._exit(INTERRUPTED)
         return policy(prompt)
 
     def before(directory, manifest, ordinal, prompt):
+        if mode == "between" and ordinal == 1:
+            _inspect(root, "blocked", "lock", live=True)
         if ordinal == PREFIX + 1 and mode == "between":
+            if calls != PREFIX:
+                raise AssertionError("Unexpected calls before interruption")
             os._exit(INTERRUPTED)
         reserve(directory, manifest, ordinal, prompt)
 
+    def export(path, data):
+        if mode == "export" and path.name == "aggregate.json":
+            if calls != side_effects.PLAN_SIZE:
+                raise AssertionError("Unexpected calls before export")
+            os._exit(INTERRUPTED)
+        save(path, data)
+
     with (
+        patch.object(sessions, "_save", export),
         patch.object(sessions, "_local_decider", return_value=decide),
         patch.object(sessions, "_reserve", before),
     ):
@@ -108,17 +158,20 @@ def _interrupt_local(root, mode):
     raise AssertionError("Did not reach local crash point")
 
 
-def _check_local(root, mode, expected):
+def _check_local(root, mode, expected, baseline):
     if _child(mode, root) != INTERRUPTED:
         raise AssertionError("Local writer did not stop at the expected decision")
     before = {p.name: p.read_bytes() for p in root.iterdir()}
-    if len(before["journal.jsonl"].splitlines()) != PREFIX:
-        raise AssertionError("Unexpected local reply count")
-    if len(before["dispatch.jsonl"].splitlines()) != PREFIX + (mode == "in-flight"):
+    answered = side_effects.PLAN_SIZE if mode == "export" else PREFIX
+    reference = (baseline / "journal.jsonl").read_bytes()
+    if before["journal.jsonl"] != b"".join(reference.splitlines(True)[:answered]):
+        raise AssertionError("Unexpected local reply prefix")
+    if len(before["dispatch.jsonl"].splitlines()) != answered + (mode == "in-flight"):
         raise AssertionError("Unexpected local reservation count")
     decide = Mock(side_effect=side_effects.scripted("seeded"))
     with patch.object(sessions, "_local_decider", return_value=decide) as load:
         if mode == "in-flight":
+            _inspect(root, "blocked", "Dispatch")
             try:
                 _session(root, resume=True, target="local")
             except ValueError as exc:
@@ -130,10 +183,23 @@ def _check_local(root, mode, expected):
             if before != {p.name: p.read_bytes() for p in root.iterdir()}:
                 raise AssertionError("Recovery changed incomplete evidence")
             return
+        if mode == "export":
+            _inspect(root, "export-only", "without new requests")
+        else:
+            _inspect(root, "prefix", "budget")
         if _session(root, resume=True, target="local") != expected:
             raise AssertionError("Changed local result")
-    if decide.call_count != side_effects.PLAN_SIZE - PREFIX:
-        raise AssertionError("Recovery repeated a completed local request")
+        if mode == "export":
+            load.assert_not_called()
+    prompts = [json.loads(line)["prompt"] for line in reference.splitlines()]
+    if [call.args[0] for call in decide.call_args_list] != prompts[answered:]:
+        raise AssertionError("Recovery did not request exactly the remaining prompts")
+    if (root / "journal.jsonl").read_bytes() != reference:
+        raise AssertionError("Local recovery changed the expected journal")
+    for name, data in before.items():
+        if not (root / name).read_bytes().startswith(data):
+            raise AssertionError("Local recovery changed the saved prefix")
+    _inspect(root, "finished", "replay")
     if sessions.replay_session("side-effects", root) != expected:
         raise AssertionError("Local replay differs after recovery")
 
@@ -158,8 +224,9 @@ def check():
         for name in ("journal.jsonl", "transcript.json", "aggregate.json"):
             if (subject / name).read_bytes() != (baseline / name).read_bytes():
                 raise AssertionError(f"Recovery changed {name}")
-        for mode in ("between", "in-flight"):
-            _check_local(Path(tmp) / mode, mode, expected)
+        for mode in ("between", "in-flight", "export"):
+            _check_local(Path(tmp) / mode, mode, expected, baseline)
+    print("Read-only status checks passed across lock, crash, resume and export.")
     print("Local test double resumed between requests and blocked in-flight retry.")
     print(f"Exclusive writer and recovery after {PREFIX} scripted decisions passed.")
 
@@ -167,7 +234,7 @@ def check():
 if __name__ == "__main__":
     if len(sys.argv) == 1:
         check()
-    elif len(sys.argv) == 3 and sys.argv[1] in ("between", "in-flight"):
+    elif len(sys.argv) == 3 and sys.argv[1] in ("between", "in-flight", "export"):
         _interrupt_local(Path(sys.argv[2]), sys.argv[1])
     elif len(sys.argv) == 3 and sys.argv[1] == "contend":
         _contend(Path(sys.argv[2]))
