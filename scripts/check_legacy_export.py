@@ -75,7 +75,15 @@ def verify_receipt(raw):
         statuses=["blocked", "finished"],
         verified=True,
     )
-    if json.loads(raw) != expected:
+
+    def unique(pairs):
+        fields = dict(pairs)
+        if len(fields) != len(pairs):
+            raise ValueError("Duplicate field in v1 recovery receipt.")
+        return fields
+
+    actual = json.loads(raw, object_pairs_hook=unique)
+    if json.dumps(actual, sort_keys=True) != json.dumps(expected, sort_keys=True):
         raise ValueError("Expected verified v1 recovery without a second dispatch.")
     return expected
 

@@ -316,7 +316,9 @@ package. The original build log cannot uniquely identify its checkout.
 A Linux rebuild with `SOURCE_DATE_EPOCH=1700000000` produced wheel SHA-256
 `4b47a53680fa7071360e05aac8952807bcf43077b5365a468ccfc34ba72dda6f`.
 It passed the v1 interruption exercise with 16 calls, two invalid replies
-and zero export calls. Windows CI runs this check after the current wheel
+and zero export calls. The check rejects receipts with duplicate fields
+or altered types, such as a Boolean in place of a zero call count.
+Windows CI runs this check after the current wheel
 and editable installation. The rebuild is for compatibility testing only.
 The [data review](release-audit.md) remains open.
 

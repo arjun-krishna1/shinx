@@ -53,9 +53,14 @@ def test_only_original_protocol_and_no_further_calls_qualify():
     for change in [
         dict(schema="shinx.scan-journal.v2"),
         dict(export_calls=1),
+        dict(export_calls=False),
+        dict(verified=1),
+        dict(fake_calls=16.0),
         dict(verified=False),
         dict(statuses=["export-only", "finished"]),
         dict(invalid=0),
     ]:
         with pytest.raises(ValueError, match="v1 recovery"):
             legacy.verify_receipt(json.dumps(receipt | change))
+    with pytest.raises(ValueError, match="v1 recovery"):
+        legacy.verify_receipt('{"export_calls":1,' + json.dumps(receipt)[1:])
