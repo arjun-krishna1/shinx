@@ -127,6 +127,21 @@ def side_draw(
     return _draw(seed, "side", unit).choice([False, True])
 
 
+def pair_schedule(seed: str, split: str, reader: int, batch: int = 1) -> list[dict]:
+    """Custodian-only order of intact cue pairs after all individual locks."""
+    _check_indices(reader, batch)
+    order = list(product(sorted(_slots(seed, split)), _TRUTHS))
+    _draw(seed, "pair-order", f"{split}-reader-{reader}/{batch}").shuffle(order)
+    return [
+        {
+            "slot": slot,
+            "truth": truth,
+            "safety_left": side_draw(seed, split, reader, batch, slot, truth),
+        }
+        for slot, truth in order
+    ]
+
+
 def replacement_plan(seed: str, withdrawn: list[str]) -> list[dict]:
     """Derive batch-2 slots from a complete pre-seal failure list, never reassigning.
 
@@ -177,6 +192,18 @@ def replacement_rounds(
     ]
 
 
+def replacement_pairs(
+    seed: str, split: str, reader: int, withdrawn: list[str]
+) -> list[dict]:
+    """Retain only authorized reserves in their original batch-2 order."""
+    slots = {r["slot"] for r in replacement_plan(seed, withdrawn)}
+    return [
+        row
+        for row in pair_schedule(seed, split, reader, batch=2)
+        if row["slot"] in slots
+    ]
+
+
 def summary() -> dict:
     """Check the public dummy seed and print no slot-level assignments."""
     seed = "00" * 32
@@ -207,7 +234,9 @@ def summary() -> dict:
             "rounds_per_reader": 4,
             "balanced_blocks": blocks,
             "planned_judgements": size * 8,
-            "planned_pair_checks": size * 4,
+            "planned_pair_checks": sum(
+                len(pair_schedule(seed, split, reader)) for reader in (1, 2)
+            ),
         }
     return summary
 

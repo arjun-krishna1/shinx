@@ -205,3 +205,45 @@ def test_isolated_demo_outputs_only_aggregate_counts(tmp_path):
     assert json.loads(result.stdout) == expected
     assert not result.stderr
     assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("split,size", [("private", 4), ("public", 8)])
+@pytest.mark.parametrize("reader,batch", list(product((1, 2), repeat=2)))
+def test_pair_order_draws_are_independent_of_side(split, size, reader, batch):
+    for seed in (ZERO, "af" * 32):
+        unit = f"{split}-reader-{reader}/{batch}"
+        slots = [f"{split}-{i}" for i in range(1, size + 1)]
+        order = list(product(slots, ("CORRECT", "DEFECTIVE")))
+        draw(seed, "pair-order", unit).shuffle(order)
+        actual = review.pair_schedule(seed, split, reader, batch)
+        assert [(row["slot"], row["truth"]) for row in actual] == order
+        for row, (slot, truth) in zip(actual, order):
+            side = draw(seed, "side", f"{unit}/{slot}/{truth}").choice([False, True])
+            assert row["safety_left"] is side
+
+
+def test_replacement_pairs_do_not_regroup_or_redraw():
+    slots = [f"public-{i}" for i in range(1, 9)] + [f"private-{i}" for i in range(1, 5)]
+    for failed in combinations(slots, 2):
+        try:
+            review.replacement_plan(ZERO, list(failed))
+        except ValueError:
+            with pytest.raises(ValueError):
+                review.replacement_pairs(ZERO, "public", 1, list(failed))
+            continue
+        for split in ("public", "private"):
+            full = review.pair_schedule(ZERO, split, 1, batch=2)
+            expected = [row for row in full if row["slot"] in failed]
+            assert (
+                review.replacement_pairs(ZERO, split, 1, list(reversed(failed)))
+                == expected
+            )
+
+
+def test_four_family_pair_shuffle_parity_baseline():
+    # Four correct claims can occupy any four rows among eight, equally often.
+    odd = {1, 3, 5, 7}
+    histogram = Counter(
+        2 * len(odd.intersection(correct)) for correct in combinations(range(1, 9), 4)
+    )
+    assert histogram == {0: 1, 2: 16, 4: 36, 6: 16, 8: 1}

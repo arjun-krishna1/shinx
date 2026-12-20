@@ -14,6 +14,8 @@ A successful run reports 4 public families, 16 presentation blocks, 64 checked p
 
 ## Score disposable reader and pair decisions
 
+These public fixtures group pairs by family with the correct report first. Preserve this order for replay only. It gives away the verdict by row number. A future handoff needs a [separate pair shuffle](review-schedule.md#what-the-order-of-post-lock-pairs-reveals) and a new issue record.
+
 Run `python -I -S -B scripts/check_family_workflow.py --judgements`.
 This exercise uses four existing public families, one fixed layout per
 family and two scripts. It uses the proposed independent shuffles by

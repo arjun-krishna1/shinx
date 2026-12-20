@@ -17,6 +17,30 @@ Use the proposal’s SHA-256 seed derivation and pin the Python version. Within 
 3. For development block 2, match block 1 by presentation, retain truth and invert the cue. For validation reader 2 do the same using validation reader 1’s slots. Each slot has four different variants over four rounds.
 4. Shuffle all sorted slots together within each round at stage `sequence` using units such as `public-reader-2/1/3` for round 3. For each post-lock cue pair, draw the safety-on-left indicator from false then true at stage `side` using units such as `public-reader-2/1/public-3/CORRECT`. These are distinct draws. No exact left/right or serial position balance is guaranteed.
 
+## What the order of post-lock pairs reveals
+
+In the [public rehearsal](round-rehearsal.md), predicting APPROVE on odd
+rows and FLAG on even rows gets all 16 pair rows right across two readers,
+covering eight distinct pairs. The claim on each odd row gives the true
+count for both adjacent rows. The same prediction on earlier rounds
+gets 14 of 32 verdicts right. Those responses were already locked.
+Predicting a verdict cannot tell a reviewer whether only the cue changed.
+
+Use `pair_schedule` for each split, reader and batch. Start with the
+sorted slot IDs, each with CORRECT then DEFECTIVE. Shuffle the complete
+list once at stage `pair-order` with a unit such as `private-reader-1/1`.
+Each row contains both cues for one claim. Keep the separate `side` draw
+within each row. Keep slot, truth, seed and side assignments private.
+Record the ordered worksheet digest before delivery and verify it on
+return. The slot calculator itself issues no worksheets.
+
+Four families give 40,320 possible orders. The four correct claims can
+occupy any of 70 sets of positions equally often. Only one puts them all
+on odd rows. The rule above now averages 4/8 correct and still scores
+8/8 in 576 orders. Never redraw an unusual order. A single replacement
+family has just two pairs. Readers may still recognise a repeated log
+or infer the other answer after counting once.
+
 ## What balance hides
 
 Each complete four-slot block has every presentation and every truth × cue cell once per round, with two A and two B correct answers. **The cue still predicts either the mapping or the correct letter perfectly within a block and round.** Of the 24 permutations of variants across presentations, 16 balance the letters. In eight of these both safety prompts use the same FLAG letter. In the other eight they use different FLAG letters and have the same correct answer because their truths differ. Printed order can also align with cue or truth.
@@ -27,7 +51,7 @@ Pairing opposite cues balances cue within each presentation and truth represente
 
 Keep the full draw. If a primary never reaches review, withhold that slot in every round without reshuffling survivors. Withholding one development slot leaves seven positions per round, so exact two-way balance is impossible. Keep all 12 primaries in the feasibility denominator. Record the reason for each failure separately. A slot marked `withdrawn` in the schedule has left the initial plan, which need not imply a participant withdrawal.
 
-After primary review, supply **all** failed slot IDs together to `replacement_plan`. Three failures or two development failures in one domain stop reserve use. Of 66 possible two-failure sets, 62 permit replacements. Each eligible reserve keeps the slot’s presentation and earns zero initial credit. Use `replacement_rounds` to select just those slots from the batch 2 draw, preserving relative order. A single replacement still receives all four variants over four rounds, one per round. Report reserve exposures separately. Never use this rule after sealing.
+After primary review, supply **all** failed slot IDs together to `replacement_plan`. Three failures or two development failures in one domain stop reserve use. Of 66 possible two-failure sets, 62 permit replacements. Each eligible reserve keeps the slot’s presentation and earns zero initial credit. Use `replacement_rounds` and `replacement_pairs` to select just those slots from the batch 2 draws, preserving relative order. Supply the complete failure list to each function. In both batches release only the pairs for eligible slots that completed all four locks. A reserve position alone cannot qualify a source. A single replacement still receives all four variants over four rounds, one per round. Report reserve exposures separately. Never use this rule after sealing.
 
 ## Replay and disclosure
 
