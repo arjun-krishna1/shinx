@@ -14,13 +14,40 @@ The generated notices identify one outstanding gap.
 | --- | --- |
 | KUI 0.504.1 | Overall distribution terms for code, branding and styles, and the missing third-party notice file described below |
 
-The supplied react-remove-scroll-bar 2.3.8 archive lacks a licence file. The [repository owner confirmed](https://github.com/theKashey/react-remove-scroll-bar/issues/98#issuecomment-7572704424) that the [tagged MIT text](https://github.com/theKashey/react-remove-scroll-bar/blob/40feef13e0eb9df430e0e425c5664de93dc2750b/LICENSE) applies to 2.3.8. The build checks the [local copy](../shinx-report/licenses/react-remove-scroll-bar-2.3.8-LICENSE.txt) against SHA-256 `a79aae0c0f21990d9d963bb3c5a79cdcea9a46f8523ba55c58d7fe776b6ebc84` after line-ending normalisation and uses it for that exact version only.
+The development dependency react-remove-scroll-bar 2.3.8 lacks a licence file in its archive. The [repository owner confirmed](https://github.com/theKashey/react-remove-scroll-bar/issues/98#issuecomment-7572704424) that the [tagged MIT text](https://github.com/theKashey/react-remove-scroll-bar/blob/40feef13e0eb9df430e0e425c5664de93dc2750b/LICENSE) applies to 2.3.8. For older builds that included the module, the licence resolver checks the [local copy](../shinx-report/licenses/react-remove-scroll-bar-2.3.8-LICENSE.txt) against SHA-256 `a79aae0c0f21990d9d963bb3c5a79cdcea9a46f8523ba55c58d7fe776b6ebc84` after line-ending normalisation and uses it for that exact version only.
 
 The production build routes the resize calls from echarts-for-react 3.0.6 to a local [ResizeObserver adapter](../shinx-report/src/chartResize.ts). It checks the importer and both package versions, fails on any rendered size-sensor code and requires the local adapter. The wrapper remains in the report with its notice. An inventory before the header migration found 839 rendered modules, including five wrapper modules, the local observer and zero from size-sensor. The lockfile still installs size-sensor 1.0.3 for development. Do not assume that a development build or a redistribution of dependencies has the same contents.
 
 The [size-sensor release tree](https://github.com/hustcc/size-sensor/tree/b9be27ef358a32546110c011bc2fa587e23ec62e) declares ISC without the full text. The vendored KUI archive matches the [original garak asset](https://github.com/NVIDIA/garak/blob/2f6ce45b6f0a375a0274581ac44b8e018703ec5f/garak-report/src/assets/kui-foundations-react-external-0.504.1.tgz) at Git blob `f295f6ff6ba38efad15afaa583fe39c59a6e5e8e`. That establishes where the archive came from. Obtain complete terms or replace KUI before release. Resolve the build dependency separately if distributing the frontend sources and their dependencies.
 
 Check the actual rendered code and assets against original upstream notices before making a release decision. A package declaration or a discovered notice may cover only part of the included material. New packages without a licence file fail the build unless explicitly reviewed. Changes to the viewer, the compiled template and root licence files trigger the [pull request check](../.github/workflows/test_report_build.yaml).
+
+### Report details dialog
+
+The report summary now opens a native modal dialog. A single button covers
+the summary, including its badges. Tab reaches the button, Enter or Space
+opens the dialog and the Close button stays visible while scrolling. Escape,
+Close and a click on the backdrop return focus to the summary. Dragging
+across either edge of the sheet leaves it open.
+
+The previous viewer used a KUI side panel. The keyboard skipped its trigger,
+Escape left it open and there was no visible Close control. The native
+version passed offline checks in Chromium at widths from 320 to 1,280 CSS
+pixels, with both themes, a long target name and simulated touch. The
+background report stayed inert. Tab can still move through browser chrome.
+Shrinking the window to 320 pixels can leave a selected Setup tab outside
+the visible strip. Its contents remain accessible. Test other browsers
+and assistive technology separately.
+
+Repeat builds produced SHA-256
+`2b9882e3b0ba0df48b7fa5a9ee7f53564e8af27a04292665626a6e8f4073ccb3`.
+All 401 viewer tests passed. Comparing the notice blocks against the long
+probe build showed nine fewer package labels. They covered Radix Dialog
+and Focus Guards, aria-hidden, get-nonce, react-remove-scroll,
+react-remove-scroll-bar, react-style-singleton, use-callback-ref and
+use-sidecar. The build rejects rendered Radix Dialog and both scroll-lock
+packages. The lockfile still includes development dependencies. Keep the
+historical MIT text available. The rest of the KUI review remains open.
 
 ### Long probe names
 

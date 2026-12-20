@@ -452,12 +452,18 @@ def test_standalone_notices_and_local_fonts():
     root = Path(__file__).resolve().parents[2]
     for name in ("NOTICE", "LICENSE"):
         assert (root / name).read_text("utf-8").strip() in text, name
-    notice = root / "shinx-report/licenses/react-remove-scroll-bar-2.3.8-LICENSE.txt"
-    label = "react-remove-scroll-bar@2.3.8"
-    assert text.count(label) == 1, "replace the unresolved entry with one credit"
-    assert f"{label}\n\n{notice.read_text('utf-8')}" in text, "preserve the MIT notice"
+    # The native report dialog no longer bundles these packages. The build
+    # independently rejects rendered modules, even if a notice is missing.
+    for removed in (
+        "@radix-ui/react-dialog@",
+        "react-remove-scroll@",
+        "react-remove-scroll-bar@",
+    ):
+        assert removed not in text, "recheck the dialog dependency inventory"
     for credit in (
         "Lucide Contributors",
+        "lucide-react@",
+        "@radix-ui/react-accordion@",
         "Cole Bemis",
         "The Apache Software Foundation",
         "Baidu Inc.",

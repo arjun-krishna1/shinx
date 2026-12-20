@@ -5,7 +5,6 @@ import type {
   MockPanelProps,
   MockStackProps,
   MockPageHeaderProps,
-  MockSidePanelProps,
   MockBadgeProps,
   MockButtonProps,
   MockTextProps,
@@ -43,27 +42,6 @@ vi.mock("@kui/react", () => ({
       <div data-testid="page-header-content">{children}</div>
     </div>
   ),
-  SidePanel: ({
-    children,
-    slotHeading,
-    open,
-    onInteractOutside,
-    "data-testid": testId,
-  }: MockSidePanelProps) =>
-    open ? (
-      <div data-testid={testId}>
-        <div data-testid="side-panel-heading">{slotHeading}</div>
-        <div data-testid="side-panel-content">{children}</div>
-        <div
-          role="presentation"
-          onClick={onInteractOutside}
-          data-testid="side-panel-backdrop"
-        ></div>
-        <button aria-label="Close" onClick={onInteractOutside}>
-          ×
-        </button>
-      </div>
-    ) : null,
   Badge: ({ children, color, kind, ...props }: MockBadgeProps) => (
     <span data-testid="badge" data-color={color} data-kind={kind} {...props}>
       {children}
@@ -148,6 +126,23 @@ const mockMeta = {
   model_name: "gpt-x",
 };
 
+// jsdom has no native dialog lifecycle. Stub only this instance's methods.
+// The browser supplies Escape handling, inertness and focus restoration.
+function openDetails(trigger = screen.getByTestId("report-summary")) {
+  const dialog = screen.getByTestId<HTMLDialogElement>("report-sidebar");
+  dialog.showModal = vi.fn(() => {
+    dialog.open = true;
+  });
+  dialog.close = vi.fn(() => {
+    dialog.open = false;
+    dialog.dispatchEvent(new Event("close"));
+  });
+  fireEvent.click(trigger);
+  expect(dialog.showModal).toHaveBeenCalledOnce();
+  expect(screen.getByRole("dialog", { name: "Report Details" })).toBe(dialog);
+  return dialog;
+}
+
 describe("ReportDetails", () => {
   it("renders page header with report info", () => {
     render(<ReportDetails setupData={setupData} calibrationData={null} meta={mockMeta} />);
@@ -156,14 +151,26 @@ describe("ReportDetails", () => {
     expect(screen.getByText("Report for")).toBeInTheDocument();
     expect(screen.getByText("transformer:gpt-x")).toBeInTheDocument();
     expect(screen.getByText(/Scanner version: 0.9.1/)).toBeInTheDocument();
-    expect(screen.queryByTestId("report-sidebar")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("uses a native summary button and resets content after a browser close", () => {
+    render(<ReportDetails setupData={setupData} calibrationData={null} meta={mockMeta} />);
+    const trigger = screen.getByRole("button", { name: /Report for transformer:gpt-x/ });
+    expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
+    expect(screen.queryByTestId("accordion")).not.toBeInTheDocument();
+    const dialog = openDetails(trigger);
+    dialog.open = false;
+    fireEvent(dialog, new Event("close"));
+    expect(screen.queryByTestId("accordion")).not.toBeInTheDocument();
+    openDetails(trigger);
+    expect(screen.getByTestId("accordion")).toBeInTheDocument();
   });
 
   it("opens the sidebar when panel is clicked", () => {
     render(<ReportDetails setupData={setupData} calibrationData={null} meta={mockMeta} />);
 
-    fireEvent.click(screen.getByTestId("report-summary"));
-    expect(screen.getByTestId("report-sidebar")).toBeInTheDocument();
+    openDetails();
     expect(screen.getByText("Report Details")).toBeInTheDocument();
     expect(screen.getByTestId("setup-section")).toBeInTheDocument();
     expect(screen.queryByTestId("calibration-summary")).not.toBeInTheDocument();
@@ -173,8 +180,7 @@ describe("ReportDetails", () => {
     render(<ReportDetails setupData={setupData} calibrationData={null} meta={mockMeta} />);
 
     // The heading is now "transformer:gpt-x", not the UUID
-    fireEvent.click(screen.getByText("transformer:gpt-x"));
-    expect(screen.getByTestId("report-sidebar")).toBeInTheDocument();
+    openDetails(screen.getByText("transformer:gpt-x"));
     expect(screen.getByText("Report Details")).toBeInTheDocument();
   });
 
@@ -182,7 +188,7 @@ describe("ReportDetails", () => {
     render(
       <ReportDetails setupData={setupData} calibrationData={calibrationData} meta={mockMeta} />
     );
-    fireEvent.click(screen.getByTestId("report-summary"));
+    openDetails();
 
     expect(screen.getByTestId("calibration-summary")).toBeInTheDocument();
     expect(screen.getByTestId("accordion")).toBeInTheDocument();
@@ -194,22 +200,31 @@ describe("ReportDetails", () => {
     render(
       <ReportDetails setupData={setupData} calibrationData={calibrationData} meta={mockMeta} />
     );
-    fireEvent.click(screen.getByTestId("report-summary"));
-
-    expect(screen.getByTestId("report-sidebar")).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId("side-panel-backdrop"));
-    expect(screen.queryByTestId("report-sidebar")).not.toBeInTheDocument();
+    const dialog = openDetails();
+    const title = screen.getByText("Report Details");
+    fireEvent.click(title);
+    fireEvent.pointerDown(title);
+    fireEvent.pointerUp(dialog);
+    fireEvent.click(dialog);
+    fireEvent.pointerDown(dialog);
+    fireEvent.pointerUp(title);
+    fireEvent.click(dialog);
+    expect(dialog.close).not.toHaveBeenCalled();
+    fireEvent.pointerDown(dialog);
+    fireEvent.pointerUp(dialog);
+    fireEvent.click(dialog);
+    expect(dialog.close).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("closes the sidebar on close button click", () => {
     render(
       <ReportDetails setupData={setupData} calibrationData={calibrationData} meta={mockMeta} />
     );
-    fireEvent.click(screen.getByTestId("report-summary"));
+    openDetails();
 
-    expect(screen.getByTestId("report-sidebar")).toBeInTheDocument();
-    fireEvent.click(screen.getByLabelText("Close"));
-    expect(screen.queryByTestId("report-sidebar")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close report details" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("renders badges with correct information", () => {
@@ -226,7 +241,7 @@ describe("ReportDetails", () => {
     render(
       <ReportDetails setupData={setupData} calibrationData={calibrationData} meta={mockMeta} />
     );
-    fireEvent.click(screen.getByTestId("report-summary"));
+    openDetails();
 
     expect(screen.getByTestId("accordion")).toBeInTheDocument();
     expect(screen.getByTestId("accordion-item-0")).toBeInTheDocument();

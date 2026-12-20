@@ -118,6 +118,12 @@ export function standalone(root: string): Plugin {
         if (!info.renderedLength) continue;
         if (/[/\\]node_modules[/\\]size-sensor[/\\]/.test(id))
           throw new Error("Unexpected size-sensor code in the standalone viewer");
+        if (
+          /\/node_modules\/(?:@radix-ui\/react-dialog|react-remove-scroll(?:-bar)?)\//.test(
+            id.replaceAll("\\", "/")
+          )
+        )
+          throw new Error("Unexpected dialog or scroll-lock dependency in the standalone viewer");
         if (path.normalize(id) === adapter) renderedAdapter = true;
         if (id.startsWith("\0")) continue;
         // Match the innermost package so multiple versions retain their own notices.

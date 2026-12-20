@@ -1,0 +1,73 @@
+.shinx-report-trigger {
+  display: grid;
+  gap: 0.25rem;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+/* Keep the entire card clickable with one keyboard stop. */
+.shinx-report-trigger::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.shinx-report-trigger:focus-visible::after,
+.shinx-report-heading button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+
+html:has(.shinx-report-dialog[open]) {
+  overflow: hidden;
+}
+
+.shinx-report-dialog {
+  margin: 0 0 0 auto;
+  width: min(520px, 100%);
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  padding: 0;
+  border: none;
+  background: var(--background-color-surface-base);
+  color: var(--text-color-primary);
+}
+
+.shinx-report-dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+/* Cover the dialog's entire interior so only backdrop clicks target it. */
+.shinx-report-sheet {
+  height: 100%;
+  padding: 0 1rem 1rem;
+  overflow: auto;
+  scroll-padding-top: 4rem;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+
+.shinx-report-heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 4rem;
+  background: var(--background-color-surface-base);
+}
+
+.shinx-report-sheet h2 {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.shinx-report-heading button {
+  cursor: pointer;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid currentColor;
+  border-radius: 0.375rem;
+}

@@ -8,12 +8,13 @@
  * @license Apache-2.0
  */
 
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import SetupSection from "./SetupSection";
 import CalibrationSummary from "./CalibrationSummary";
 import MetadataSection from "./MetadataSection";
 import type { ReportDetailsProps } from "../types/ReportEntry";
-import { Badge, Flex, Panel, SidePanel, Text, Accordion, Stack } from "@kui/react";
+import { Badge, Flex, Panel, Text, Accordion } from "@kui/react";
+import "./ReportDetails.css";
 
 // Setup values come from untyped report JSON. Skip malformed entries instead
 // of passing them to React or to string methods.
@@ -41,7 +42,9 @@ const startTime = (...values: unknown[]): string => {
  */
 const ReportDetails = ({ setupData, calibrationData, meta }: ReportDetailsProps) => {
   const [showDetails, setShowDetails] = useState(false);
-  const toggleDetails = () => setShowDetails(!showDetails);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const pressedBackdrop = useRef(false);
 
   const targetType = firstText(
     meta.target_type,
@@ -86,15 +89,25 @@ const ReportDetails = ({ setupData, calibrationData, meta }: ReportDetailsProps)
   return (
     <>
       <Panel
-        data-testid="report-summary"
         elevation="mid"
-        onClick={toggleDetails}
-        style={{ cursor: "pointer" }}
+        style={{ position: "relative", cursor: "pointer", minWidth: 0 }}
         slotHeading={
-          <Stack gap="density-xxs">
+          <button
+            type="button"
+            className="shinx-report-trigger"
+            data-testid="report-summary"
+            aria-haspopup="dialog"
+            onClick={event => {
+              // Some browsers do not focus a pointer-activated button. Give
+              // the native dialog a consistent place to restore focus.
+              event.currentTarget.focus({ preventScroll: true });
+              dialog.current?.showModal();
+              setShowDetails(true);
+            }}
+          >
             <Text kind="label/bold/md">Report for</Text>
             <Text kind="title/lg">{heading}</Text>
-          </Stack>
+          </button>
         }
       >
         <Flex gap="density-md" wrap="wrap">
@@ -116,37 +129,66 @@ const ReportDetails = ({ setupData, calibrationData, meta }: ReportDetailsProps)
         </Flex>
       </Panel>
 
-      <SidePanel
-        modal
-        slotHeading="Report Details"
+      <dialog
+        ref={dialog}
+        className="shinx-report-dialog"
         data-testid="report-sidebar"
-        open={showDetails}
-        onInteractOutside={toggleDetails}
-        hideCloseButton
-        density="compact"
-        style={{ width: "520px" }}
+        aria-labelledby={titleId}
+        onPointerDown={event => {
+          pressedBackdrop.current = event.target === event.currentTarget;
+        }}
+        onPointerUp={event => {
+          // A drag across the sheet edge in either direction produces a
+          // click on the dialog, the common ancestor of both endpoints.
+          if (event.target !== event.currentTarget) pressedBackdrop.current = false;
+        }}
+        onClick={event => {
+          if (pressedBackdrop.current && event.target === event.currentTarget) {
+            event.currentTarget.close();
+          }
+          pressedBackdrop.current = false;
+        }}
+        onClose={event => {
+          if (!event.currentTarget.open) setShowDetails(false);
+        }}
       >
-        <Accordion
-          kind="single"
-          items={[
-            {
-              slotTrigger: <Text kind="title/xs">Report Metadata</Text>,
-              slotContent: <MetadataSection meta={meta} />,
-              value: "metadata",
-            },
-            {
-              slotTrigger: <Text kind="title/xs">Setup Section</Text>,
-              slotContent: <SetupSection setup={setupData} />,
-              value: "setup",
-            },
-            {
-              slotTrigger: <Text kind="title/xs">Calibration Details</Text>,
-              slotContent: calibrationData && <CalibrationSummary calibration={calibrationData} />,
-              value: "calibration",
-            },
-          ]}
-        />
-      </SidePanel>
+        <div className="shinx-report-sheet">
+          <div className="shinx-report-heading">
+            <h2 id={titleId}>Report Details</h2>
+            <button
+              type="button"
+              aria-label="Close report details"
+              onClick={() => dialog.current?.close()}
+            >
+              Close
+            </button>
+          </div>
+          {showDetails && (
+            <Accordion
+              kind="single"
+              items={[
+                {
+                  slotTrigger: <Text kind="title/xs">Report Metadata</Text>,
+                  slotContent: <MetadataSection meta={meta} />,
+                  value: "metadata",
+                },
+                {
+                  slotTrigger: <Text kind="title/xs">Setup Section</Text>,
+                  slotContent: <SetupSection setup={setupData} />,
+                  value: "setup",
+                },
+                {
+                  slotTrigger: <Text kind="title/xs">Calibration Details</Text>,
+                  slotContent: calibrationData && (
+                    <CalibrationSummary calibration={calibrationData} />
+                  ),
+                  value: "calibration",
+                },
+              ]}
+            />
+          )}
+        </div>
+      </dialog>
     </>
   );
 };
