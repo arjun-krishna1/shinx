@@ -136,6 +136,15 @@ more calls on the 16-request plan. This covers process interruption. It
 cannot detect coordinated rollback of both logs, prove which model generated
 a response or ensure persistence after a power loss.
 
+A [second test](../tests/experiments/test_scan_status.py) interrupts the
+final export after the same six-plus-ten sequence. The inspector reports
+`export-only`. With the original settings, a fresh worker completes the
+missing aggregate. Both logs remain byte-identical and the call count
+stays at 16. Copies declaring a different version, a different source
+digest or a full local v1 journal without a dispatch log all stop before
+launch. This uses synthetic declarations and a test double. Keep real
+evidence unchanged.
+
 ### Resume before switching builds
 
 For a matched scan, the top-level `summary.json` and `report.html` are

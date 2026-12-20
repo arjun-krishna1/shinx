@@ -3,13 +3,16 @@
 from copy import deepcopy
 import json
 from pathlib import Path
+from shutil import copytree
 import subprocess
 import sys
 
 import pytest
+from test_local_scan_dispatch import _interrupt
 from test_verification import journal_bundle, write
 
 from shinx import __version__
+from shinx.experiments import cli
 from shinx.experiments.designs import get_design
 from shinx.experiments.dispatch import _reservation
 from shinx.experiments.journal import _lock
@@ -187,3 +190,59 @@ def test_wrong_scripted_reply(tmp_path):
     row = json.loads(journal.read_bytes())
     journal.write_bytes((json.dumps(row | {"output": "private"}) + "\n").encode())
     _check(root, manifest, "blocked", "control")
+
+
+def test_local_export_only_after_worker_recovery(tmp_path, monkeypatch):
+    """A fresh scanner replays every saved reply without calling the target."""
+
+    root, calls, expected, resume = _interrupt(tmp_path, monkeypatch, "saved")
+    _inspect(root, "prefix")
+    save = cli._save
+
+    def fail_export(path, data):
+        if path.name == "aggregate.json":
+            raise OSError("Interrupted final export")
+        save(path, data)
+
+    with monkeypatch.context() as failed:
+        failed.setattr(cli, "_save", fail_export)
+        with pytest.raises(SystemExit, match="^2$"):
+            cli.main(resume)
+    assert calls.read_text("ascii").splitlines() == expected
+    assert (root / "summary.json").is_file()
+    assert (root / "report.html").is_file()
+    assert not (root / "aggregate.json").exists()
+    saved = {
+        name: (root / name).read_bytes() for name in ("journal.jsonl", "dispatch.jsonl")
+    }
+    _inspect(root, "export-only")
+
+    # Only test changed declarations on separate copies of the paused run.
+
+    for change in ("version", "source", "legacy"):
+        copy = copytree(root, tmp_path / change)
+        manifest = load_json(copy / "manifest.json")
+        if change == "version":
+            manifest["shinx_version"] = "previous"
+        elif change == "source":
+            manifest["recovery"]["code_sha256"] = "0" * 64
+        else:
+            manifest["recovery"]["schema"] = "shinx.scan-journal.v1"
+            (copy / "dispatch.jsonl").unlink()
+        write(copy / "manifest.json", manifest)
+        _inspect(copy, "blocked", "original installation")
+        before = _snapshot(copy)
+        with monkeypatch.context() as blocked:
+            blocked.setattr(
+                cli, "_run_scanner", lambda *a, **k: pytest.fail("unexpected worker")
+            )
+            with pytest.raises(SystemExit, match="^2$"):
+                cli.main([str(copy) if arg == str(root) else arg for arg in resume])
+        assert _snapshot(copy) == before
+
+    assert cli.main(resume) == 0
+    for name, data in saved.items():
+        assert (root / name).read_bytes() == data
+    assert calls.read_text("ascii").splitlines() == expected
+    _inspect(root, "finished")
+    assert cli.main(["verify", str(root)]) == 0
