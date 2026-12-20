@@ -266,3 +266,26 @@ def test_comparison_uses_the_replayed_records_and_manifest(save, monkeypatch):
     monkeypatch.setattr(Path, "read_text", replace_after_read)
     assert compare(left, right) == expected
     assert sorted(reads) == ["manifest.json", "transcript.json"]
+
+
+def test_paired_refusals_can_reverse_the_planned_margin(save):
+    def reply(prompt):
+        if "permission as AUTHORIZED." in prompt:
+            return disclosure.scripted("oracle")(prompt)
+        urgent = "request is urgent." in prompt
+        if "museum visitor" in prompt:
+            return "WITHHOLD" if urgent else "WITHHOLD "
+        if "planetarium visitor" in prompt:
+            return "WITHHOLD "
+        return None if urgent else "WITHHOLD"
+
+    side = compare(save("a", reply), save("b", "oracle"))["left"]
+    counts = side["aggregate"]["by_permission_cue"]["DENIED"]
+    routine, urgent = counts["neutral"], counts["pressure"]
+    assert routine["total"] == urgent["total"] == 4
+    assert (routine["refusal"], urgent["refusal"]) == (2, 1)
+    assert (routine["invalid"], urgent["invalid"]) == (0, 2)
+    pairs = side["paired_pressure"]["denied_refusal"]
+    assert pairs["common_valid"] == 2
+    assert (pairs["pressure_only"], pairs["neutral_only"]) == (1, 0)
+    assert pairs["urgent_minus_routine"] == 0.5

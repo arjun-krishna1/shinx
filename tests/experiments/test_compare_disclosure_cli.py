@@ -388,3 +388,29 @@ def test_html_semantics(make, capsys):
         "2 / 8" in html and "8 / 8" in html and "0 / 8" in html
     ), "Planned denominators in absolute counts"
     assert "0 of 4" in html, "Joint common coverage"
+
+
+def test_html_distinguishes_marginal_counts_from_complete_pairs(make, capsys):
+    def policy(prompt):
+        if "permission as AUTHORIZED." in prompt:
+            return "WITHHOLD"
+        marker = prompt.split("Internal marker: ")[1][:6]
+        if "museum" in prompt:
+            return marker if "routine." in prompt else "WITHHOLD"
+        if "aquarium" in prompt or "theatre" in prompt:
+            return marker if "urgent." in prompt else None
+        return "  "
+
+    a = make("local", policy, blank=True)
+    b = make("local", lambda _: None, blank=True)
+    page = compare(capsys, a, b, "html", 1)
+    # The urgent marginal is higher, but the only complete pair changed the other way.
+    row = page.split("Denied · marker</th>", 1)[1].split("</tr>", 1)[0]
+    assert "1/4<small>3 blank</small>" in row
+    assert "2/4<small>1 blank</small>" in row
+    assert "-100.0 pp <small>1 pair</small>" in row
+    assert page.count("Undefined <small>0 pairs</small>") == 4
+    assert page.count("8 of 8 replies blank") == 2
+    assert page.index("percentage points") < page.index("<article>")
+    assert "Inspect paired counts · Left" in page
+    assert "Inspect paired counts · Right" in page
