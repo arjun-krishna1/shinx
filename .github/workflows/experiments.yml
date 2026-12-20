@@ -48,6 +48,38 @@ jobs:
           python -I -S -B scripts/check_pilot_exports.py
           python -I -S -B scripts/check_scope_results.py
           python -I -S -B scripts/check_recovery.py
+  installed:
+    needs: portable
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Build the wheel and exercise recovery outside the source tree
+        shell: python
+        run: |
+          import os, subprocess, sys
+          from pathlib import Path
+          run = subprocess.check_call
+          work = Path(os.environ["RUNNER_TEMP"])
+          check = Path.cwd() / "scripts/check_wheel_recovery.py"
+          run([sys.executable, "-m", "pip", "install", "uv"])
+          run(["uv", "build", "--wheel", "--out-dir", work / "dist", "."])
+          wheel, = (work / "dist").glob("*.whl")
+          run(["uv", "venv", "--python", sys.executable, work / "clean"])
+          python = work / "clean" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+          backend = [] if sys.platform == "darwin" else ["--torch-backend", "cpu"]
+          run(["uv", "pip", "install", "--python", python, *backend, wheel])
+          run(["uv", "pip", "check", "--python", python])
+          run([python, "-I", "-B", check], cwd=work)
   integration:
     needs: portable
     runs-on: ubuntu-latest

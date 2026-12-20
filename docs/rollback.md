@@ -122,6 +122,14 @@ journal without an aggregate still needs its original installation.
 Inspection cannot check actual model files, runtime settings or budget.
 The locks are released when inspection ends. Resume checks again.
 
+When a scanner setup record survives, the inspector and recovery code
+compare its version, target, seed and probe settings with the manifest.
+A local target path must end in the declared model directory name.
+A duplicate setup or a conflict in the current report or an earlier
+interrupted report blocks recovery. Completed runs also check the
+archives on verification. Missing setup records are possible after a
+crash. Matching declarations cannot prove which checkpoint ran.
+
 The [portable test](../scripts/check_recovery.py) runs a child writer on a
 fictional local scan. After one saved reply it exits without cleanup.
 The next child reuses that reply, verifies that a competing process cannot
@@ -144,6 +152,25 @@ stays at 16. Copies declaring a different version, a different source
 digest or a full local v1 journal without a dispatch log all stop before
 launch. This uses synthetic declarations and a test double. Keep real
 evidence unchanged.
+
+### Check the installed wheel outside the checkout
+
+From an empty directory, use the Python interpreter of a clean wheel
+installation and the matching checkout's [rehearsal script](../scripts/check_wheel_recovery.py).
+The scanner and verifier run from the installation. Only the read-only
+inspector uses the matching checkout. The script prints aggregate counts
+and removes its temporary run on exit.
+
+```bash
+"$WHEEL_PYTHON" -I -B "$CHECKOUT/scripts/check_wheel_recovery.py"
+```
+
+On Linux with Python 3.12 the scripted Stop worker exited after syncing
+five replies. Inspection reported `prefix`. The next worker made eleven
+calls and inspection reported `finished`. All 16 prompts were distinct and
+matched journal order. Both inspections preserved evidence bytes and
+modification times. Verification matched the aggregate. This tests a
+worker exit after a saved reply. It cannot simulate power loss.
 
 ### Resume before switching builds
 
