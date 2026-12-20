@@ -176,8 +176,13 @@ def _reference(root, cases, digest):
 
 
 def _submission(path, mapping):
-    responses = {}
     rows, _ = _read(path)
+    return _submission_rows(rows, mapping)
+
+
+def _submission_rows(rows, mapping):
+    """Validate already parsed responses, retaining their binding to any receipt."""
+    responses = {}
     for row in rows:
         token = row.get("id")
         if (

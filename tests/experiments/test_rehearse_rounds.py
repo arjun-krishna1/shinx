@@ -5,6 +5,7 @@ import re
 from collections import Counter
 from hashlib import sha256
 from itertools import product
+from pathlib import Path
 from random import Random
 
 import pytest
@@ -426,3 +427,30 @@ def test_per_round_balance_across_demo_seeds(monkeypatch):
             ), "each family crosses all four variants"
             observed.add(tuple(row["prompt"] for row in packets["round-1.jsonl"]))
     assert len(observed) > 1, "the rehearsal seed changes the schedule"
+
+
+def test_score_only_the_bytes_used_for_the_receipt(tmp_path, monkeypatch):
+    root = tmp_path / "run"
+    receipt = _run(root, wrong_rounds=(1,))
+    expected = rehearsal.check(root, receipt)
+    assert expected["both_correct"] < 16 and expected["status"] == "needs_review"
+
+    # Replace both wrong first rounds with correct answers after reading each file.
+    replacements = {
+        root / "private" / f"reader-{reader}-round-1.jsonl": path.read_bytes()
+        for reader, path in enumerate(_responses(root, 1), 1)
+    }
+    original = Path.read_bytes
+
+    def replace_after_read(path):
+        data = original(path)
+        if path in replacements:
+            path.write_bytes(replacements.pop(path))
+        return data
+
+    monkeypatch.setattr(Path, "read_bytes", replace_after_read)
+    actual = rehearsal.check(root, receipt)
+    assert not replacements
+    assert actual == expected
+    with pytest.raises(ValueError, match="receipt mismatch"):
+        rehearsal.check(root, receipt)

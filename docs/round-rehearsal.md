@@ -63,3 +63,17 @@ Use the proposal’s SHA-256 draw procedure with a separate stream per reader an
 4. Order the families within each round using the original `sequence` shuffle on sorted family IDs and unit `reader/batch/round`. Use the original `side` draw for left and right presentation with unit `reader/batch/family/truth`.
 
 Opposite rows share the flag letter and receive opposite truths, so their correct letters differ. Each reader has two A and two B answers in every round. These constraints restrict the set of possible assignments. Re-running changes opaque IDs and receipts while preserving prompt order. The balanced first exposure controls the mix of truth, cue and correct letter. Familiarity with each log and family-specific wording can still affect later answers. The 32 synthetic submissions share only four logs. They give no evidence of human performance or independent source sampling.
+
+## Which answers does the receipt cover?
+
+When scoring a locked round, SHINX now uses the responses parsed from
+the same file bytes used to check the receipt. In a public regression test,
+the first two answer files changed after the initial read. Reopening them
+once produced a clear result with 16/16 jointly correct responses, despite
+the original files scoring only 10/16. The scorer now retains 10/16 and a
+subsequent check rejects the changed files. Old and new readers agree on
+unchanged receipts from both versions.
+
+Pause writers and keep an independently retained receipt. Each file is read
+once during verification. This gives no guarantee that all files came from
+the same instant or that a specific person answered them.

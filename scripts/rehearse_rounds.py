@@ -103,8 +103,8 @@ def _release(root, name):
         )
 
 
-def _answers(path, batch):
-    result = packets._submission(path, {r["id"]: r["prompt"] for r in batch})
+def _answers(rows, batch):
+    result = packets._submission_rows(rows, {r["id"]: r["prompt"] for r in batch})
     if len(result) != 4:
         raise ValueError("Missing responses. An explicit decline must include a reason")
     return result
@@ -147,8 +147,8 @@ def _verify(root, locked, receipt=None):
             if index <= locked:
                 filename = f"{reader}-round-{index}.jsonl"
                 saved = root / "private" / filename
-                _, files[f"private/{filename}"] = packets._read(saved)
-                submissions[reader, index] = _answers(saved, rows)
+                responses, files[f"private/{filename}"] = packets._read(saved)
+                submissions[reader, index] = _answers(responses, rows)
             else:
                 batches[reader] = rows
     for directory in (*_READERS, "private"):
@@ -178,10 +178,10 @@ def lock(root: Path, number: int, receipt: str, readers: list[Path]) -> dict:
     if type(number) is not int or number not in range(1, 5) or not receipt:
         raise ValueError("Expected round 1 to 4 and its receipt")
     _, batches, _ = _verify(root, number - 1, receipt)
-    answers = {
-        reader: _answers(path, batches[reader])
-        for reader, path in zip(_READERS, readers, strict=True)
-    }
+    answers = {}
+    for reader, path in zip(_READERS, readers, strict=True):
+        rows, _ = packets._read(path)
+        answers[reader] = _answers(rows, batches[reader])
     for reader, responses in answers.items():
         packets._write(
             root / "private" / f"{reader}-round-{number}.jsonl", responses.values()
