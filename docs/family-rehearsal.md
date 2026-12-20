@@ -42,3 +42,34 @@ or detect a response deliberately assigned to another valid ID. This
 in-memory scoring exercise accepts no files and enforces no release or
 locking sequence. It supplies no evidence of source clearance, independent
 reader participation or study eligibility.
+
+## Replay a synthetic pair deadline
+
+The [closure exercise](../scripts/family_closure.py) adds a separate check
+around the disposable scorer. Run `python -m pytest -q tests/experiments/test_family_closure.py`.
+It starts with four complete scripted rounds. An artificial clock counts
+whole seconds from batch release. For this exercise the deadline is
+exclusive. A return at 1,209,599 seconds counts. At 1,209,600 seconds
+(14 days) it is late, even if the pair worksheets were issued much later
+than the batch. Agree on the boundary before registering a real study.
+
+With one late clear reply, all 32 individual decisions remain exact.
+Only 15 of 16 pair replies count and three of four families meet the
+numerical gate. Passing all 16 replies straight to the underlying scorer
+would give four of four. That scorer has no time or receipt input.
+
+Keep the synthetic issue and four round receipts separately. At or after
+the cutoff, take one snapshot of both ordered pair records, including
+arrival times and any late rows known then. Within each record use
+arrival order, retaining the original order for ties. Retain both reader receipts
+and the combined closure receipt independently. An explicit empty record
+documents zero returns. Never create reader submissions to fill a gap.
+An absent record, missing receipt or alteration stops replay. Keep any
+new late correspondence separately and never rebuild a missing receipt
+from the available records.
+
+This in-memory test assumes trusted records, relative times and receipt
+retention. The fixture repeats the same issue IDs. It cannot distinguish
+identical runs, prove chronology or detect complete replacement of the
+records and receipts together. It exercises no private intake, live clocks,
+reader authentication, independent storage or crash recovery.
