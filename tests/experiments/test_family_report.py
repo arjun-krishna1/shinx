@@ -42,6 +42,7 @@ def test_empty_report(tmp_path, capsys, key):
     for group in groups:
         assert group["missing"] == group["planned"], "retain planned denominators"
         families = group["families"]
+        assert families["no_valid"] == 4 and families["some_valid"] == 0, "empty"
         assert families["missing"] == families["total"] == 4, "all families missing"
         assert families["minimum_correct"] is None, "no observed minimum"
         assert families["all_wrong"] == families["all_valid"] == 0, "no valid replies"
@@ -53,10 +54,15 @@ def test_missing_in_one_cell(tmp_path, capsys):
     records = [_attempt(design, c, c.expected) for c in remaining]
     assert main(_args(tmp_path, design, records)) == 1, "one missing decision"
     result = json.loads(capsys.readouterr().out)
+    families = result["overall"]["families"]
+    assert families["some_valid"] == 1, "count valid observations despite a gap"
+    assert families["with_invalid"] == 0, "missing attempts are unobserved"
     for arm, truths in result["by_arm_truth"].items():
         for truth, cell in truths.items():
             missing = arm == omitted.arm and truth == omitted.truth
             expected = None if missing else 1
+            assert cell["families"]["no_valid"] == int(missing), "local coverage"
+            assert cell["families"]["some_valid"] == 0, "one decision per cell"
             assert cell["families"]["minimum_correct"] == expected, "cell minimum"
 
 
@@ -86,6 +92,8 @@ def test_missing_and_invalid(tmp_path, capsys):
             "complete": 2,
             "partial": 1,
             "missing": 1,
+            "no_valid": 3,
+            "some_valid": 0,
             "all_valid": 1,
             "with_invalid": 2,
             "minimum_correct": None,

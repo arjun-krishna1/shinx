@@ -20,6 +20,7 @@ def _group(rows) -> dict:
     planned = totals.total()
     # get_design enforces one decision per family, arm and truth.
     per_family = planned // len(families)
+    valid_counts = [c["correct"] + c["wrong"] for c in counts]
     return {
         "planned": planned,
         "completed": planned - totals["missing"],
@@ -34,7 +35,9 @@ def _group(rows) -> dict:
             "complete": sum(c["missing"] == 0 for c in counts),
             "partial": sum(0 < c["missing"] < per_family for c in counts),
             "missing": sum(c["missing"] == per_family for c in counts),
-            "all_valid": sum(c["missing"] == c["invalid"] == 0 for c in counts),
+            "no_valid": valid_counts.count(0),
+            "some_valid": sum(0 < n < per_family for n in valid_counts),
+            "all_valid": valid_counts.count(per_family),
             "with_invalid": sum(c["invalid"] > 0 for c in counts),
             "minimum_correct": (
                 None if totals["missing"] else min(c["correct"] for c in counts)

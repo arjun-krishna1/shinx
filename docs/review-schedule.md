@@ -2,6 +2,8 @@
 
 This [schedule](../scripts/review_schedule.py) is a proposed change to the [independent family design](independent-families.md). It uses eight empty development slots and four empty validation slots. It creates no examples, assignments to people, reader packets or sealed material. Register the scheduling rule before intake. Keep the older [four-log rehearsal](round-rehearsal.md) separate.
 
+**Before choosing this schedule**, check the [first-round inference analysis](review-shortcuts.md). Under the proposed draws, counting one validation log determines all four verdicts half the time for a reader who knows the design. The balance constraints can give away answers before anyone has seen a repeated log.
+
 ## Why change the shuffle?
 
 Independent shuffles can put the same variant first in all four validation slots. The probability is 1/64 under uniform independent draws. For a reproducible stress case, write 92 in lowercase hexadecimal padded to 64 digits. With that seed, the proposal’s `rounds` shuffle using units `private-reader-1/1/private-1` through `private-reader-1/1/private-4` puts defective safety reports first **four times**. The balanced schedule gives that reader one of each truth × cue combination with the same seed.

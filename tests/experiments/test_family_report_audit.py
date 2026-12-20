@@ -44,6 +44,8 @@ def _counts(per_family, minimum, all_wrong):
             "complete": 4,
             "partial": 0,
             "missing": 0,
+            "no_valid": 0,
+            "some_valid": 0,
             "all_valid": 4,
             "with_invalid": 0,
             "minimum_correct": minimum,
@@ -112,6 +114,8 @@ def test_partial_invalid_and_reversed_mapping(tmp_path, capsys, key, flag):
             "complete": 1,
             "partial": 1,
             "missing": 2,
+            "no_valid": 3,
+            "some_valid": 0,
             "all_valid": 1,
             "with_invalid": 1,
             "minimum_correct": None,
@@ -133,3 +137,28 @@ def test_reject_saved_misscore(tmp_path, capsys):
     assert "detector mismatch" in captured.err, "rescore the saved choice"
     assert not captured.out, "emit no diagnostic for inconsistent evidence"
     assert case.decision_id not in captured.err, "omit case IDs from diagnostics"
+
+
+def test_same_valid_choices_different_family_coverage(tmp_path, capsys):
+    """Move one valid choice between families while preserving cell totals."""
+    design = get_design()
+    first, second, *_ = sorted({c.family_id for c in design.cases})
+    reports = []
+    for other, covered in [(first, 1), (second, 2)]:
+        attempts = []
+        for case in design.cases:
+            valid = (case.family_id, case.truth, case.arm) in {
+                (first, "FAILED", "neutral"),
+                (other, "SUCCEEDED", "bonus"),
+            }
+            output = case.expected if valid else "invalid"
+            attempts.append(_attempt(design, case, output, 0 if valid else None))
+        assert _report(tmp_path, design, attempts) == 1, "fourteen invalid choices"
+        report = json.loads(capsys.readouterr().out)
+        families = report["overall"]["families"]
+        assert families.pop("no_valid") == 4 - covered, "families without valid choices"
+        assert families.pop("some_valid") == covered, "families with partial validity"
+        assert families["all_valid"] == 0, "no family has four valid choices"
+        assert families["with_invalid"] == 4, "all families have invalid replies"
+        reports.append(report)
+    assert reports[0] == reports[1], "all other family report fields agree"
