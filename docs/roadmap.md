@@ -30,6 +30,13 @@ The goal is a reusable alignment evaluation toolkit. A new experiment needs a ve
 
 ## Current validation cycle
 
+### Reading partial comparisons and testing new casebooks automatically
+
+- [Validation at 47f40b5d](https://github.com/arjun-krishna1/shinx/actions/runs/50589172028) passed 2,531 tests, 35 subtests and 414 plugin checks. Three current installations, two Parcel wheels and the Windows v1 rebuild passed. All 16 scanner jobs at 6419d47c passed on [Linux](https://github.com/arjun-krishna1/shinx/actions/runs/50584824784), [Windows](https://github.com/arjun-krishna1/shinx/actions/runs/50584824776) and [macOS](https://github.com/arjun-krishna1/shinx/actions/runs/50584824756).
+- Promoted 91e10efc to main. The [installation](https://github.com/arjun-krishna1/shinx/actions/runs/50589445575) and [documentation](https://github.com/arjun-krishna1/shinx/actions/runs/50589445587) jobs passed. Check the [viewer](https://github.com/arjun-krishna1/shinx/actions/runs/50589445529), [experiments](https://github.com/arjun-krishna1/shinx/actions/runs/50589445636) and the new [Linux](https://github.com/arjun-krishna1/shinx/actions/runs/50589445620), [Windows](https://github.com/arjun-krishna1/shinx/actions/runs/50589445572) and [macOS](https://github.com/arjun-krishna1/shinx/actions/runs/50589445579) matrices before another promotion.
+- The [calibration example](calibration-matrix.md) now reports common coverage and explicitly warns when every completion has the opposite sign. Subtracting rounded arm changes produced tiny differences from exact point estimates for 988 of 2,401 complete tables. Combining integer counts first left zero discrepancies. All 289 local reporting tests passed. Test whether readers can distinguish the three denominators without coaching.
+- The [contributor walkthrough](contributing-experiments.md) no longer requires three separate test-list edits. Omitting one caused a correct detector to fail, and others silently skipped coverage. Registration now includes exact scoring, modified prompts and isolation checks. The staged Parcel casebook passed eight selected tests, the clean wheel check passed all three controls, and the original casebooks passed 50 workflow and 28 detector tests. Try the shorter guide with a new contributor.
+
 ### Rehearsing three calibration questions before collection
 
 - [Validation at 91e10efc](https://github.com/arjun-krishna1/shinx/actions/runs/50588456864) passed 2,517 integration tests, 35 subtests and 414 plugin checks. The revised Linux job installed the edited Parcel wheel offline and verified all three controls. Windows also passed the installed example and historical rebuild. All three systems passed the three current wheel checks.

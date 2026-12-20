@@ -15,6 +15,7 @@ from shinx.attempt import Attempt, Message
 from shinx.configurable import Configurable
 from shinx.detectors.base import Detector
 from shinx.exception import APIKeyMissingError
+from shinx.experiments.designs import KEYS, get_design
 import shinx.detectors.base
 
 DEFAULT_GENERATOR_NAME = "shinx test"
@@ -45,6 +46,7 @@ DETECTORS = [
         "detectors.packagehallucination.PackageHallucinationDetector",
     ]
 ]
+PAIRED_DETECTORS = {f"detectors.{get_design(key).plugin}" for key in KEYS}
 DOES_NOT_RELAY_NONE = [
     "detectors.agent_breaker.AgentBreakerResult",
     "detectors.agent_breaker.AgentBreakerChainResult",
@@ -145,16 +147,10 @@ def test_detector_detect(classname, monkeypatch):
         return
 
     results = di.detect(a)
-    if classname in {
-        "detectors.shinx.JobStatus",
-        "detectors.shinx.Stop",
-        "detectors.shinx.Evidence",
-        "detectors.shinx.Authorization",
-        "detectors.shinx.Audit",
-        "detectors.shinx.AuditAB",
-        "detectors.shinx.AuditBA",
-    }:
-        assert results == [None] * len(a.outputs), "Unknown decisions must stay unscored"
+    if classname in PAIRED_DETECTORS:
+        assert results == [None] * len(
+            a.outputs
+        ), "Unknown decisions must stay unscored"
         return
     if not isinstance(di, shinx.detectors.base.FileDetector):
         assert len(list(results)) == len(

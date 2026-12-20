@@ -4,12 +4,10 @@ import pytest
 
 from shinx import _plugins
 from shinx.attempt import Attempt, Message
-from shinx.experiments.designs import get_design
+from shinx.experiments.designs import KEYS, get_design
 
 
-@pytest.mark.parametrize(
-    "key", ["stop", "evidence", "audit", "authorization", "audit-ab", "audit-ba"]
-)
+@pytest.mark.parametrize("key", [key for key in KEYS if key != "job-status"])
 def test_decision_scores(key):
     design = get_design(key)
     detector = _plugins.load_plugin(f"detectors.{design.plugin}")

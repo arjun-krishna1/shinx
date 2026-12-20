@@ -310,6 +310,11 @@ def test_wheel_requires_scanner_replay(tmp_path, monkeypatch):
             events.append("registration")
             status = 1
             output = b"Would update probes.shinx.Parcel\nWould update detectors.shinx.Parcel\n"
+        elif "scripts/check_experiments.py" in command:
+            assert command[1:4] == ["-I", "-S", "-B"]
+            assert (tmp_path / command[-1]).is_file()
+            events.append("registry")
+            output = b"parcel           Parcel routing (16 decisions)\r\n"
         elif "verify" in command:
             events.append(command[-1])
             output = json.dumps(results[command[-1]]).encode()
@@ -325,4 +330,4 @@ def test_wheel_requires_scanner_replay(tmp_path, monkeypatch):
     monkeypatch.setattr(walkthrough.subprocess, "run", invoke)
     monkeypatch.setattr(walkthrough, "check_wheel", build)
     walkthrough.check(tmp_path, scanner=False, wheel=True)
-    assert events == ["registration", "oracle", "seeded", "echo", "wheel"]
+    assert events == ["registration", "registry", "oracle", "seeded", "echo", "wheel"]

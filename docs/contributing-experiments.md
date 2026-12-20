@@ -53,8 +53,9 @@ python -I -S -B scripts/check_walkthrough.py --scanner
 ```
 
 The scanner rehearsal checks that exactly two new plugins need registration,
-refreshes the temporary cache and compares three verified scanner runs to the
-direct controls. You can repeat it after copying the example verbatim. The
+refreshes the temporary cache, checks the portable registry and compares
+three verified scanner runs with the direct controls. You can repeat it
+after copying the example verbatim. The
 temporary checkout reuses the guide’s registry and plugin snippets and
 removes just the two Parcel cache entries before testing registration.
 To test the example as an installed package, run
@@ -211,11 +212,10 @@ independently against evidence in the prompt.
 
 ## Update and test
 
-In `tests/detectors/test_detectors.py`, add `"detectors.shinx.Parcel",` beside
-`"detectors.shinx.Authorization",` in the unknown-decision check. Include
-`"parcel"` in the parameter lists for `test_integrated_seeded_experiment`
-in `tests/experiments/test_design_cli.py` and `test_planned_requests` in
-`tests/probes/test_probe_shinx_designs.py`.
+Registering a casebook adds it to the shared tests for planned prompts,
+seeded scanner runs, exact label scoring, rejection of changed prompts
+and unscored unknown decisions.
+Job status has its own prompt, scanner and exact label tests.
 
 Create `tests/experiments/test_parcel.py` to check the experiment's specific
 assumptions independently of the shared design validator.

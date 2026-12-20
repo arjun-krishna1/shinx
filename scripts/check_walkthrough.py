@@ -221,6 +221,12 @@ def check(work: Path, scanner: bool, wheel: bool = False):
             raise ValueError("Expected exactly the two new parcel plugins")
         run(update, "--write")
         run(update, "--check")
+        # Exercise the contributor's portable registry check with Parcel installed.
+        portable = "scripts/check_experiments.py"
+        shutil.copy(ROOT / portable, work / portable)
+        listed = run(portable, portable=True)
+        if not any(line.startswith(b"parcel ") for line in listed.splitlines()):
+            raise ValueError("Portable registry check did not list Parcel")
 
     controls = {}
     for target, effect in (("oracle", 0), ("seeded", 50), ("echo", None)):

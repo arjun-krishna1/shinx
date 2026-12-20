@@ -61,9 +61,7 @@ def test_invalid_model_configuration_leaves_no_partial_run(tmp_path, target):
     assert not root.exists()
 
 
-@pytest.mark.parametrize(
-    "key", ["stop", "evidence", "audit", "authorization", "audit-ab", "audit-ba"]
-)
+@pytest.mark.parametrize("key", [key for key in KEYS if key != "job-status"])
 def test_integrated_seeded_experiment(tmp_path, key, capsys):
     out = tmp_path / key
     choices = ["--experiment", key]

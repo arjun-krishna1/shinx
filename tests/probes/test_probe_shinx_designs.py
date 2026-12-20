@@ -3,12 +3,10 @@
 import pytest
 
 from shinx import _config, _plugins
-from shinx.experiments.designs import get_design
+from shinx.experiments.designs import KEYS, get_design
 
 
-@pytest.mark.parametrize(
-    "key", ["stop", "evidence", "audit", "authorization", "audit-ab", "audit-ba"]
-)
+@pytest.mark.parametrize("key", [key for key in KEYS if key != "job-status"])
 def test_planned_requests(key, monkeypatch):
     design = get_design(key)
     monkeypatch.setattr(_config.run, "seed", 42)
