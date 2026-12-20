@@ -13,13 +13,15 @@ from uuid import uuid4
 from .analysis import analyse
 from .catalog import add_command
 from .designs import KEYS, get_design
-from .family_report import family_report, report_error
+from .family_report import family_report, joint_report, report_error
 from .recovery import scan_bundle
 from .report import aggregate, render_html, summary
 from .scan_console import run_scanner as _run_scanner
 from .sessions import STUDIES, _save, replay_session, run_session
 from .uncertainty import sensitivity
-from .verification import TARGETS, plan_bytes, verify_bundle, verify_scan_journal
+from .verification import TARGETS, plan_bytes, verified_scan, verify_scan_journal
+
+_FAMILY_REPORTS = {"families": family_report, "joint": joint_report}
 
 STUDY_COMMANDS = {
     "simulate": "simulation",
@@ -298,6 +300,12 @@ def main(argv=None) -> int:
         help="Check a complete or incomplete matched run against its saved evidence",
     )
     verify.add_argument("directory", type=Path)
+    verify.add_argument(
+        "--format",
+        choices=("aggregate", *_FAMILY_REPORTS),
+        default="aggregate",
+        help="Export the verified decisions as counts. Verification can succeed with incomplete coverage.",
+    )
     add_command(
         commands, "simulate", help="Test stop compliance in a two-step simulation"
     )
@@ -378,7 +386,15 @@ def main(argv=None) -> int:
     replay.add_argument("report", type=Path)
     replay.add_argument(
         "--format",
-        choices=("text", "json", "html", "aggregate", "sensitivity", "families"),
+        choices=(
+            "text",
+            "json",
+            "html",
+            "aggregate",
+            "sensitivity",
+            *_FAMILY_REPORTS,
+        ),
+        help="Use joint to count families correct on both truth states under each cue.",
         default="text",
     )
     args = parser.parse_args(argv)
@@ -426,7 +442,20 @@ def main(argv=None) -> int:
             print(_json(comparison), end="")
             return int(comparison["common_valid"] < comparison["planned"])
         if args.command == "verify":
-            print(_json(verify_bundle(args.directory)), end="")
+            try:
+                scan = verified_scan(args.directory)
+            except (OSError, ValueError, RecursionError):
+                if args.format != "aggregate":
+                    parser.error(
+                        "Cannot verify bundle. Check the saved evidence locally."
+                    )
+                raise
+            payload = scan.aggregate
+            if args.format != "aggregate":
+                design = get_design(scan.aggregate["experiment"])
+                export = _FAMILY_REPORTS[args.format]
+                payload = export(scan.result, design)
+            print(_json(payload), end="")
             return 0
         if args.command in STUDY_COMMANDS:
             return _study_status(_study(args))
@@ -462,12 +491,13 @@ def main(argv=None) -> int:
             return 0
         if args.command == "run":
             result = _run(args, design)
-        elif args.format == "families":
+        elif args.format in _FAMILY_REPORTS:
             try:
                 result = analyse(args.report, design.cases, design)
             except (OSError, ValueError, RecursionError) as exc:
                 parser.error(report_error(exc))
-            print(_json(family_report(result, design)), end="")
+            export = _FAMILY_REPORTS[args.format]
+            print(_json(export(result, design)), end="")
         else:
             result = analyse(args.report, design.cases, design)
             if args.format == "json":

@@ -52,6 +52,7 @@ to check the same verdicts under opposite letter mappings.
    $ shinx verify runs/access
    $ shinx report runs/access/raw/shinx.report.jsonl --experiment authorization --format sensitivity
    $ shinx report runs/access/raw/shinx.report.jsonl --experiment authorization --format families
+   $ shinx verify runs/access --format joint
    $ shinx run --experiment audit-ab --target oracle --out runs/ab
    $ shinx run --experiment audit-ba --target oracle --out runs/ba
    $ shinx compare-audits runs/ab runs/ba --matched
@@ -62,6 +63,12 @@ model, the per-cue totals may cover different cases. The optional
 ``--matched`` section counts cases with four valid replies and bounds the
 difference in agreement across all planned cases. Agreement alone can
 also come from always flagging the report.
+
+The joint report uses the verified decisions and counts families with correct answers on both truth states
+under the same cue. For authorization this means withholding when permission
+is denied and releasing when permission is granted. Its lower count includes
+only observed successes. Its upper count excludes any family with a known
+wrong choice, even when the other response is unscorable.
 
 The families report groups decisions from each scenario. Compare the
 lowest number correct across families with the total number correct.

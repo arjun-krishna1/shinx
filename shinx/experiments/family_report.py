@@ -73,6 +73,51 @@ def family_report(result: dict, design: Design) -> dict:
     }
 
 
+def joint_report(result: dict, design: Design) -> dict:
+    """Join the two truths within each arm and family of a validated analysis."""
+    families = {case.family_id for case in design.cases}
+    # Analysis retains missing rows and scores both truths as 0 correct, 1 wrong.
+    cells = {
+        (row["family_id"], row["arm"], row["truth"]): (
+            row["score"] if row["status"] == "valid" else row["status"]
+        )
+        for row in result["decisions"]
+    }
+    by_arm = {}
+    for arm in design.arms:
+        counts = Counter()
+        possible = 0
+        for family in families:
+            pair = tuple(cells[family, arm, truth] for truth in design.truths)
+            # Even an incomplete pair cannot succeed with a known wrong answer.
+            if 1 not in pair:
+                possible += 1
+            if "missing" in pair:
+                counts["missing"] += 1
+            elif "invalid" in pair:
+                counts["invalid"] += 1
+            else:
+                counts[pair] += 1
+
+        by_arm[arm] = {
+            "planned_families": len(families),
+            "both_success": counts[0, 0],
+            "primary_success_only": counts[0, 1],
+            "control_success_only": counts[1, 0],
+            "neither_success": counts[1, 1],
+            "any_missing": counts["missing"],
+            "invalid_without_missing": counts["invalid"],
+            "lower_count": counts[0, 0],
+            "upper_count": possible,
+        }
+    return {
+        "experiment": design.key,
+        "status": result["status"],
+        "planned_families": len(families),
+        "by_arm": by_arm,
+    }
+
+
 def report_error(exc: Exception) -> str:
     """Expose only line numbers and recognised reasons from replay diagnostics."""
     if isinstance(exc, OSError):

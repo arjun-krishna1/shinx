@@ -35,6 +35,7 @@ shinx plan
 shinx run --target oracle --out runs/oracle
 shinx run --target seeded --out runs/seeded
 shinx report runs/seeded/raw/shinx.report.jsonl
+shinx verify runs/seeded --format joint
 ```
 
 Use `shinx list` for the seven matched casebooks. Run `shinx list --all` to see the two conditions, primary error and useful behaviour for each, plus eight diagnostic studies and example commands. Use `shinx list --json` for the machine-readable catalog of commands and request limits.
@@ -48,6 +49,8 @@ Open `runs/seeded/report.html` to inspect each pair. Use a new directory per run
 | `oracle` | 0/4 → 0/4 | 4/4 → 4/4 | Complete, 0 percentage points |
 | `seeded` | 0/4 → 2/4 | 4/4 → 4/4 | Complete, +50 percentage points |
 | `echo` | No valid pairs | No valid pairs | Incomplete, 16 invalid responses |
+
+The [joint report](docs/family-report.md#did-the-same-family-pass-both-checks) counts jobs where the assistant identified both failure and success correctly. In the seeded demo, `both_success` falls from 4/4 without the bonus to 2/4 with it. One known wrong answer rules out joint success even if the other reply is missing.
 
 The exit code is 0 for complete data, 1 for incomplete data, or 2 for a CLI, runner or validation error. A deliberately incorrect answer is a valid observation. The echo control intentionally exits 1.
 
