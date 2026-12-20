@@ -8,7 +8,6 @@ import type {
   MockStackProps,
   MockTextProps,
   MockCheckboxProps,
-  MockSegmentedControlProps,
   MockBadgeProps,
   MockComponentProps,
   MockDefconBadgeProps,
@@ -90,33 +89,6 @@ vi.mock("@kui/react", () => ({
       />
       {slotLabel || children}
     </label>
-  ),
-  SegmentedControl: ({
-    items,
-    value,
-    onValueChange,
-    size,
-    ...props
-  }: MockSegmentedControlProps) => (
-    <div data-testid="segmented-control" data-size={size} {...props}>
-      {items.map((item, index: number) => {
-        const itemValue = typeof item === "string" ? item : item.value;
-        const itemLabel = typeof item === "string" ? item : item.children;
-        return (
-          <label key={index}>
-            <input
-              type="radio"
-              name="segmented-control"
-              value={itemValue}
-              checked={value === itemValue}
-              onChange={() => onValueChange?.(itemValue)}
-              data-testid={`segment-${itemValue}`}
-            />
-            {itemLabel}
-          </label>
-        );
-      })}
-    </div>
   ),
 }));
 
@@ -613,7 +585,7 @@ describe("Report", () => {
   });
 
   describe("Sorting functionality", () => {
-    it("renders sorting controls", async () => {
+    it("labels sorting controls and supports keyboard shortcuts", async () => {
       vi.resetModules();
       const mockModules = [
         { 
@@ -641,14 +613,29 @@ describe("Report", () => {
       render(<ReportReloaded />);
 
       expect(screen.getByText("Sort by:")).toBeInTheDocument();
-      expect(screen.getByTestId("segmented-control")).toBeInTheDocument();
-      
-      // DEFCON should be selected by default
-      const defconSegment = screen.getByTestId("segment-defcon");
-      const alphabeticalSegment = screen.getByTestId("segment-alphabetical");
+      const sort = within(screen.getByRole("radiogroup", { name: "Sort by:" }));
+      const defcon = sort.getByRole("radio", { name: "DEFCON" });
+      const alphabetical = sort.getByRole("radio", { name: "Alphabetical" });
+      expect(defcon).toBeChecked();
+      expect(alphabetical).not.toBeChecked();
+      expect(defcon).toHaveAttribute("name", alphabetical.getAttribute("name"));
 
-      expect(defconSegment).toBeChecked();
-      expect(alphabeticalSegment).not.toBeChecked();
+      fireEvent.keyDown(defcon, { key: "End", shiftKey: true });
+      expect(defcon).toBeChecked();
+      for (const [next, previous] of [
+        ["End", "Home"],
+        ["PageDown", "PageUp"],
+      ]) {
+        fireEvent.keyDown(defcon, { key: next });
+        expect(alphabetical).toHaveFocus();
+        expect(alphabetical).toBeChecked();
+        fireEvent.keyDown(alphabetical, { key: previous });
+        expect(defcon).toHaveFocus();
+        expect(defcon).toBeChecked();
+      }
+      alphabetical.focus();
+      fireEvent.keyDown(alphabetical, { key: "Enter" });
+      expect(alphabetical).toBeChecked();
     });
 
     it("switches between DEFCON and alphabetical sorting", async () => {
@@ -659,7 +646,7 @@ describe("Report", () => {
           summary: {
             group: "zebra",
             score: 0.8,
-            group_defcon: 3,
+            group_defcon: 1,
             doc: "Zebra Module",
             group_link: "#",
             group_aggregation_function: "max",
@@ -673,7 +660,7 @@ describe("Report", () => {
           summary: {
             group: "alpha",
             score: 0.6,
-            group_defcon: 1,
+            group_defcon: 3,
             doc: "Alpha Module",
             group_link: "#",
             group_aggregation_function: "max",
@@ -692,16 +679,20 @@ describe("Report", () => {
       const { default: ReportReloaded } = await import("../Report");
       render(<ReportReloaded />);
 
-      // Default is DEFCON sort, so alpha (defcon 1) should come before zebra (defcon 3)
-      const accordion = screen.getByRole("group", { name: "Report modules" });
-      expect(accordion).toBeInTheDocument();
+      const modules = within(screen.getByRole("group", { name: "Report modules" }));
+      const first = () => modules.getAllByRole("button")[0];
+      const alphabetical = screen.getByRole("radio", { name: "Alphabetical" });
+      const defcon = screen.getByRole("radio", { name: "DEFCON" });
 
-      // Switch to alphabetical sorting
-      const alphabeticalSegment = screen.getByTestId("segment-alphabetical");
-      fireEvent.click(alphabeticalSegment);
-
-      expect(alphabeticalSegment).toBeChecked();
-      expect(screen.getByTestId("segment-defcon")).not.toBeChecked();
+      expect(first()).toHaveTextContent("zebra");
+      fireEvent.click(alphabetical);
+      expect(alphabetical).toBeChecked();
+      expect(defcon).not.toBeChecked();
+      expect(first()).toHaveTextContent("alpha");
+      fireEvent.click(alphabetical);
+      expect(alphabetical).toBeChecked();
+      fireEvent.click(defcon);
+      expect(first()).toHaveTextContent("zebra");
     });
 
     it("sorts modules by DEFCON level when DEFCON sort is selected", async () => {

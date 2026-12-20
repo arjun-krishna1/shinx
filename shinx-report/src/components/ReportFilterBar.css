@@ -21,3 +21,52 @@
   outline: 2px solid currentColor;
   z-index: 1;
 }
+
+.shinx-report-sort {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 0.5rem;
+  background: var(--background-color-component-track);
+  color: var(--text-color-primary);
+}
+
+.shinx-report-sort label {
+  position: relative;
+}
+
+/* Keep the native radio as large as its visible label. */
+.shinx-report-sort input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.shinx-report-sort span {
+  display: block;
+  padding: 0.5rem 0.5625rem;
+  border-radius: 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1;
+  font-weight: 700;
+}
+
+.shinx-report-sort label:hover span {
+  background: var(--background-color-interaction-hover);
+}
+
+.shinx-report-sort input:checked + span {
+  background: var(--background-color-interaction-selected);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 12%);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.shinx-report-sort input:focus-visible + span {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}

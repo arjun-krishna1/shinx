@@ -2,6 +2,24 @@
 
 **Release review remains open.** Standalone reports now carry component notices in the footer. KUI is the remaining bundled dependency without verified full terms. This is a technical inventory and cannot clear redistribution rights.
 
+## Sorting the module list
+
+The two sort options now form a named group of native radio buttons.
+Arrow keys select the focused option and reorder the list. Returning
+with Shift+Tab lands on the selected option. The five DEFCON filters
+remain separate toggle buttons.
+
+Chromium 156 and Firefox 153 each passed eight keyboard checks on
+standalone synthetic reports. Each check used one or five modules,
+light or dark mode and a viewport width of 320 or 1,280 pixels.
+Chromium also passed with forced colors. Screen-reader use remains
+untested.
+
+Two builds produced identical HTML. Rendered KUI modules fell from
+67 of 769 to 62 of 762 and the template shrank from 1,840,540 to
+1,837,176 bytes. The notice list dropped two unused Radix toggle
+package labels. Their shared license text remains.
+
 ## Links to module documentation and SHINX
 
 The footer and module descriptions now use native links. Both open in a

@@ -157,24 +157,6 @@ export interface MockAppBarLogoProps extends MockComponentProps {
 }
 
 // ============================================================================
-// Form Components
-// ============================================================================
-
-/** Single item for SegmentedControl */
-export interface MockSegmentedControlItem {
-  children: ReactNode;
-  value: string;
-}
-
-/** Props for SegmentedControl mock component */
-export interface MockSegmentedControlProps extends MockComponentProps {
-  items: MockSegmentedControlItem[];
-  value: string;
-  onValueChange?: (value: string) => void;
-  size?: string;
-}
-
-// ============================================================================
 // Accordion Components
 // ============================================================================
 
