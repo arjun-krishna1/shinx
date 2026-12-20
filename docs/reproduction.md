@@ -433,3 +433,34 @@ trial. Neither failure produced a success receipt. These checks cover
 worker launch and a simulated backend. The hook changes import timing.
 Real checkpoint initialization and the same image on two hosts still
 need independent checks before the proposed comparison.
+
+## Check the CPU settings after loading Qwen
+
+Run only in the trusted, frozen Linux x86-64 environment from an empty private directory. First [verify the installation](#compare-the-installed-cpu-environment) and use the exact [offline guard](#check-the-worker-launched-by-the-coordinator). Supply absolute paths to the frozen Python interpreter, frozen wheel, trusted checkout, Qwen2.5-0.5B-Instruct directory and guard directory. Keep the process offline. The [initialization check](../scripts/thread_load_pilot.py) loads the real local checkpoint once per invocation. It takes no prompts and runs no scanner.
+
+```bash
+set -eu
+umask 077
+export PYTHONPATH="$OFFLINE_GUARD" PYTHONSAFEPATH=1
+export HF_HUB_OFFLINE=1 LITELLM_LOCAL_MODEL_COST_MAP=True
+export TOKENIZERS_PARALLELISM=false MALLOC_ARENA_MAX=2 CUDA_VISIBLE_DEVICES=''
+export OPENBLAS_NUM_THREADS=1
+for n in 1 2; do
+    mkdir "budget-$n"
+    export OMP_NUM_THREADS="$n" MKL_NUM_THREADS="$n"
+    export PYTHONPYCACHEPREFIX="$PWD/budget-$n/bytecode"
+    "$FROZEN_PYTHON" -B "$CHECKOUT/scripts/thread_load_pilot.py" "$WHEEL" "$MODEL" "$n" > "budget-$n/result"
+    test ! -e "$OFFLINE_GUARD/blocked"
+done
+```
+
+The script requires a finite Linux cgroup v2 memory limit and at least 5 GiB of unused capacity immediately before loading. This conservative local admission check does not reserve memory. Preserve failed measurements alongside any later runs. A fresh bytecode prefix also prevents stale imports at startup.
+
+On one Linux host, both clean processes returned the limits in the table below. No inference calls or generations were attempted. The two rows are separate initialization measurements.
+
+| Requested | Torch intra-op | Torch inter-op | OpenMP | MKL | OpenBLAS |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 1 | 5 | 1 | 1 | 1 |
+| 2 | 2 | 5 | 2 | 2 | 1 |
+
+The adapter and model class guards prevent ordinary generation and forward calls. They change import timing. The measurement uses the unmodified frozen LocalChat cached backend loader and queries runtime limits immediately on return. It checks for a Qwen2ForCausalLM instance in evaluation mode with CPU parameters. This does not run a worker, format or tokenize an input, submit a request, generate a token or force every memory-mapped page resident. Observed limits do not describe active thread counts, actual inference settings, cross-host identity or the cause of earlier differences.
