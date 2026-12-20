@@ -254,3 +254,50 @@ os._exit(87)
         )
     assert code == 87, "Keep the scanner's exit status"
     assert log.read_bytes() == b"x" * 200000 + b"cleanup warning"
+
+
+@pytest.mark.parametrize("archived", [False, True])
+@pytest.mark.parametrize("name", ["summary.json", "report.html"])
+def test_resume_rejects_export_with_short_journal(interrupted, archived, name):
+    """Either surviving export means every scan response was already saved."""
+    directory = interrupted
+    if archived:
+        directory = interrupted / "interrupted" / "previous"
+        directory.mkdir(parents=True)
+    (directory / name).write_bytes(b"partial export")
+
+    def snapshot():
+        return {
+            p.relative_to(interrupted): p.read_bytes()
+            for p in interrupted.rglob("*")
+            if p.is_file()
+        }
+
+    before = snapshot()
+    with pytest.raises(SystemExit, match="^2$"):
+        cli.main([*_args(interrupted), "--resume"])
+    assert snapshot() == before, "Preserve evidence and never launch a scanner"
+
+
+def test_resume_after_export_failure_replays_complete_journal(tmp_path, monkeypatch):
+    root = tmp_path / "run"
+    save = cli._save
+
+    def stop(path, data):
+        if path.name == "aggregate.json":
+            raise OSError("Interrupted aggregate export")
+        save(path, data)
+
+    _install_scanner_hook(monkeypatch, tmp_path, 0)
+    with monkeypatch.context() as env:
+        env.setattr(cli, "_save", stop)
+        with pytest.raises(SystemExit, match="^2$"):
+            cli.main(_args(root))
+    calls = (root / "calls.jsonl").read_bytes()
+    assert len(calls.splitlines()) == 16, "Every response preceded the export"
+    (root / "raw/shinx.report.jsonl").unlink()
+    assert cli.main([*_args(root), "--resume"]) == 0, "Complete journal permits replay"
+    assert (
+        root / "calls.jsonl"
+    ).read_bytes() == calls, "No new requests during recovery"
+    assert cli.main(["verify", str(root)]) == 0, "Recovered scan must verify"

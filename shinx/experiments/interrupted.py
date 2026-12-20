@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from .analysis import _check_prompt, _observation
+from .sessions import _present
 from .verification import _check_conversation, _fields, _object, _string
 
 
@@ -23,6 +24,12 @@ def _records(path):
 
 
 def _check_report(directory, cases, prefix, design):
+    # Both exports follow full journal verification. Even if raw records were
+    # lost, a shorter prefix would repeat requests that already completed.
+    if len(prefix) < len(cases) and any(
+        _present(directory / name) for name in ("summary.json", "report.html")
+    ):
+        raise ValueError("Incomplete scanner journal despite surviving export")
     raw = directory / "raw"
     path = raw / "shinx.report.jsonl"
     if raw.is_symlink() or path.is_symlink():

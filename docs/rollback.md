@@ -75,6 +75,14 @@ also requires a warning sent after exit to be present when the call returns.
 
 ### Resume before switching builds
 
+For a matched scan, the top-level `summary.json` and `report.html` are
+written only after every response has been journalled and checked. If
+either survives in the run or under `interrupted/` but the journal has
+fewer entries than the plan, preserve the directory and do not resume.
+A missing raw report cannot override that evidence. Check this condition
+manually before using older builds, which may repeat completed requests.
+The diagnostic inspector applies only to local diagnostic sessions.
+
 Keep the original installation available for unfinished scans. A change to
 the Python code can change the fingerprint even if it affects reporting
 only. If you see `Scan configuration mismatch`, check the original revision,
