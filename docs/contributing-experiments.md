@@ -79,10 +79,19 @@ Use the tests and clean install below to check your actual implementation.
 The walkthrough uses a temporary copy of the package. To check where
 an editable installation imports SHINX from, run this from the source
 root with the environment activated. The printed path should be the
-checkout’s `shinx/__init__.py`.
+checkout’s `shinx/__init__.py`. An installed wheel can import successfully
+even when it lacks your edits. The command exits with an error if the files
+differ. In that case, check the active environment and repeat the editable
+installation from this checkout.
 
 ```bash
-python -I -B -c 'import shinx; print(shinx.__file__)'
+python -I -B -c '
+from pathlib import Path
+import shinx
+print(shinx.__file__)
+if not Path(shinx.__file__).samefile("shinx/__init__.py"):
+    raise SystemExit("Wrong SHINX source. Check the active environment and editable install.")
+'
 ```
 
 The [Windows job](../.github/workflows/experiments.yml) tests the wheel
