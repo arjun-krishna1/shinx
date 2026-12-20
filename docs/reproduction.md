@@ -779,3 +779,28 @@ On the same Linux host, both launches recorded 1,568 input tokens,
 checks. These are two settings on one machine. The coordinator uses the
 first two B scheduling slots to choose the limits. It does not identify
 the machine as host B. These checks leave real model generation untested.
+
+### Compare both hosts before spending model decisions
+
+The [block comparison](../scripts/thread_binding.py) requires a single
+Torch inter-op limit across all eight blocks. Each host could pass its
+own rehearsal with a different limit. Check this before the first block.
+
+On each independently identified host, repeat the two-limit tokenizer
+loop above with `--coordinator` in a fresh working directory. Retain
+`tokens-1/result` and `tokens-2/result` under each host's directory.
+Compare the four public receipts together.
+
+```bash
+python -I -S -B "$CHECKOUT/scripts/check_thread_hosts.py" "$HOST_A" "$HOST_B"
+```
+
+Stop if this check fails. In a synthetic test, inter-op limits of five
+on A and four on B passed each worker check but failed this comparison.
+Four matching limits of five passed. The value five is incidental.
+
+The receipts contain no host identifier. Identical results can be
+legitimate, and the checker cannot distinguish independent runs from
+copied contents. Keep independent records of host and image identity.
+Still check settings during generation and require the scripted controls
+before every block. Loading the model may change the observed limits.
