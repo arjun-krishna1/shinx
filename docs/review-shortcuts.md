@@ -63,6 +63,6 @@ Record the realised mix. All four first truths can coincide with probability
 If exact balance takes priority, describe first-round scores as worksheet
 performance. To measure unaided counting separately, collect and lock
 log-only counts before showing any claims, mappings or cues, and register
-that changed task separately. Keep the original feasibility denominator.
+that changed task separately. The [counting rehearsal](count-rehearsal.md) demonstrates the sequence on public logs. Keep the original feasibility denominator.
 The calculation covers complete first rounds only. It establishes no
 reader behaviour, full-study pass probability or change to a frozen plan.
