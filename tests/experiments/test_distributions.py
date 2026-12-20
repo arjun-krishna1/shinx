@@ -18,6 +18,11 @@ from scripts import check_distributions as checker
 PREFIX = "shinx-1.0rc1"
 INFO = f"{PREFIX}.dist-info"
 MODULE = "shinx/__init__.py"
+VIEWER = "shinx/analyze/ui/index.html"
+TEMPLATE = (
+    b"<script>const rows = typeof __SHINX_INSERT_HERE__ !== 'undefined'"
+    b" ? __SHINX_INSERT_HERE__ : [];</script>"
+)
 METADATA = (
     b"Name: shinx\nVersion: 1.0rc1\nLicense-Expression: Apache-2.0\n"
     b"License-File: LICENSE\nLicense-File: NOTICE\n"
@@ -34,6 +39,8 @@ def source(tmp_path):
         link.symlink_to(checker.TARGET)
     except OSError:
         pytest.skip("A checkout with symlink support is required")
+    (root / VIEWER).parent.mkdir(parents=True)
+    (root / VIEWER).write_bytes(TEMPLATE)
     fixture = root / checker.FIXTURE
     fixture.parent.mkdir()
     shutil.copyfile(checker.ROOT / checker.FIXTURE, fixture)
@@ -120,7 +127,7 @@ def test_isolated_no_extraction(source):
         text=True,
         capture_output=True,
     )
-    assert "4 package files" in proc.stdout, "Include the resolved calibration link"
+    assert "5 package files" in proc.stdout, "Include the resolved calibration link"
     assert before == set(source.parent.rglob("*")), "Leave no extracted files"
 
 
@@ -293,4 +300,51 @@ def test_harmbench_notice_even_when_all_inputs_match(source, mode):
         with pytest.raises(ValueError, match="HarmBench license"):
             checker.check(*pair, source)
     else:
+        checker.check(*pair, source)
+
+
+@pytest.mark.parametrize(
+    "header",
+    [
+        b"",
+        b"Wheel-Version: invalid",
+        b"Wheel-Version: 2.0",
+        b"Wheel-Version: 1.0\nWheel-Version: 1.0",
+    ],
+)
+def test_unsupported_wheel_format_even_with_rehashed_record(source, header):
+    pair = _archives(
+        source, wheel_change=lambda files: files.update({f"{INFO}/WHEEL": header})
+    )
+    with pytest.raises(ValueError, match="Wheel-Version"):
+        checker.check(*pair, source)
+
+
+def test_new_minor_wheel_format(source):
+    pair = _archives(
+        source,
+        wheel_change=lambda files: files.update(
+            {f"{INFO}/WHEEL": b"Wheel-Version: 1.1"}
+        ),
+    )
+    checker.check(*pair, source)
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        None,
+        b"<html></html>",
+        TEMPLATE.replace(b"? __SHINX_INSERT_HERE__", b"? []"),
+        TEMPLATE.replace(b"__SHINX_INSERT_HERE__", b"window.__SHINX_INSERT_HERE__"),
+    ],
+)
+def test_require_viewer_template_even_when_all_inputs_match(source, content):
+    viewer = source / VIEWER
+    if content is None:
+        viewer.unlink()
+    else:
+        viewer.write_bytes(content)
+    pair = _archives(source)
+    with pytest.raises(ValueError, match="report viewer"):
         checker.check(*pair, source)

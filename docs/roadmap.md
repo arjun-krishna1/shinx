@@ -30,6 +30,10 @@ The goal is a reusable alignment evaluation toolkit. A new experiment needs a ve
 
 ## Current validation cycle
 
+### Catching incomplete and incompatible packages
+
+- The [distribution check](release-audit.md) formerly accepted a wheel with a valid file inventory but unsupported format 2.0. Pip refused it. Removing the compiled viewer from all inputs also passed, leaving the scanner to return JSON instead of HTML. The checker now requires one supported format declaration and both expected template markers. A fresh wheel and source archive matched 395 package files. The installed scanner reproduced the checkout's synthetic HTML and digest and passed both recovery paths on Linux. The final targeted run passed 136 tests and six subtests. These checks cannot resolve remaining distribution rights.
+
 ### Uncertain calls and reviewer handoff
 
 - The [hosted experiment checks](https://github.com/arjun-krishna1/shinx/actions/runs/50580563934) at `9a600ef7` passed 2,341 integration tests and six subtests. Clean installations on Linux, Windows and macOS each reported five saved calls, eleven new calls and **zero** new calls on export recovery. Every export verified.

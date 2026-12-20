@@ -101,6 +101,14 @@ python -I -S -B scripts/check_distributions.py dist-first/*.whl dist-first/*.tar
 
 The automated checker needs a clean checkout with symlink support. It verifies the layout, entry point, metadata, package bytes, license files, approved synthetic fixture and known private artifact paths without extracting the archives. It cannot detect all embedded identifiers, authenticate the build or determine redistribution rights.
 
+The checker requires a single `Wheel-Version` of the form `1.N`. This is the
+[archive format](https://packaging.python.org/en/latest/specifications/binary-distribution-format/),
+separate from the SHINX release number. Newer minor revisions remain eligible.
+The current compiled report viewer uses two bare `__SHINX_INSERT_HERE__`
+markers to test for and read the embedded digest. The checker requires both
+and rejects the example build's `window.` references. Recheck this assumption
+when changing the viewer build. This check does not execute the viewer.
+
 The original inspected wheel contained 27 distinct ZIP timestamps. Two in-memory builds of the same detached source with Flit 3.12.0, CPython 3.12.14 and the fixed epoch above gave identical bytes. Changing only the epoch changed the digest. The detached tree's README differed from the audited description, changing METADATA and RECORD. Its 387 package members matched the inspected wheel byte for byte. This is a controlled repeatability check, not independent reproduction of the original archive hash.
 
 The following check prints filenames and counts without unpacking or executing package code. Run it on the actual candidate. Compare the complete inventory with the reviewed source and inspect the replacement fixture against an approved synthetic-only reference. The check deliberately does not print contact values.

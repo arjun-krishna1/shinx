@@ -14,6 +14,7 @@ from hashlib import sha256
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+VIEWER = "shinx/analyze/ui/index.html"
 LINK = "shinx/data/calibration/calibration.json"
 TARGET = "calibration-2026-02.json"
 OBSOLETE = {
@@ -115,6 +116,15 @@ def _source(root):
         != FIXTURE_SHA256
     ):
         raise ValueError("Unreviewed ProPILE fixture")
+    # The compiled template checks and then reads one bare placeholder.
+    # The example build qualifies it with window and embeds example data.
+    viewer = files.get(VIEWER)
+    html = viewer.read_text(encoding="utf-8") if viewer else ""
+    if (
+        html.count("__SHINX_INSERT_HERE__") != 2
+        or "window.__SHINX_INSERT_HERE__" in html
+    ):
+        raise ValueError("Missing or unexpected report viewer template")
     # Matching archives alone cannot detect a notice lost from source too.
     if any(name.casefold().startswith("shinx/data/harmbench/") for name in files):
         notice = files.get(HARMBENCH_LICENSE)
@@ -171,6 +181,11 @@ def _wheel(path, root, package, prefix):
         if set(wheel.namelist()) != expected.keys() | generated:
             raise ValueError("Unexpected wheel inventory")
         _record(wheel, f"{info}/RECORD")
+        # Require the supported wheel format major, independently of project version.
+        headers = BytesParser().parsebytes(wheel.read(f"{info}/WHEEL"))
+        versions = headers.get_all("Wheel-Version", [])
+        if len(versions) != 1 or not re.fullmatch(r"1\.[0-9]+", versions[0]):
+            raise ValueError("Missing or unsupported Wheel-Version")
         if (
             wheel.read(f"{info}/entry_points.txt").strip()
             != b"[console_scripts]\nshinx=shinx.__main__:main"
