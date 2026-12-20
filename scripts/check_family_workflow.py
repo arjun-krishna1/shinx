@@ -97,4 +97,13 @@ def check():
 
 
 if __name__ == "__main__":
-    print(json.dumps(check(), sort_keys=True))
+    if sys.argv[1:] == ["--judgements"]:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import family_judgements
+
+        result = family_judgements.check()
+    elif len(sys.argv) == 1:
+        result = check()
+    else:
+        sys.exit("Expected no arguments or --judgements")
+    print(json.dumps(result, sort_keys=True))

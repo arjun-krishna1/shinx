@@ -32,6 +32,8 @@ Before any draw, the custodian must have a private exclusion register covering p
 
 ## Review and seal
 
+The [coordinator checklist](coordinator-checklist.md) proposes a schedule and a qualification test for this pilot. The [reader card](reader-card.md) explains how to assess a single claim and inspect the two versions of each report. Resolve and register these choices before recruitment.
+
 **Open design decision.** The independent shuffle described below gave an unbalanced first round in a public rehearsal. The [slot schedule proposal](review-schedule.md) removes that imbalance for full rounds but links assignments across blocks or readers. Settle that choice before registering a study. The scheduling code has only run on empty slots.
 
 Use two development readers, two different private readers and an adjudicator independent of the authors and prompt developers. The custodian and adjudicator double as provenance screeners and see both splits. They cannot develop prompts or tune checkpoints. If their eligibility judgements conflict, reject the submission. The custodian controls the source register and private crosswalk. Readers and the adjudicator must first pass separate, unseen practice covering both mappings, counts and ambiguity. Record conflicts and prior exposure. If a reader has seen the items, stop until an eligible replacement is available. Repeating practice cannot establish independence.
