@@ -71,3 +71,42 @@ def test_fair_site_masks_can_expose_the_requested_code():
         if name == "sparse":
             counts = Counter(row for row, _ in pairs)
             assert {row for row, n in counts.items() if n == 2} == {"WWEE"}
+
+
+def test_complete_maps_and_individual_routes_have_different_ceilings():
+    controls = maps.check()["complete_controls"]
+    expected = {
+        "site_conflicting": (32, 0),
+        "site_constant": (32, 1),
+        "site_even": (32, 8),
+        "code_hidden": (48, 4),
+        "value_hidden": (48, 4),
+        "both_hidden": (44, 2),
+        "oracle": (64, 16),
+    }
+    assert {k: (v["correct"], v["complete"]) for k, v in controls.items()} == expected
+    for score in controls.values():
+        counts = score["histogram"]
+        assert len(counts) == 5 and sum(counts) == 16
+        assert sum(i * n for i, n in enumerate(counts)) == score["correct"]
+        assert counts[4] == score["complete"]
+    assert controls["site_even"]["histogram"] == [8, 0, 0, 0, 8]
+    assert controls["site_constant"]["histogram"] == [1, 4, 6, 4, 1]
+
+
+def test_masked_controls_are_invariant_to_hidden_information(monkeypatch):
+    monkeypatch.setattr(maps, "_score_maps", lambda predict: predict)
+    for name, predict in maps._complete_controls().items():
+        groups = defaultdict(set)
+        for row, code, value in product(maps.MAPS, range(2), range(2)):
+            i = 2 * code + value
+            if name.startswith("site_"):
+                key = (row[:i] + row[i + 1 :], i)
+            else:
+                key = (
+                    row,
+                    None if name in ("code_hidden", "both_hidden") else code,
+                    None if name in ("value_hidden", "both_hidden") else value,
+                )
+            groups[key].add(predict(row, code, value))
+        assert all(len(answers) == 1 for answers in groups.values()), name

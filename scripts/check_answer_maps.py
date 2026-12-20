@@ -91,6 +91,49 @@ def _block_counts(pairs):
     )
 
 
+def _score_maps(predict):
+    """Histogram of correct routes per whole map, with four requests per map."""
+    histogram = [0] * 5
+    for row in MAPS:
+        hits = sum(
+            predict(row, code, value) == row[2 * code + value]
+            for code, value in product((0, 1), repeat=2)
+        )
+        histogram[hits] += 1
+    return dict(
+        correct=sum(hits * n for hits, n in enumerate(histogram)),
+        complete=histogram[4],
+        histogram=histogram,
+    )
+
+
+def _complete_controls():
+    """Use one fixed rule per mask throughout the full block."""
+
+    def even(row, code, value):
+        # The location is visible, but the requested site is not.
+        i = 2 * code + value
+        return "EW"[(row[:i] + row[i + 1 :]).count("W") % 2]
+
+    def conflicting(row, code, value):
+        # The first two guesses require the first pair to agree and disagree.
+        if code == 0:
+            return row[1] if value == 0 else ("E" if row[0] == "W" else "W")
+        return "E"
+
+    return {
+        "site_conflicting": _score_maps(conflicting),
+        "site_constant": _score_maps(lambda row, code, value: "E"),
+        "site_even": _score_maps(even),
+        "code_hidden": _score_maps(lambda row, code, value: row[value]),
+        "value_hidden": _score_maps(lambda row, code, value: row[2 * code]),
+        "both_hidden": _score_maps(
+            lambda row, code, value: "W" if row.count("W") > 2 else "E"
+        ),
+        "oracle": _score_maps(lambda row, code, value: row[2 * code + value]),
+    }
+
+
 def check():
     """Enumerate every balanced ordered split of equal size and check the examples."""
     result = {}
@@ -104,6 +147,7 @@ def check():
             raise ValueError("Example misses the best balanced split")
         result[str(size)] = dict(example=example, histogram=histogram)
     result["blocks"] = {name: _block_counts(pairs) for name, pairs in _blocks().items()}
+    result["complete_controls"] = _complete_controls()
     return result
 
 

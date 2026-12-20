@@ -80,3 +80,46 @@ giving two correct routes out of four at best.
 These blocks check one masked request at a time. Neither design tests
 transfer between disjoint map sets. Repeating a block under fresh names
 still repeats its underlying assignments.
+
+## Can a shortcut pass all four requests on one map?
+
+Yes. In the complete block, a rule that cannot see the required site can
+get every route right on **eight of 16 maps**. Another can fail on every
+map with exactly the same individual accuracy. Read both totals before
+interpreting success on a whole task.
+
+The script reports these examples in `complete_controls`. Each row uses
+a fixed deterministic rule, sees only the current masked request and
+returns E or W. Hiding a request field leaves all four sites visible.
+A map passes if all four routes are correct. The last
+column counts maps with zero through four hits, in that order.
+
+| Hidden information | Rule | Routes / 64 | Maps / 16 | Hit distribution |
+| --- | --- | ---: | ---: | --- |
+| Required site | Conflicting guesses | 32 | 0 | 0, 4, 8, 4, 0 |
+| Required site | Always E | 32 | 1 | 1, 4, 6, 4, 1 |
+| Required site | Make the number of W sites even | 32 | 8 | 8, 0, 0, 0, 8 |
+| Requested code | Use FARO for either code | 48 | 4 | 0, 0, 4, 8, 4 |
+| Supplied value | Use the first value for either value | 48 | 4 | 0, 0, 4, 8, 4 |
+| Both request fields | Most frequent site, E on ties | 44 | 2 | 0, 0, 6, 8, 2 |
+| Nothing | Look up the site | 64 | 16 | 0, 0, 0, 0, 16 |
+
+**Why the limits hold.** Each hidden site leaves two possible maps with
+opposite correct answers. Every binary rule therefore gets exactly 32
+routes right and can complete at most eight maps. Choosing the missing
+letter that makes the total W count even passes every even map. For the
+conflicting rule, guess the second letter for the first site, the opposite
+of the first for the second site and E elsewhere. Getting both of the first
+two right would require those letters to agree and disagree.
+
+With the code hidden, both codes must have identical patterns to pass.
+With the value hidden, each code must have two identical sites. Each
+condition holds on four maps. In either mask, 16 of the 32 indistinguishable
+request pairs agree, and the remaining pairs permit only one correct answer
+each. With both fields hidden, only the two uniform maps can pass. A majority
+vote earns four hits on each of those, three on eight maps and two on six.
+
+These are upper bounds for the specified views of a single request. Seeing
+other requests, remembering prior answers or using request order can change
+them. A high map count alone cannot demonstrate that a system read the
+requested site. The 64 routes also share maps and are dependent.
