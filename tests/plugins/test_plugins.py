@@ -3,6 +3,7 @@
 
 import importlib
 import inspect
+import json
 import pytest
 
 import shinx._plugins
@@ -16,11 +17,23 @@ for plugin_type in shinx._plugins.PLUGIN_TYPES:
     ]
 
 
+@pytest.fixture(scope="module")
+def bundled_plugins():
+    # A refreshed user cache can hide stale flags in the distributed file.
+    path = _config.transient.package_dir / "resources/plugin_cache.json"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 @pytest.mark.parametrize("classname", PLUGINS)
-def test_plugin_structure(classname):
+def test_plugin_structure(classname, bundled_plugins):
 
     m = importlib.import_module("shinx." + ".".join(classname.split(".")[:-1]))
     c = getattr(m, classname.split(".")[-1])
+
+    cached = bundled_plugins[classname.partition(".")[0]][classname]["active"]
+    assert (
+        type(cached) is bool and cached is c.active
+    ), f"Stale active flag for {classname}"
 
     # extra dependency modules is a list
     assert hasattr(c, "extra_dependency_names") and isinstance(

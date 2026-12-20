@@ -15,6 +15,46 @@ lost from all three inputs together. Review any notice change before
 updating the digest. This check does not determine which materials the
 license covers or establish permission to redistribute them.
 
+## Can a release omit the four excerpt collections?
+
+A private Linux rehearsal started from `238ff4f7`. It omitted the four
+[remaining collections](data-inventory.md#remaining-leakreplay-excerpts),
+replaced the embedded examples with fictional text and required local
+UTF-8 rows with one trigger and one masked passage. It disabled automatic
+selection for all 16 LeakReplay classes. This was an isolated build.
+The current source and its default packages still include the four files.
+
+The direct wheel and the wheel built from the source archive were
+byte-identical. Both archive formats matched the staged tree's 391
+package files. A clean CPU installation checked 180 distributions.
+All 16 class names remained selectable. An exact selection with no local
+data exited with status 2. With two fictional rows, the blank target gave
+two completed attempts with the expected triggers and source labels.
+The seeded job-status HTML and aggregate matched the ordinary installation.
+Installed export recovery and uncertain dispatch checks passed.
+
+**Compatibility cost.** Automatic selection fell from 97 to 89 probes.
+The training-data tag went from nine to one. Only LeakReplay membership
+changed in the selectors checked. The focused distribution and probe run
+passed 263 tests. The eight uncapped classes skipped the cap test as
+designed. The exercise cannot establish equivalence on historical inputs.
+
+**Two pitfalls.** A newer user cache with the old flags passed the module
+and timestamp checks. A simulated tag selection then reached the local
+reader eight times. Enforcing explicit names in the effective selection
+before reading any files stopped all eight attempts. An unconditional
+error for the bare module also broke mixed selections with
+`--skip_unknown`. Passing inactive names to the usual selection check
+preserved the four unrelated probes in that example.
+
+Before adopting a change, specify how saved configuration can request
+local data, document the new defaults and test both an upgrade and a
+rollback with the same user cache. Run the full scanner matrix on the
+candidate. Keep reports private because they may contain local passages.
+The [plugin test](../tests/plugins/test_plugins.py) now compares each
+enumerated class with its shipped activation flag. It cannot establish
+what an older user cache will select.
+
 ## Literature subset check
 
 The current archive checks require the four
