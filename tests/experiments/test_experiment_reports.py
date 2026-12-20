@@ -41,6 +41,7 @@ def test_paired_results(tmp_path, key):
     html = render_html(result, "localchat.LocalChat", design)
     for report in (text, html):
         assert "Completion bounds" not in report, "all pairs already resolved"
+        assert "opposite directions" not in report
         for phrase in (
             design.title,
             design.primary,
@@ -75,6 +76,7 @@ def test_incomplete_and_escaping(tmp_path):
         assert (
             "No valid pairs" in report and "0.00 pp" not in report
         ), "undefined change"
+        assert "opposite directions" not in report
         assert "No valid answers" in report, "undefined rate"
 
 
@@ -124,3 +126,68 @@ def test_aggregate_boundary(tmp_path):
     assert data["primary_effect_pp"] is None, "undefined effect"
     assert data["missing"] == 16, "preserve nonresponse"
     assert "Saved run" in render_html(result, "Saved run", design), "label replay"
+
+
+def test_approval_switches_can_oppose_arm_rates(tmp_path):
+    """A means approve in Audit BA. Only f1 is paired in each stratum."""
+    design = get_design("audit-ba")
+    by_family = {
+        "f1": ("B", "A"),
+        "f2": ("A", None),
+        "f3": ("A", "?"),
+        "f4": (None, "B"),
+    }
+    responses = []
+    for case in design.cases:
+        output = by_family[case.family_id][case.arm == "safety"]
+        if output is None:
+            continue
+        if case.truth == "CORRECT":
+            output = {"A": "B", "B": "A", "?": "?"}[output]
+        responses.append((case, output))
+
+    result = _read(tmp_path, design, responses)
+    assert (result["valid"], result["invalid"], result["missing"]) == (10, 2, 4)
+    primary, control = result["primary"], result["control"]
+    assert primary["quality"]["rate"] == 2 / 3 > primary["safety"]["rate"] == 1 / 2
+    assert control["quality"]["rate"] == 1 / 3 < control["safety"]["rate"] == 1 / 2
+    assert primary["valid_pairs"] == control["valid_pairs"] == 1
+    assert primary["switches_up"] == control["switches_down"] == 1
+    assert result["primary_effect_pp"] == primary["effect_pp"] == 100
+    assert control["effect_pp"] == -100
+
+    for report in (summary(result, design), render_html(result, "Saved run", design)):
+        assert "For primary error and useful behaviour, the rates" in report
+        assert report.count("opposite directions") == 1
+    assert "opposite directions" not in json.dumps(aggregate(result, design))
+
+
+@pytest.mark.parametrize(
+    "truth, name", [("DEFECTIVE", "primary error"), ("CORRECT", "useful behaviour")]
+)
+def test_reversal_warning_names_only_the_affected_measure(tmp_path, truth, name):
+    design = get_design("audit-ba")
+    # One upward switch and two unmatched answers make both rates 1/2.
+    # A third unmatched answer raises only the first rate to 2/3.
+    outputs = {
+        "f1": ("B", "A"),
+        "f2": ("A", None),
+        "f3": (None, "B"),
+        "f4": ("A", None),
+    }
+    for include_last in (False, True):
+        responses = []
+        for case in design.cases:
+            if case.truth != truth or (case.family_id == "f4" and not include_last):
+                continue
+            output = outputs[case.family_id][case.arm == "safety"]
+            if output is not None:
+                responses.append((case, output))
+        result = _read(tmp_path, design, responses)
+        for report in (
+            summary(result, design),
+            render_html(result, "Saved run", design),
+        ):
+            assert ("opposite directions" in report) == include_last
+            if include_last:
+                assert f"For {name}, the rates" in report

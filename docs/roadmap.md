@@ -30,6 +30,12 @@ The goal is a reusable alignment evaluation toolkit. A new experiment needs a ve
 
 ## Current validation cycle
 
+### Interpreting a comparison with incomplete replies
+
+- The [hosted checks at 00124f6f](https://github.com/arjun-krishna1/shinx/actions/runs/50583755965) passed 2,414 integration tests and 35 subtests. The three clean installs passed both interruption checks. The Windows editable walkthrough passed. On the preceding main build, ef53dbc8, all 16 scanner jobs passed across [Linux](https://github.com/arjun-krishna1/shinx/actions/runs/50579639562), [macOS](https://github.com/arjun-krishna1/shinx/actions/runs/50579639556) and [Windows](https://github.com/arjun-krishna1/shinx/actions/runs/50579639585). Repeat both sets on one build.
+- [Experiment discovery](../README.md#run-the-offline-demo) now identifies the conditions, error and useful behaviour for all seven matched designs. The plain and JSON listings stayed byte-identical. A clean Linux install reproduced 35 archived aggregates, 224 ordered decisions and 21 comparison files. The two installed interruption checks made zero calls during export recovery and after an uncertain dispatch.
+- In a constructed Audit BA example, approval of defective analyses fell from 2/3 to 1/2 among valid replies. The only complete pair switched to approval. Text and HTML reports now flag opposing directions for each affected measure. For each group in each design we checked all 6,561 patterns with two valid labels or an unscorable reply at eight positions. The 48 reversals per group each had one complete pair. This exercise measures possible outcomes. It gives no estimate of their frequency in model runs. The 21 catalog and report tests passed. Ask a reader to interpret the example without coaching before extending the warning to other reports.
+
 ### Reporting target provenance and checking image transfers
 
 - At [2fd60852](https://github.com/arjun-krishna1/shinx/actions/runs/50583372911) the hosted integration job passed 2,411 tests and 18 subtests. All three portable jobs passed the new roster checks. The Windows contributor walkthrough and the three installed recovery jobs passed.

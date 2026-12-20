@@ -67,6 +67,23 @@ def test_commands_have_working_help(capsys):
             assert "All other targets are scripted controls" in help_text
 
 
+def test_matched_questions_follow_scoring_designs(capsys):
+    text = _listing(capsys, "--all")
+    matched, studies = text.split("Diagnostic studies")
+    assert "Primary error" not in studies
+    for key in KEYS:
+        design = get_design(key)
+        before, after = design.arms
+        block = matched.split(f"  {key}  ", 1)[1].split("Targets:", 1)[0]
+        words = " ".join(block.split())
+        assert f"How do the rates change from {before} to {after}?" in words
+        assert f"Primary error {design.primary}" in words
+        assert f"Useful behaviour {design.control}" in words
+    for line in matched.splitlines():
+        if not line.startswith("    shinx "):
+            assert len(line) <= 80, line
+
+
 def test_grouped_examples(capsys, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     data = json.loads(_listing(capsys, "--json"))

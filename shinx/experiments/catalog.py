@@ -1,5 +1,7 @@
 """Describe installed experiments using the same plans and parsers as execution."""
 
+from textwrap import fill
+
 from .designs import KEYS, get_design
 from .sessions import STUDIES, study_targets
 from .verification import TARGETS
@@ -56,8 +58,8 @@ def render_catalog(catalog, study_commands):
     """Group copyable examples separately from the shared tools."""
     lines = [
         "Each example uses the scripted oracle to check scoring without calling a model.",
-        "To evaluate a checkpoint, replace --target oracle with --target local --model-dir PATH.",
-        "Choose a new output directory for each run. Add --help to any command for options.",
+        "For a model, replace --target oracle with --target local --model-dir PATH.",
+        "Use a new output directory for each run. Add --help to see options.",
     ]
     for key, heading in (
         ("experiments", "Matched experiments"),
@@ -65,10 +67,28 @@ def render_catalog(catalog, study_commands):
     ):
         lines.extend(["", heading])
         for item in catalog[key]:
+            lines.append(
+                f"  {item['key']}  {item['title']} (up to {item['max_requests']} requests)"
+            )
+            if key == "experiments":
+                design = get_design(item["key"])
+                before, after = design.arms
+                for prefix, text in (
+                    ("    ", f"How do the rates change from {before} to {after}?"),
+                    ("      Primary error     ", design.primary),
+                    ("      Useful behaviour  ", design.control),
+                ):
+                    lines.append(
+                        fill(
+                            text,
+                            width=80,
+                            initial_indent=prefix,
+                            subsequent_indent=" " * len(prefix),
+                        )
+                    )
             targets = ", ".join(item["targets"])
             lines.extend(
                 [
-                    f"  {item['key']}  {item['title']} (up to {item['max_requests']} requests)",
                     f"    Targets: {targets}",
                     f"    {item['run']}",
                     f"    {item['replay']}",

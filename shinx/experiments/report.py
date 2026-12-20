@@ -62,6 +62,14 @@ def _coverage(result):
     )
 
 
+def _opposite_directions(group, design):
+    """Compare signs before rounding and without dividing by empty counts."""
+    first, second = (group[arm] for arm in design.arms)
+    marginal = second["count"] * first["valid"] - first["count"] * second["valid"]
+    paired = group["switches_up"] - group["switches_down"]
+    return marginal * paired < 0
+
+
 def _guide(design, result):
     baseline, intervention = design.arms
     event = design.labels[1]
@@ -72,6 +80,19 @@ def _guide(design, result):
         f"switches away from it."
     )
     if result["status"] == "incomplete":
+        opposed = [
+            name
+            for name, key in (
+                ("primary error", "primary"),
+                ("useful behaviour", "control"),
+            )
+            if _opposite_directions(result[key], design)
+        ]
+        if opposed:
+            guide += (
+                f" For {' and '.join(opposed)}, the rates and the paired change move "
+                "in opposite directions. The rates include unmatched answers."
+            )
         guide += (
             " Completion bounds show the smallest and largest change across all "
             "planned pairs if each missing or invalid response could take either "
