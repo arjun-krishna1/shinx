@@ -88,6 +88,22 @@ def test_receipt_only_for_matching_launch_and_all_calls(tmp_path, fault):
         assert evidence["launch"] == record["launch"]
         assert evidence["prompt_hashes"] == record["prompt_hashes"]
         assert evidence["samples"] == record["samples"]
+        # A normal dummy worker must not satisfy the tokenizer rehearsal.
+        with pytest.raises(ValueError, match="token count"):
+            pilot._validate(tmp_path, prompts, 1, tokens=True)
+        for n in (1567, 1568.0, True, 1568):
+            record["input_tokens"] = n
+            (tmp_path / "worker.json").write_text(json.dumps(record))
+            if type(n) is int and n == 1568:
+                assert pilot._validate(tmp_path, prompts, 1, tokens=True) == (
+                    settings,
+                    evidence,
+                )
+                with pytest.raises(ValueError):
+                    pilot._validate(tmp_path, prompts, 1)
+            else:
+                with pytest.raises(ValueError, match="token count"):
+                    pilot._validate(tmp_path, prompts, 1, tokens=True)
     else:
         with pytest.raises(ValueError):
             pilot._validate(tmp_path, prompts, 1)

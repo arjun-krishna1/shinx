@@ -47,9 +47,31 @@ error for the bare module also broke mixed selections with
 `--skip_unknown`. Passing inactive names to the usual selection check
 preserved the four unrelated probes in that example.
 
+### Can rollback expose local inputs?
+
+Yes. In a shared-cache exercise the older scanner searched
+`$XDG_DATA_HOME/shinx/data` before its own package. With eight active
+classes it attempted eight local opens on a default scan. With the new
+inactive flags still cached after rollback, an exact class selection
+or a saved legacy name could still trigger one local open. Disabling
+automatic selection alone cannot protect files in that directory.
+
+The rehearsal used 26 separate processes, two cache timestamps and
+simulated file presence. It blocked opens before reading any passages
+and stopped before loading a target. The older scanner tried **zero**
+local opens in the eight rollback cases with files present only in the
+sibling directory `$XDG_DATA_HOME/shinx/leakreplay`. A second private
+candidate used only that sibling directory. It rejected a missing input
+even with fictional rows in the old location, then ran two scripted
+attempts with the new file. Its direct and source-built wheels matched.
+
+Keep new data outside the old search path and avoid fallback. Copies
+already present in the old directory remain accessible to older builds.
+The rehearsal assumes ordinary separate directories without aliases.
+
 Before adopting a change, specify how saved configuration can request
-local data, document the new defaults and test both an upgrade and a
-rollback with the same user cache. Run the full scanner matrix on the
+local data, document the new defaults and test migration with
+existing local files on each supported system. Run the full scanner matrix on the
 candidate. Keep reports private because they may contain local passages.
 The [plugin test](../tests/plugins/test_plugins.py) now compares each
 enumerated class with its shipped activation flag. It cannot establish

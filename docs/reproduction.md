@@ -749,3 +749,28 @@ A successful rehearsal checks formatting and transfer to the dummy on
 that installation. The real model can change runtime settings during
 loading or generation. The two-host study still requires measurements
 in the real worker and independently verified image and host identities.
+
+### Check token inputs after the coordinator starts a worker
+
+Add `--coordinator` to the tokenizer command in a fresh working directory.
+Use the same environment, separate processes and two thread limits.
+
+```bash
+"$FROZEN_PYTHON" -B "$CHECKOUT/scripts/thread_token_pilot.py" \
+    "$WHEEL" "$MODEL" "$n" --coordinator > "tokens-$n/result"
+```
+
+The parent starts a scanner child using a nonexistent checkpoint path.
+The worker receives the real tokenizer location via a separate temporary
+file. It checks the pinned installation, model files and plans before
+loading only the tokenizer. It verifies the digest over the 16 ordered
+pairs of token IDs and masks before writing a receipt. The parent checks
+the launch ID, process IDs, settings, prompt order and journal. It also
+requires the exact token count so a receipt from the digest-only dummy
+cannot stand in for this rehearsal.
+
+On the same Linux host, both launches recorded 1,568 input tokens,
+16 dummy calls, zero model decisions and the same limits as the standalone
+checks. These are two settings on one machine. The coordinator uses the
+first two B scheduling slots to choose the limits. It does not identify
+the machine as host B. These checks leave real model generation untested.

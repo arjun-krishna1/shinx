@@ -109,3 +109,61 @@ def test_fail_before_recording_changed_inputs(monkeypatch, target, issue):
     with pytest.raises(SystemExit, match="handoff"):
         target.generate(**inputs, **options)
     assert not target.samples and not target.rows and not target.prompt_hashes
+
+
+@pytest.mark.parametrize("drift", [False, True])
+def test_token_worker_receipt_requires_full_digest(
+    tmp_path, monkeypatch, target, drift
+):
+    import os
+    import sys
+    from scripts import thread_launch_pilot as launch
+
+    run = tmp_path / "run"
+    (run / "raw").mkdir(parents=True)
+    (run / "raw/.launch").write_text("demo")
+    (tmp_path / "tokenizer.json").write_text('["wheel","tokenizer"]')
+    monkeypatch.setenv("SHINX_SCAN_LAUNCH", "demo")
+    monkeypatch.setenv("SHINX_SCAN_JOURNAL_DIR", str(run))
+    monkeypatch.setattr(
+        sys,
+        "orig_argv",
+        [
+            "python",
+            "-m",
+            "shinx.experiments.scan_worker",
+            "--target_name",
+            str(tmp_path / "dummy-no-checkpoint"),
+        ],
+    )
+    with pytest.raises(ValueError, match="guard"):
+        launch._hook(tmp_path, os.getppid(), 2, tokens=True)
+    adapter = SimpleNamespace()
+    monkeypatch.setitem(
+        sys.modules, "shinx.generators.localchat", SimpleNamespace(LocalChat=adapter)
+    )
+    monkeypatch.setitem(sys.modules, "thread_token_pilot", pilot)
+    monkeypatch.setattr(
+        pilot, "_tokenizer", lambda *_: (target.torch, target.tokenizer, target.prompts)
+    )
+    seen = []
+    monkeypatch.setattr(launch, "_guard", seen.append)
+    launch._hook(tmp_path, os.getppid(), 2, "offline", tokens=True)
+    assert seen == ["offline"]
+    worker, backend = adapter._backend
+    assert worker is backend
+    receipt = tmp_path / "worker.json"
+    for prompt in worker.prompts[:-1]:
+        worker.generate(**prepare(worker, prompt), **pilot.OPTIONS)
+    assert not receipt.exists()
+    last = prepare(worker, worker.prompts[-1])
+    if drift:
+        monkeypatch.setattr(pilot, "AUDIT_INPUTS", "0" * 64)
+        with pytest.raises(ValueError, match="Token inputs"):
+            worker.generate(**last, **pilot.OPTIONS)
+        assert not receipt.exists()
+    else:
+        worker.generate(**last, **pilot.OPTIONS)
+        record = json.loads(receipt.read_bytes())
+        assert record["input_tokens"] == 32 and record["launch"] == "demo"
+        assert len(record["samples"]) == 16

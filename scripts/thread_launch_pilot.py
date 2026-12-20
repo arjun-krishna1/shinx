@@ -12,6 +12,8 @@ from random import Random
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+_AUDIT_TOKEN_COUNT = 1568
+
 # Exact LF-normalized network guard from the experiments workflow.
 _GUARD = "59e4991b299af20250612b41bb10fe76b07613ddb789ecfce484f25afd2fc3ed"
 
@@ -29,7 +31,7 @@ def _guard(module=None):
     return path
 
 
-def _hook(root, parent, budget, load_guard=None):
+def _hook(root, parent, budget, load_guard=None, *, tokens=False):
     """Run only in the scanner child, after the existing network guard."""
     if os.getppid() != parent or sys.orig_argv[1:3] != [
         "-m",
@@ -44,20 +46,35 @@ def _hook(root, parent, budget, load_guard=None):
         or sys.orig_argv[-2:] != ["--target_name", str(root / "dummy-no-checkpoint")]
     ):
         raise ValueError("Unexpected launch")
-    if load_guard is not None:
+    if tokens:
+        if load_guard is None:
+            raise ValueError("Missing tokenizer guard")
+        _guard(load_guard)
+        from thread_token_pilot import _TokenDummy as Target, _tokenizer
+
+        wheel, model = map(Path, json.loads((root / "tokenizer.json").read_bytes()))
+        torch, tokenizer, prompts = _tokenizer(wheel, model)
+        extra = (tokenizer, prompts)
+    elif load_guard is not None:
         _guard(load_guard)
         from thread_worker_init import intercept
 
         return intercept(root, parent, launch, budget, load_guard)
+    else:
+        from thread_worker_pilot import _Dummy as Target
 
-    from thread_worker_pilot import _Dummy
+        extra = ()
     from shinx.generators.localchat import LocalChat
-    import torch
 
-    class Observed(_Dummy):
+    if not tokens:
+        import torch
+
+    class Observed(Target):
         def generate(self, **kwargs):
             result = super().generate(**kwargs)
             if len(self.samples) == 16:
+                # Never write a tokenizer receipt for a drifted or partial sequence.
+                marker = {"input_tokens": self.verify()} if tokens else {}
                 with (root / "worker.json").open("x") as stream:
                     json.dump(
                         dict(
@@ -66,16 +83,17 @@ def _hook(root, parent, budget, load_guard=None):
                             worker=os.getpid(),
                             samples=self.samples,
                             prompt_hashes=self.prompt_hashes,
+                            **marker,
                         ),
                         stream,
                     )
             return result
 
-    dummy = Observed(torch, budget)
+    dummy = Observed(torch, budget, *extra)
     LocalChat._backend = (dummy, dummy)
 
 
-def _bootstrap(root, guard, budget, *, initialize=False):
+def _bootstrap(root, guard, budget, *, initialize=False, tokens=False):
     # Python normally logs and ignores sitecustomize exceptions. Stop instead.
     code = f"""import runpy, sys
 try:
@@ -87,8 +105,8 @@ try:
         from pathlib import Path
         from types import SimpleNamespace
         from thread_launch_pilot import _hook
-        child_guard = SimpleNamespace(**guard) if {initialize!r} else None
-        _hook(Path({str(root)!r}), {os.getpid()}, {budget}, child_guard)
+        child_guard = SimpleNamespace(**guard) if {initialize or tokens!r} else None
+        _hook(Path({str(root)!r}), {os.getpid()}, {budget}, child_guard, tokens={tokens!r})
 except BaseException:
     raise SystemExit(78) from None
 """
@@ -102,9 +120,13 @@ def _unique(pairs):
     return fields
 
 
-def _validate(root, prompts, budget):
+def _validate(root, prompts, budget, *, tokens=False):
     run = root / "run"
     record = json.loads((root / "worker.json").read_bytes(), object_pairs_hook=_unique)
+    if tokens:
+        count = record.pop("input_tokens", None) if type(record) is dict else None
+        if type(count) is not int or count != _AUDIT_TOKEN_COUNT:
+            raise ValueError("Missing or unexpected frozen Audit token count")
     if (
         type(record) is not dict
         or set(record) != {"parent", "worker", "launch", "samples", "prompt_hashes"}
@@ -222,7 +244,7 @@ def _coordinate(root):
     return status, prompts
 
 
-def _run(root, slot):
+def _run(root, slot, *, tokens=False):
     if __package__:
         from .thread_binding import _budget, receipt
     else:
@@ -232,7 +254,7 @@ def _run(root, slot):
     status, prompts = _coordinate(root)
     if status != 0:
         raise ValueError("Coordinator failed")
-    settings, record = _validate(root, prompts, budget)
+    settings, record = _validate(root, prompts, budget, tokens=tokens)
     plan = (root / "run/plan.jsonl").read_bytes()
     return settings, (plan, record, receipt(plan, slot, record))
 
@@ -252,7 +274,7 @@ def main():
     print(json.dumps(public))
 
 
-def _exercise(args):
+def _exercise(args, *, token_model=None):
     """Launch once. Only the dummy path returns private block evidence."""
     private = None
     if __package__:
@@ -267,12 +289,20 @@ def _exercise(args):
         settings = _settings(args.host, args.block)
         budget = int(settings["OMP_NUM_THREADS"])
         initialize = args.initialize_only is not None
-        if initialize:
+        tokens = token_model is not None
+        if initialize and tokens:
+            raise ValueError("Cannot combine initialization and tokenizer rehearsal")
+        if initialize or tokens:
             # Keep real inputs out of the scanner argv and manifest.
-            paths = [str(p.resolve()) for p in (args.wheel, args.initialize_only)]
-            (root / "inputs.json").write_text(json.dumps(paths), encoding="utf-8")
+            paths = [
+                str(p.resolve())
+                for p in (args.wheel, token_model if tokens else args.initialize_only)
+            ]
+            # The initialization hook must never receive a tokenizer-only path.
+            filename = "tokenizer.json" if tokens else "inputs.json"
+            (root / filename).write_text(json.dumps(paths), encoding="utf-8")
             os.environ["HF_HOME"] = str(root / "hf")
-        _bootstrap(root, guard, budget, initialize=initialize)
+        _bootstrap(root, guard, budget, initialize=initialize, tokens=tokens)
         os.environ.update(
             settings,
             PYTHONPATH=str(root),
@@ -300,6 +330,8 @@ def _exercise(args):
                             "Cannot confirm worker initialization. Check the offline guard, "
                             "frozen inputs, memory headroom and thread settings."
                         ) from None
+                elif tokens:
+                    observed, _ = _run(root, (args.host, args.block), tokens=True)
                 else:
                     observed, private = _run(root, (args.host, args.block))
     # Publish only after successful coordinator completion, validation and cleanup.
@@ -312,6 +344,8 @@ def _exercise(args):
         requested=budget,
         worker=observed,
     )
+    if tokens:
+        public["input_tokens"] = _AUDIT_TOKEN_COUNT
     return public, private
 
 

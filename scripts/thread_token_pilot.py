@@ -13,12 +13,12 @@ from tempfile import TemporaryDirectory
 
 if __package__:
     from . import thread_worker_pilot as worker
-    from .thread_launch_pilot import _guard
+    from .thread_launch_pilot import _guard, _exercise as _launch
     from .thread_rehearsal import _check_install, _inputs, _settings
 else:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import thread_worker_pilot as worker
-    from thread_launch_pilot import _guard
+    from thread_launch_pilot import _guard, _exercise as _launch
     from thread_rehearsal import _check_install, _inputs, _settings
 
 # Calculated directly from the pinned Qwen tokenizer on the shuffled public plan.
@@ -112,7 +112,7 @@ class _TokenDummy(worker._Dummy):
         return sum(len(row["input_ids"][0]) for row in self.rows)
 
 
-def _exercise(root, wheel, model, budget):
+def _tokenizer(wheel, model):
     _check_install(wheel, Path(find_spec("shinx").origin).parent)
     from shinx.experiments.designs import KEYS
 
@@ -125,6 +125,11 @@ def _exercise(root, wheel, model, budget):
     tokenizer = AutoTokenizer.from_pretrained(
         model, local_files_only=True, trust_remote_code=False
     )
+    return torch, tokenizer, prompts
+
+
+def _exercise(root, wheel, model, budget):
+    torch, tokenizer, prompts = _tokenizer(wheel, model)
     dummy = _TokenDummy(torch, budget, tokenizer, prompts)
     observed = worker._run(root / "dummy", budget, dummy=dummy)
     return dict(
@@ -141,10 +146,23 @@ def main():
     parser.add_argument("wheel", type=Path)
     parser.add_argument("model", type=Path)
     parser.add_argument("budget", type=int, choices=(1, 2))
+    parser.add_argument(
+        "--coordinator",
+        action="store_true",
+        help="Run the tokenizer dummy in the scanner child",
+    )
     args = parser.parse_args()
     _guard()
     if any(os.getenv(k) != v for k, v in _settings("B", args.budget).items()):
         parser.error("Set the requested offline process environment before startup")
+    if args.coordinator:
+        slot = argparse.Namespace(
+            wheel=args.wheel, host="B", block=args.budget, initialize_only=None
+        )
+        result, _ = _launch(slot, token_model=args.model)
+        _guard()
+        print(json.dumps(result))
+        return
     with TemporaryDirectory() as tmp:
         root = Path(tmp)
         os.environ.update(
