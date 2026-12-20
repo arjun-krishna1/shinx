@@ -14,6 +14,7 @@ from uuid import uuid4
 from .analysis import analyse
 from .catalog import add_command
 from .designs import KEYS, get_design
+from .family_report import family_report, report_error
 from .recovery import scan_bundle
 from .report import aggregate, render_html, summary
 from .sessions import STUDIES, _save, replay_session, run_session
@@ -334,7 +335,7 @@ def main(argv=None) -> int:
     replay.add_argument("report", type=Path)
     replay.add_argument(
         "--format",
-        choices=("text", "json", "html", "aggregate", "sensitivity"),
+        choices=("text", "json", "html", "aggregate", "sensitivity", "families"),
         default="text",
     )
     args = parser.parse_args(argv)
@@ -394,6 +395,12 @@ def main(argv=None) -> int:
             return 0
         if args.command == "run":
             result = _run(args, design)
+        elif args.format == "families":
+            try:
+                result = analyse(args.report, design.cases, design)
+            except (OSError, ValueError, RecursionError) as exc:
+                parser.error(report_error(exc))
+            print(_json(family_report(result, design)), end="")
         else:
             result = analyse(args.report, design.cases, design)
             if args.format == "json":

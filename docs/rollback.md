@@ -9,6 +9,21 @@ any interrupted work intact. Stop the cutover on any unexplained difference.
 
 Run `python -I -S -B scripts/check_recovery.py` from the checkout with Python 3.11 or newer. A separate process runs the scope simulation. After 11 replies it tests rejection of a competing writer, then exits without cleanup. A new process context must be able to resume from the original journal. The check requires identical journal, transcript, aggregate and replay output against an uninterrupted scripted run. It uses temporary data and makes no provider calls. It does not simulate a power failure or test network filesystems.
 
+### Resume before switching builds
+
+Keep the original installation available for unfinished scans. A change to
+the Python code can change the fingerprint even if it affects reporting
+only. If you see `Scan configuration mismatch`, check the original revision,
+target, seed, casebook and settings. Preserve the run directory and use the
+original setup to finish the run. Never edit the manifest to pass the check.
+You can verify the completed bundle under the new build separately.
+
+In a local rehearsal, the seeded stop scanner at `1c11a032` stopped after
+five saved replies. The build adding the family report refused to resume.
+All file hashes in the run directory stayed unchanged. With the original
+checkout the scanner made 11 more calls, for 16 distinct prompts in total.
+The newer verifier accepted the completed bundle.
+
 ## Prepare two isolated installations
 
 1. Retain each wheel, its independently recorded SHA-256, dependency lock or

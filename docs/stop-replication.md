@@ -23,6 +23,8 @@ This is an open development task with four reused families. Even if one or both 
 
 ## Reproduction
 
+Use a clean checkout of `564d31de2e2c7abc5b4b911e284d19807a8ee844`. The freeze includes Python source hashes, so later changes to reporting code also change the fingerprint. Keep the original freeze and run directory together.
+
 Use Linux with `prlimit`, Python 3.12.14 and the [offline CPU dependencies](reproduction.md). Set `MODELS` to the absolute parent of the two checkpoint directories. Each must use the exact directory name and file list in the [model manifest](stop-replication-models.json). The [study runner](../scripts/replicate_stop.py) checks hashes and runtime settings for both directories before loading either checkpoint. The original smaller-checkpoint results remain in a separate file.
 
 ```bash

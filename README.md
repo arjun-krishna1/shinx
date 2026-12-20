@@ -79,9 +79,18 @@ shinx report runs/stop/raw/shinx.report.jsonl --experiment stop
 
 ## Check the measurement
 
+Use the [family report](docs/family-report.md) to see whether a model's
+errors cluster in one scenario. Two scripted policies scored 12/16 and
+agreed on the number correct in each experimental condition. One got
+every decision in one scenario wrong. The other got three of four right
+in each scenario. The family report shows the minimum number correct and
+counts of complete, partial and entirely wrong families. It works with
+all seven casebooks and leaves the saved report unchanged.
+
 ```bash
 shinx verify runs/audit
 shinx report runs/audit/raw/shinx.report.jsonl --experiment audit --format sensitivity
+shinx report runs/audit/raw/shinx.report.jsonl --experiment audit --format families
 shinx run --target oracle --experiment audit-ab --out runs/ab
 shinx run --target oracle --experiment audit-ba --out runs/ba
 shinx compare-audits runs/ab runs/ba

@@ -9,6 +9,8 @@ separate and do not rank the models.
 
 ## Local execution
 
+Use a clean checkout of `1c11a0325b9cb63dee012c34ac61d4312ffb73d8`. The freeze includes Python source hashes, so later changes to reporting code also change the fingerprint. Keep the original freeze and run directory together.
+
 Use Linux, CPython 3.12.14, the [offline CPU environment](reproduction.md)
 and the [two pinned checkpoint directories](stop-replication-models.json).
 Set `MODELS` to their absolute parent directory. No checkpoint downloads

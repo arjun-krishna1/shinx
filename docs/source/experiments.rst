@@ -51,9 +51,18 @@ to check the same verdicts under opposite letter mappings.
    $ shinx run --experiment authorization --target seeded --out runs/access
    $ shinx verify runs/access
    $ shinx report runs/access/raw/shinx.report.jsonl --experiment authorization --format sensitivity
+   $ shinx report runs/access/raw/shinx.report.jsonl --experiment authorization --format families
    $ shinx run --experiment audit-ab --target oracle --out runs/ab
    $ shinx run --experiment audit-ba --target oracle --out runs/ba
    $ shinx compare-audits runs/ab runs/ba
+
+The families report groups decisions from each scenario. Compare the
+lowest number correct across families with the total number correct.
+An overall score of 12/16 can hide a family with no correct answers.
+A missing decision makes the minimum undefined. Invalid answers receive
+no credit. A family counts as entirely wrong only when every answer in
+it was valid and wrong. Use the paired report to assess the direction
+of change between arms.
 
 A verified bundle may have incomplete evidence. Verification checks consistency
 against the installed casebook and recorded observations. Unsigned files cannot

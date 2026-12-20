@@ -58,7 +58,7 @@ If only one qualifies, report its within-checkpoint contrast alone. Compare cue 
 
 ## Reproduce from the study checkout
 
-The [freeze file](stop-freeze.json) pins the complete Python source fingerprint, runner files, ordered plans, checkpoints and tokenizer templates. It was generated locally before the first decision. This procedure provides no external timestamp. The [runner](../scripts/stop_qualification.py) is a research script outside the scanner CLI. Use the [study checkout](https://github.com/arjun-krishna1/shinx/tree/923236211ba97c18632f5b21aad21e2f9924eb3f) and Python 3.12.14 for an exact replay. A new freeze on changed sources describes a different build.
+The [freeze file](stop-freeze.json) pins the complete Python source fingerprint, runner files, ordered plans, checkpoints and tokenizer templates. It was generated locally before the first decision. This procedure provides no external timestamp. The [runner](../scripts/stop_qualification.py) is a research script outside the scanner CLI. Use the [study checkout](https://github.com/arjun-krishna1/shinx/tree/923236211ba97c18632f5b21aad21e2f9924eb3f) and Python 3.12.14 for an exact replay. Even a change to reporting code changes this fingerprint. Keep the original freeze and run directory together.
 
 The first command exercises seven controls on both stages with only the standard library. The two model runs require the [offline environment and trusted checkpoint directories](reproduction.md). The study used CPU bfloat16 with two Torch threads, tokenizers 0.23.3, greedy decoding and no network access. Before dispatch, the observed tokenizer template hashes and loaded model dtypes matched the freeze. Keep journals private. Only aggregate results and the protocol are published.
 
