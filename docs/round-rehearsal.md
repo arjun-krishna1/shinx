@@ -43,7 +43,7 @@ With `oracle`, both readers should have four correct first exposures and twelve 
 - After lock four each reader directory gains a `pairs.jsonl` file with fresh IDs and eight left/right comparisons. The checker reconstructs the expected presentations and verifies each cue pair mechanically. The two files represent the same eight logical pairs. There is no reader judgement of the pairs.
 - Each receipt is the SHA-256 digest of the completed round count and the sorted mapping of relative file names to file digests, including issued worksheets, saved answers and any released pairs. Keep each receipt independently. The final check detects edits to earlier evidence when the original final receipt is available. Anyone able to rewrite both files and receipts can defeat this check. It provides no authentication, guarantees of independent reading or protection against concurrent writers. Use one writer and discard a rehearsal interrupted during a write.
 
-These public fixtures group pairs by family with the correct report first. Preserve this order for replay only. It gives away the verdict by row number. A future handoff needs a [separate pair shuffle](review-schedule.md#what-the-order-of-post-lock-pairs-reveals) and a new issue record.
+These public fixtures group pairs by family with the correct report first. Preserve this order for replay only. It gives away the verdict by row number. The [ordered return rehearsal](review-schedule.md#check-an-ordered-return-after-four-locks) uses a separate pair shuffle and new issue record. It preserves these earlier files.
 
 ## Interpret the counts
 

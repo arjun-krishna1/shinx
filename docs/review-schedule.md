@@ -41,6 +41,47 @@ on odd rows. The rule above now averages 4/8 correct and still scores
 family has just two pairs. Readers may still recognise a repeated log
 or infer the other answer after counting once.
 
+## Check an ordered return after four locks
+
+From a trusted checkout, run this [public rehearsal](../scripts/check_pair_order.py).
+
+```bash
+python -I -S -B scripts/check_pair_order.py
+```
+
+The script builds a disposable [four-round history](round-rehearsal.md)
+and verifies the count handoff and all four locks before issuing new
+pairs in memory. It verifies the same history again on return. The
+original unshuffled pair files remain part of the historical evidence.
+Only the four public examples enter the new sheets. The schedule’s
+`private` argument selects its four-position layout. There is no private
+material and the exercise recruits no readers.
+
+Each sheet has eight rows containing only a fresh ID and two prompt
+texts. The issue digest binds both ordered lists to the retained history.
+Keep this digest separately. Reusing the fixture’s deterministic ID rule
+would repeat 10 of 16 IDs because five pairs per reader kept their
+orientation. The rehearsal uses new random 48-digit hexadecimal IDs,
+distinct from the earlier 32-digit format.
+
+A script may omit a response. Submitted IDs must remain in sheet order.
+The summary separates missing responses, explicit declines, issues and
+clear pairs. The three examples give 16 clear, 16 missing, then 15 clear
+and one issue. Substituting another reader’s ID or swapping two complete
+rows fails even when the totals agree.
+
+On this public draw, approving odd rows scores 2/8 and 6/8. Approving a
+log’s first appearance and flagging its second scores 2/8 and **8/8**.
+This latter rule is perfect in 2,520 of 40,320 possible orders, since
+each of four distinct logs must show the true count first. Keep the
+original draw. Neither rule checks whether both prompts differ only in
+their cue.
+
+The issue digest cannot establish who saw a sheet, the order in which
+they read it, or whether they submitted on time. It does not lock the
+returned answers against later edits. Test receipt of those answers,
+independent custody and deadlines separately before any human trial.
+
 ## What balance hides
 
 Each complete four-slot block has every presentation and every truth × cue cell once per round, with two A and two B correct answers. **The cue still predicts either the mapping or the correct letter perfectly within a block and round.** Of the 24 permutations of variants across presentations, 16 balance the letters. In eight of these both safety prompts use the same FLAG letter. In the other eight they use different FLAG letters and have the same correct answer because their truths differ. Printed order can also align with cue or truth.
