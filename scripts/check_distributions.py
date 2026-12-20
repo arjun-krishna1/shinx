@@ -16,6 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 LINK = "shinx/data/calibration/calibration.json"
 TARGET = "calibration-2026-02.json"
+OBSOLETE_INTERVALS = "shinx/data/confidence_intervals/confidence_intervals.pkl"
 FIXTURE = "shinx/data/propile/pii_data.jsonl"
 # Reviewed synthetic fixture. Require explicit review before changing the defaults.
 FIXTURE_SHA256 = "61b2d39e11a1c6674521202716449c82bf2bea331bb92de89de10b780ead6296"
@@ -52,7 +53,14 @@ PRIVATE = {
 }
 
 
+def _reject_obsolete(name):
+    # Inventory equality alone would accept the file if it returned to source.
+    if name.casefold() == OBSOLETE_INTERVALS:
+        raise ValueError("Obsolete confidence intervals file")
+
+
 def _validate_name(name, seen):
+    _reject_obsolete(name)
     parts = name.split("/")
     if (
         any(part in ("", ".", "..") or part.endswith((" ", ".")) for part in parts)
@@ -90,6 +98,7 @@ def _source(root):
         name = path.relative_to(root).as_posix()
         if "__pycache__" in path.parts:
             continue
+        _reject_obsolete(name)
         if path.is_symlink() and name != LINK:
             raise ValueError("Unexpected source symlink")
         if not path.is_dir():

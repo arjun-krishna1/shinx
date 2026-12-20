@@ -4,6 +4,24 @@
 
 Review the [scanner dataset inventory](data-inventory.md) and [viewer notices](viewer-inventory.md) before distributing any current artifact. The previous audit below predates the viewer update.
 
+## Confidence interval resource check
+
+A [data inventory follow-up](data-inventory.md#change-since-the-pinned-inventory)
+removed one unused file from the candidate at the native detector viewer
+stage. The direct wheel and the wheel built from the source archive each
+passed the 389-file package check. Their 395 ZIP members agreed in content.
+The builds had different timestamps. Compared with the preceding candidate,
+the only absent entry was the obsolete file and its row in RECORD. The
+remaining 394 wheel members other than RECORD matched byte for byte. The
+source archive retained all 401 other regular files and one relative symlink.
+
+A fresh installation outside the checkout passed 106 tests for confidence
+intervals, metrics and evaluation. The seeded job-status run returned 16 valid
+decisions and the expected 50 percentage point increase. Verification reproduced
+its aggregate. A local suite of 172 relevant analysis, reporting, evaluator and
+distribution tests also passed. No package was published. Recheck the complete
+inventory after adding package modules or changing the viewer.
+
 ## Rebuilt artifacts
 
 At [c07979c7](https://github.com/arjun-krishna1/shinx/tree/c07979c7f79e1be9bc1fd99efb4dff33425c2282), two builds with `SOURCE_DATE_EPOCH=1700000000` produced identical wheels and identical source archives on Linux. Building from the unpacked source archive also reproduced the wheel byte for byte. Both the old and rebuilt wheels declare version `0.18.1rc1`. Identify them by digest.

@@ -2,6 +2,26 @@
 
 **Release decision pending.** The pinned SHINX tree contains 138 entries under `shinx/data`. Of these, 135 have the same Git object ID and mode as the corresponding NVIDIA garak entry. Republishing the inherited work still requires a separate permissions review. Prioritise the excerpt collections, community text, potentially sensitive fixtures and serialized assets before another public distribution.
 
+## Change since the pinned inventory
+
+New source archives and wheels omit one unused resource,
+`shinx/data/confidence_intervals/confidence_intervals.pkl`. The resulting
+tree has **137 entries in 48 groups**. The tables below describe the older
+pinned inventory. The resource remains in earlier Git revisions and archives.
+
+Commit `9bcef378d2d61dd1fa9e45952c9278cec44e69ef` added the 285,368-byte
+file. Migration preserved Git object `c163780f7d9ce2b84aef2a882630dbcc98f9dbeb`.
+A search of code, documentation and history found no producer or in-tree
+consumer. This review used metadata and text searches without deserialising
+the object. A user who supplies an explicit external path could have relied
+on it. Recheck any such custom configuration before upgrading.
+
+Both a direct wheel and a wheel built from the source archive omitted the
+resource. All other packaged file contents matched the previous candidate.
+The [archive checker](../scripts/check_distributions.py) rejects the old path
+in the package source and in either archive. See the [release checks](release-audit.md)
+for tests. This change does not settle permissions for other data.
+
 ## Scope and evidence
 
 | Tree | Revision | Data tree ID |

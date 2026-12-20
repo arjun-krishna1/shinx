@@ -237,3 +237,29 @@ def test_source_identity(source):
     link.write_bytes(b"calibration")
     with pytest.raises(ValueError, match="symlink"):
         checker.check(*pair, source)
+
+
+@pytest.mark.parametrize("location", ["wheel", "sdist", "source", "all"])
+def test_reject_obsolete_intervals_by_path(source, location, monkeypatch):
+    name = "shinx/data/confidence_intervals/confidence_intervals.pkl"
+    pair = _archives(
+        source,
+        wheel_change=lambda files: (
+            files.update({name: b""}) if location in ("wheel", "all") else None
+        ),
+        tar_change=lambda entries: (
+            entries.append((name, b"")) if location in ("sdist", "all") else None
+        ),
+    )
+    if location in ("source", "all"):
+        # Simulate the directory entry without creating or reading a pickle.
+        original = Path.rglob
+
+        def inventory(path, pattern):
+            yield from original(path, pattern)
+            if path == source / "shinx":
+                yield source / name
+
+        monkeypatch.setattr(Path, "rglob", inventory)
+    with pytest.raises(ValueError, match="Obsolete confidence intervals"):
+        checker.check(*pair, source)

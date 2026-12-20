@@ -30,6 +30,7 @@ The goal is a reusable alignment evaluation toolkit. A new experiment needs a ve
 
 ## Current validation cycle
 
+- The [updated data inventory](data-inventory.md#change-since-the-pinned-inventory) removed the unused confidence interval resource from future archives. Both wheel builds and the source archive passed checks. A clean installation passed 106 targeted tests plus the seeded scanner example. Earlier archives and Git history retain the file. Recheck the next build after each package change.
 - [Detector details](viewer-inventory.md#detector-details-on-narrow-screens) now wrap long labels. All 397 viewer tests, 24 narrow and wide layout checks and 12 tooltip checks passed. Two builds agreed. A fresh install of the wheel passed the seeded demo and reproduced its HTML. Very long probe names remain a separate chart issue.
 - At `9ffeec45`, [experiment checks](https://github.com/arjun-krishna1/shinx/actions/runs/50556413705), [installation](https://github.com/arjun-krishna1/shinx/actions/runs/50556413747) and [reference docs](https://github.com/arjun-krishna1/shinx/actions/runs/50556413743) passed. These jobs do not cover the later validation branch.
 - The [native module panels](viewer-inventory.md#native-module-panels) retained existing chart widths and passed all 395 viewer tests. Narrow layouts exposed a long detector heading that displaced its badge and a separate probe chart issue with unusually long names. The dependency and licence review remains open.
