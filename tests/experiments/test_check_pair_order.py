@@ -259,3 +259,42 @@ def test_issue_time_bound_at_release(locked):
         pairs.close(locked, *timed, entries, END, 240)
     with pytest.raises(ValueError):
         pairs.score(locked, *timed, entries)
+
+
+def test_conflicting_copies_need_the_original_closure(returned):
+    # Same issue, different reader at the cutoff. Each copy verifies on its own.
+    restart = history.custody._restart
+    first, second = pairs.READERS
+    copies, summaries = {}, {}
+    for reader in (first, second):
+        row = returned[3][reader][0]
+        row[0] = END
+        saved = pairs.close(*returned)
+        summary = restart(*returned, saved, stage=pairs.replay)
+        assert summary["initial"]["clear"] == 15 and summary["late_pairs"] == 1
+        copies[reader], summaries[reader] = saved, summary
+        row[0] = END - 1
+
+    # The all-timely hybrid matches both chosen reader receipts, but no closure.
+    assert summaries[first] == summaries[second]
+    mixed = {first: copies[second][first], second: copies[first][second]}
+    # Intentionally demonstrate why a new closure cannot replace retained evidence.
+    invented = pairs.close(*returned)
+    assert all(invented[k] == v for k, v in mixed.items())
+    assert pairs.replay(*returned, invented)["initial"]["clear"] == 16
+    for saved in copies.values():
+        with pytest.raises(ValueError, match="receipt"):
+            restart(
+                *returned, mixed | {"closure": saved["closure"]}, stage=pairs.replay
+            )
+
+    # A delayed receipt validates the original snapshot only at the original time.
+    returned[3][first][0][0] = END
+    retained = copies[first]
+    delayed = {k: v for k, v in retained.items() if k != first}
+    with pytest.raises(ValueError, match="receipt"):
+        pairs.replay(*returned, delayed)
+    delayed[first] = retained[first]
+    with pytest.raises(ValueError, match="receipt"):
+        pairs.replay(*returned[:4], END + 2, returned[-1], delayed)
+    assert restart(*returned, delayed, stage=pairs.replay) == summaries[first]

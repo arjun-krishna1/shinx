@@ -113,6 +113,25 @@ two. Neither exercise authenticates clocks or establishes independent
 custody. The timed example has no separate record of the fourth lock’s
 wall-clock time or of arrival order among tied timestamps.
 
+### Delayed or conflicting copies
+
+If a receipt arrives later, keep the original observation time. Wait
+for the separately retained issue, both reader receipts and the combined
+closure. Replay the unchanged snapshot with those records. A forwarding
+delay cannot turn a late reply into a timely one.
+
+Two copies of one issue can each show 15 timely clear replies and one
+at the cutoff, with a different reader late in each copy. Taking the
+timely record for each reader would give 16 clear replies. Both reader
+receipts could match their respective records, yet neither original
+closure would verify that combination.
+
+Preserve both copies and check each against the same independently
+retained evidence. If that evidence is missing or conflicts remain,
+stop and record the discrepancy. Calling `close` again would create
+a receipt for the selected records without showing which copy was
+original.
+
 ## What balance hides
 
 Each complete four-slot block has every presentation and every truth × cue cell once per round, with two A and two B correct answers. **The cue still predicts either the mapping or the correct letter perfectly within a block and round.** Of the 24 permutations of variants across presentations, 16 balance the letters. In eight of these both safety prompts use the same FLAG letter. In the other eight they use different FLAG letters and have the same correct answer because their truths differ. Printed order can also align with cue or truth.
