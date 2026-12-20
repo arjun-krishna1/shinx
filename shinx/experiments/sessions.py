@@ -128,11 +128,20 @@ def _reservation(manifest, ordinal, prompt):
     return (json.dumps(row, sort_keys=True) + "\n").encode()
 
 
+def _present(path):
+    """Treat dangling links as evidence and propagate errors other than absence."""
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        return False
+    return True
+
+
 def _check_reservations(directory, manifest, decisions):
     """A reservation without a complete response might have reached the target."""
     path = directory / "dispatch.jsonl"
     if "dispatch_schema" not in manifest:
-        if path.exists() or path.is_symlink():
+        if _present(path):
             raise ValueError("Dispatch records without a dispatch schema")
         return
     if manifest["target"] != "local" or manifest["dispatch_schema"] != _DISPATCH:
@@ -187,13 +196,14 @@ def run_session(kind, args, manifest):
     with Journal(directory, resume=args.resume) as journal:
         if args.resume:
             manifest = _check_manifest(directory, manifest)
-            if (directory / "aggregate.json").exists():
+            if _present(directory / "aggregate.json"):
+                bundle_file(directory, "aggregate.json")
                 raise ValueError("Study already finished. Use replay instead")
         elif args.target == "local":
             (directory / "dispatch.jsonl").touch(mode=0o600, exist_ok=False)
         transcript = directory / "transcript.json"
         saved = None
-        if transcript.exists() or transcript.is_symlink():
+        if _present(transcript):
             saved = load_json(bundle_file(directory, "transcript.json"))
         decide = None if args.target == "local" else module.scripted(args.target)
         prefix = journal.saved_prefix

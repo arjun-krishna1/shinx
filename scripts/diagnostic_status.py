@@ -57,14 +57,6 @@ def _protocol(root):
     return sessions._check_manifest(root, expected), module, run, maximum
 
 
-def _present(path):
-    try:
-        path.lstat()
-    except FileNotFoundError:
-        return False
-    return True
-
-
 def status(root):
     reason = "Check for a regular journal.jsonl. Preserve incomplete evidence."
     try:
@@ -87,8 +79,8 @@ def status(root):
             reason = "Journal differs from the protocol. Keep the original evidence."
             result = _reconstruct(run, manifest["seed"], rows)
             reason = "Incomplete or inconsistent exports. Preserve the directory."
-            transcript = _present(root / "transcript.json")
-            aggregate = _present(root / "aggregate.json")
+            transcript = sessions._present(root / "transcript.json")
+            aggregate = sessions._present(root / "aggregate.json")
             if aggregate and not transcript:
                 raise ValueError("missing transcript")
             if transcript:

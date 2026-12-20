@@ -10,12 +10,19 @@ import pytest
 from shinx.experiments import cli, sessions
 
 
-def inspect(root, state, action):
-    def snapshot():
-        return {p.name: (p.stat().st_mtime_ns, p.read_bytes()) for p in root.iterdir()}
+def snapshot(root):
+    return {
+        p.name: (
+            p.lstat().st_mtime_ns,
+            p.readlink() if p.is_symlink() else p.read_bytes(),
+        )
+        for p in root.iterdir()
+    }
 
+
+def inspect(root, state, action):
     # On Windows an active byte-range lock also prevents reading that byte.
-    before = None if action == "lock" else snapshot()
+    before = None if action == "lock" else snapshot(root)
     script = Path(__file__).resolve().parents[2] / "scripts/diagnostic_status.py"
     result = subprocess.run(
         [sys.executable, "-I", "-S", "-B", str(script), str(root)],
@@ -29,7 +36,7 @@ def inspect(root, state, action):
     assert set(value) == {"status", "action"}
     assert value["status"] == state and action in value["action"]
     if before is not None:
-        assert snapshot() == before
+        assert snapshot(root) == before
 
 
 def local(tmp_path, monkeypatch, command="scope"):
@@ -162,3 +169,29 @@ def test_zero_prefix(tmp_path, monkeypatch, interrupt_before_dispatch):
     inspect(root, "prefix", "budget")
     (root / "transcript.json").write_bytes(b"{}")
     inspect(root, "blocked", "exports")
+
+
+@pytest.mark.parametrize("phase", ["prefix", "export-only"])
+def test_dangling_aggregate_blocks_resume(
+    tmp_path, monkeypatch, interrupt_before_dispatch, phase
+):
+    root, args = local(tmp_path, monkeypatch)
+    if phase == "prefix":
+        with interrupt_before_dispatch(2):
+            cli.main(args)
+    else:
+        cli.main(args)
+        (root / "aggregate.json").unlink()
+    path = root / "aggregate.json"
+    try:
+        path.symlink_to("missing-export")
+    except (OSError, NotImplementedError):
+        pytest.skip("Requires symlink support")
+    inspect(root, "blocked", "exports")
+    before = snapshot(root)
+    monkeypatch.setattr(
+        sessions, "_local_decider", lambda _: pytest.fail("No target access")
+    )
+    with pytest.raises(SystemExit, match="^2$"):
+        cli.main([*args, "--resume"])
+    assert before == snapshot(root), "Preserve the link and existing evidence"
