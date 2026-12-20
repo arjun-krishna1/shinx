@@ -18,6 +18,9 @@ describe("TechniqueIntentPanel", () => {
 
   it("uses a single heatmap and inline details without duplicate taxonomy lists", () => {
     render(<TechniqueIntentPanel techniqueIntent={matrix} />);
+    expect(screen.getByRole("heading", { level: 2, name: "Technique × Intent" })).toBeVisible();
+    expect(screen.getByText(/techniques ·/)).toHaveAttribute("aria-live", "polite");
+    expect(screen.getByRole("button", { name: "About the heatmap" })).toBeEnabled();
     expect(
       screen.getByRole("grid", { name: "Technique by intent pass rates" }),
       "the matrix is the main view"

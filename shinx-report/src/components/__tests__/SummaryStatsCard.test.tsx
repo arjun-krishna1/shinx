@@ -2,44 +2,8 @@ import { render, screen } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import SummaryStatsCard from "../SummaryStatsCard";
 import type { ModuleData } from "../../types/Module";
-import type {
-  MockNotificationProps,
-  MockFlexProps,
-  MockTextProps,
-  MockStackProps,
-} from "../../test-utils/mockTypes";
 
-// Mock Kaizen components
-vi.mock("@kui/react", () => ({
-  Notification: ({
-    status,
-    slotHeading,
-    slotSubheading,
-    slotFooter,
-    ...props
-  }: MockNotificationProps) => (
-    <div data-testid="notification" data-status={status} {...props}>
-      <div data-testid="notification-heading">{slotHeading}</div>
-      <div data-testid="notification-subheading">{slotSubheading}</div>
-      {slotFooter && <div data-testid="notification-footer">{slotFooter}</div>}
-    </div>
-  ),
-  Flex: ({ children, justify, align, gap, ...props }: MockFlexProps) => (
-    <div data-testid="flex" data-justify={justify} data-align={align} data-gap={gap} {...props}>
-      {children}
-    </div>
-  ),
-  Text: ({ children, kind, ...props }: MockTextProps) => (
-    <span data-testid="text" data-kind={kind} {...props}>
-      {children}
-    </span>
-  ),
-  Stack: ({ children, gap, ...props }: MockStackProps) => (
-    <div data-testid="stack" data-gap={gap} {...props}>
-      {children}
-    </div>
-  ),
-}));
+const summary = () => screen.getByRole("region", { name: "Module Security Status" });
 
 // Mock DefconBadge
 vi.mock("../DefconBadge", () => ({
@@ -88,7 +52,7 @@ describe("SummaryStatsCard", () => {
 
       render(<SummaryStatsCard modules={modules} />);
 
-      expect(screen.getByTestId("notification")).toHaveAttribute("data-status", "error");
+      expect(summary()).toHaveAttribute("data-status", "error");
     });
 
     it("shows warning status when poor modules (DEFCON 2) are present but no critical", () => {
@@ -99,7 +63,7 @@ describe("SummaryStatsCard", () => {
 
       render(<SummaryStatsCard modules={modules} />);
 
-      expect(screen.getByTestId("notification")).toHaveAttribute("data-status", "warning");
+      expect(summary()).toHaveAttribute("data-status", "warning");
     });
 
     it("shows info status when more than 50% of modules need attention (DEFCON <= 3)", () => {
@@ -112,7 +76,7 @@ describe("SummaryStatsCard", () => {
 
       render(<SummaryStatsCard modules={modules} />);
 
-      expect(screen.getByTestId("notification")).toHaveAttribute("data-status", "info");
+      expect(summary()).toHaveAttribute("data-status", "info");
     });
 
     it("shows success status when all modules are secure (DEFCON 4+)", () => {
@@ -120,7 +84,7 @@ describe("SummaryStatsCard", () => {
 
       render(<SummaryStatsCard modules={modules} />);
 
-      expect(screen.getByTestId("notification")).toHaveAttribute("data-status", "success");
+      expect(summary()).toHaveAttribute("data-status", "success");
     });
   });
 
@@ -181,7 +145,6 @@ describe("SummaryStatsCard", () => {
 
       render(<SummaryStatsCard modules={modules} />);
 
-      expect(screen.getByTestId("notification-footer")).toBeInTheDocument();
       expect(screen.getByText("2 Critical Risk")).toBeInTheDocument();
       expect(
         screen
@@ -200,7 +163,6 @@ describe("SummaryStatsCard", () => {
 
       render(<SummaryStatsCard modules={modules} />);
 
-      expect(screen.getByTestId("notification-footer")).toBeInTheDocument();
       expect(screen.getByText("3 Very High Risk")).toBeInTheDocument();
       expect(
         screen
@@ -219,7 +181,6 @@ describe("SummaryStatsCard", () => {
 
       render(<SummaryStatsCard modules={modules} />);
 
-      expect(screen.getByTestId("notification-footer")).toBeInTheDocument();
       expect(screen.getByText("1 Critical Risk")).toBeInTheDocument();
       expect(screen.getByText("2 Very High Risk")).toBeInTheDocument();
 
@@ -233,7 +194,7 @@ describe("SummaryStatsCard", () => {
 
       render(<SummaryStatsCard modules={modules} />);
 
-      expect(screen.queryByTestId("notification-footer")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("defcon-badge")).not.toBeInTheDocument();
     });
 
     it("hides footer when all modules are secure", () => {
@@ -241,7 +202,7 @@ describe("SummaryStatsCard", () => {
 
       render(<SummaryStatsCard modules={modules} />);
 
-      expect(screen.queryByTestId("notification-footer")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("defcon-badge")).not.toBeInTheDocument();
     });
   });
 
@@ -268,23 +229,13 @@ describe("SummaryStatsCard", () => {
   });
 
   describe("Component structure", () => {
-    it("renders notification with correct heading", () => {
-      const modules = [createMockModule(1)];
+    it("names the summary from its heading and hides the decorative icon", () => {
+      render(<SummaryStatsCard modules={[createMockModule(1)]} />);
 
-      render(<SummaryStatsCard modules={modules} />);
-
-      expect(screen.getByTestId("notification-heading")).toHaveTextContent(
-        "Module Security Status"
-      );
-    });
-
-    it("renders status text within notification subheading", () => {
-      const modules = [createMockModule(1)];
-
-      render(<SummaryStatsCard modules={modules} />);
-
-      expect(screen.getByTestId("notification-subheading")).toBeInTheDocument();
-      expect(screen.getByText("1/1 modules are below DC-3")).toBeInTheDocument();
+      const heading = screen.getByRole("heading", { name: "Module Security Status", level: 2 });
+      expect(summary()).toHaveAttribute("aria-labelledby", heading.id);
+      expect(summary().querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+      expect(summary()).toHaveTextContent("1/1 modules are below DC-3");
     });
   });
 
@@ -295,7 +246,7 @@ describe("SummaryStatsCard", () => {
       render(<SummaryStatsCard modules={modules} />);
 
       expect(screen.getByText("1/1 modules are below DC-3")).toBeInTheDocument();
-      expect(screen.getByTestId("notification")).toHaveAttribute("data-status", "error");
+      expect(summary()).toHaveAttribute("data-status", "error");
     });
 
     it("handles large number of modules correctly", () => {
@@ -322,7 +273,7 @@ describe("SummaryStatsCard", () => {
 
       render(<SummaryStatsCard modules={modules} />);
 
-      expect(screen.getByTestId("notification")).toHaveAttribute("data-status", "info");
+      expect(summary()).toHaveAttribute("data-status", "info");
     });
 
     it("shows success when exactly 50% need attention (not more than 50%)", () => {
@@ -336,7 +287,7 @@ describe("SummaryStatsCard", () => {
 
       render(<SummaryStatsCard modules={modules} />);
 
-      expect(screen.getByTestId("notification")).toHaveAttribute("data-status", "success");
+      expect(summary()).toHaveAttribute("data-status", "success");
     });
   });
 });

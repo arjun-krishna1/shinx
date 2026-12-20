@@ -152,21 +152,6 @@ export interface MockSidePanelProps extends MockComponentProps {
   hideCloseButton?: boolean;
 }
 
-/** Props for Notification mock component */
-export interface MockNotificationProps extends MockComponentProps {
-  status?: string;
-  slotHeading?: ReactNode;
-  slotSubheading?: ReactNode;
-  slotFooter?: ReactNode;
-}
-
-/** Props for PageHeader mock component */
-export interface MockPageHeaderProps extends MockComponentProps {
-  slotHeading?: ReactNode;
-  slotSubheading?: ReactNode;
-  slotActions?: ReactNode;
-}
-
 // ============================================================================
 // Navigation Components
 // ============================================================================

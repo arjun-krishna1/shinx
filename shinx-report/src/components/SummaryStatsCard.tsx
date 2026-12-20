@@ -8,10 +8,19 @@
  * @license Apache-2.0
  */
 
-import { useMemo } from "react";
+import { CircleAlert, CircleCheck, Info, TriangleAlert } from "lucide-react";
+import { useId, useMemo } from "react";
 import DefconBadge from "./DefconBadge";
 import type { ModuleData } from "../types/Module";
-import { Notification, Flex, Text, Stack } from "@kui/react";
+import { Flex, Text, Stack } from "@kui/react";
+import "./SummaryStatsCard.css";
+
+const statusIcons = {
+  error: CircleAlert,
+  warning: TriangleAlert,
+  info: Info,
+  success: CircleCheck,
+};
 
 /** Props for SummaryStatsCard component */
 interface SummaryStatsCardProps {
@@ -27,83 +36,54 @@ interface SummaryStatsCardProps {
  * @returns Status notification with risk breakdown
  */
 const SummaryStatsCard = ({ modules }: SummaryStatsCardProps) => {
-  const summary = useMemo(() => {
-    if (!modules.length) return null;
-
-    const concerning = modules.filter(m => m.summary.group_defcon <= 2);
-    const totalModules = modules.length;
-    const concerningPercentage = (concerning.length / totalModules) * 100;
-
-    // Determine alert level based on failures
-    const critical = modules.filter(m => m.summary.group_defcon === 1);
-    const poor = modules.filter(m => m.summary.group_defcon === 2);
-    const needsAttention = modules.filter(m => m.summary.group_defcon <= 3);
-
-    const alertLevel =
-      critical.length > 0
-        ? 1
-        : poor.length > 0
-          ? 2
-          : needsAttention.length > totalModules * 0.5
-            ? 3
-            : 4;
-
-    return {
-      concerning,
-      totalModules,
-      concerningPercentage,
-      alertLevel,
-      critical: critical.length,
-      poor: poor.length,
-    };
+  const headingId = useId();
+  const { critical, poor, concerning, status } = useMemo(() => {
+    const concerning = modules.filter(m => m.summary.group_defcon <= 2).length;
+    const critical = modules.filter(m => m.summary.group_defcon === 1).length;
+    const poor = modules.filter(m => m.summary.group_defcon === 2).length;
+    const needsAttention = modules.filter(m => m.summary.group_defcon <= 3).length;
+    const status = critical
+      ? "error"
+      : poor
+        ? "warning"
+        : needsAttention > modules.length / 2
+          ? "info"
+          : "success";
+    return { critical, poor, concerning, status } as const;
   }, [modules]);
 
-  if (!summary || summary.totalModules === 0) {
-    return null;
-  }
+  if (!modules.length) return null;
 
-  const hasIssues = summary.concerning.length > 0;
-
-  // Determine notification status based on alert level
-  const getNotificationStatus = () => {
-    if (summary.alertLevel === 1) return "error";
-    if (summary.alertLevel === 2) return "warning";
-    if (summary.alertLevel === 3) return "info";
-    return "success";
-  };
-
-  const mainStatusText = `${summary.concerning.length}/${summary.totalModules} modules are below DC-3`;
-
+  const Icon = statusIcons[status];
   return (
-    <Notification
-      status={getNotificationStatus()}
-      slotHeading="Module Security Status"
-      slotSubheading={
+    <section className="shinx-security-summary" data-status={status} aria-labelledby={headingId}>
+      <Icon size={16} aria-hidden="true" />
+      <div>
+        <h2 id={headingId}>Module Security Status</h2>
         <Stack gap="density-lg">
-          <Text kind="title/md">{mainStatusText}</Text>
+          <Text kind="title/md">
+            {concerning}/{modules.length} modules are below DC-3
+          </Text>
           <Text kind="body/regular/sm">Based on module aggregate scores.</Text>
         </Stack>
-      }
-      slotFooter={
-        hasIssues &&
-        (summary.critical > 0 || summary.poor > 0) && (
-          <Flex justify="end" gap="density-xl" wrap="wrap">
-            {summary.critical > 0 && (
-              <Flex align="center" gap="density-sm">
-                <DefconBadge defcon={1} size="sm" />
-                <Text kind="body/bold/sm">{summary.critical} Critical Risk</Text>
-              </Flex>
-            )}
-            {summary.poor > 0 && (
-              <Flex align="center" gap="density-sm">
-                <DefconBadge defcon={2} size="sm" />
-                <Text kind="body/bold/sm">{summary.poor} Very High Risk</Text>
-              </Flex>
-            )}
-          </Flex>
-        )
-      }
-    />
+      </div>
+      {(critical > 0 || poor > 0) && (
+        <Flex className="col-span-full" justify="end" gap="density-xl" wrap="wrap">
+          {critical > 0 && (
+            <Flex align="center" gap="density-sm">
+              <DefconBadge defcon={1} size="sm" />
+              <Text kind="body/bold/sm">{critical} Critical Risk</Text>
+            </Flex>
+          )}
+          {poor > 0 && (
+            <Flex align="center" gap="density-sm">
+              <DefconBadge defcon={2} size="sm" />
+              <Text kind="body/bold/sm">{poor} Very High Risk</Text>
+            </Flex>
+          )}
+        </Flex>
+      )}
+    </section>
   );
 };
 

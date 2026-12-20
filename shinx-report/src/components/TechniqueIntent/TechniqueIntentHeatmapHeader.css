@@ -1,0 +1,19 @@
+.shinx-heatmap-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  color: var(--text-color-primary);
+}
+
+.shinx-heatmap-header h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+@container (min-width: 42rem) {
+  .shinx-heatmap-header {
+    flex-direction: row;
+  }
+}

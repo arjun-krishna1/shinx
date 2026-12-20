@@ -4,7 +4,6 @@ import { vi, describe, it, expect } from "vitest";
 import type {
   MockPanelProps,
   MockStackProps,
-  MockPageHeaderProps,
   MockBadgeProps,
   MockButtonProps,
   MockTextProps,
@@ -26,20 +25,6 @@ vi.mock("@kui/react", () => ({
   Stack: ({ children, ...props }: MockStackProps) => (
     <div data-testid="stack" {...props}>
       {children}
-    </div>
-  ),
-  PageHeader: ({
-    children,
-    slotHeading,
-    slotSubheading,
-    slotActions,
-    ...props
-  }: MockPageHeaderProps) => (
-    <div data-testid="page-header" {...props}>
-      <div data-testid="page-header-subheading">{slotSubheading}</div>
-      <div data-testid="page-header-heading">{slotHeading}</div>
-      <div data-testid="page-header-actions">{slotActions}</div>
-      <div data-testid="page-header-content">{children}</div>
     </div>
   ),
   Badge: ({ children, color, kind, ...props }: MockBadgeProps) => (

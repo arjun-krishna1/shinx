@@ -1,0 +1,41 @@
+.shinx-security-summary {
+  --summary-border: var(--border-color-feedback-info);
+  --summary-icon: var(--text-color-feedback-info);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  gap: 0.75rem;
+  padding: 1rem;
+  color: var(--text-color-primary);
+  background: var(--background-color-surface-overlay);
+  border-left: 4px solid var(--summary-border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 12px var(--color-translucent-black-150);
+}
+
+.shinx-security-summary[data-status="error"] {
+  --summary-border: var(--border-color-feedback-danger);
+  --summary-icon: var(--text-color-feedback-danger);
+}
+
+.shinx-security-summary[data-status="warning"] {
+  --summary-border: var(--border-color-feedback-warning);
+  --summary-icon: var(--text-color-feedback-warning);
+}
+
+.shinx-security-summary[data-status="success"] {
+  --summary-border: var(--border-color-feedback-success);
+  --summary-icon: var(--text-color-feedback-success);
+}
+
+.shinx-security-summary > svg {
+  margin-top: 0.25rem;
+  color: var(--summary-icon);
+}
+
+.shinx-security-summary h2 {
+  margin-bottom: 0.5rem;
+  font-size: 1rem;
+  line-height: 1.5;
+  font-weight: 700;
+}

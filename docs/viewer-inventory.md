@@ -2,6 +2,12 @@
 
 **Release review remains open.** Standalone reports now carry component notices in the footer. KUI is the remaining bundled dependency without verified full terms. This is a technical inventory and cannot clear redistribution rights.
 
+## Heatmap heading and security summary
+
+The heatmap now uses a native heading with responsive controls. The security summary uses a labelled section with a decorative icon. The status thresholds, module counts, shared-result explanation and live zoom range are unchanged. Replacing PageHeader and Notification reduced rendered KUI modules from 93 of 792 to 73 of 774. The standalone report shrank by 4,339 bytes and the notices stayed identical. KUI still supplies shared controls, theme variables and styles.
+
+All 410 viewer tests passed after combining two tests for the old notification structure into one accessible-name and content check. Repeated builds matched. Offline Chromium comparisons across both themes checked all four levels at 320 and 1,280 pixels, plus the risk breakdown at 390, 710, 720 and 768 pixels. The header screenshots matched. The summary has different icons and small text rendering differences. Keyboard checks covered help, dismissal, zoom and reset. Other engines and screen readers remain open.
+
 ## Missing calibration and status messages
 
 Missing, null and unavailable relative scores now stay unavailable. A finite score of zero remains a measured result. Tooltips keep the absolute score visible even when it is zero. Regenerate existing standalone reports to pick up this change.
