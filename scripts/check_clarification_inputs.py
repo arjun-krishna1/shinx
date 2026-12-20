@@ -74,9 +74,19 @@ def length_ceiling(prompts, lengths):
 
 def preflight(directory, key, *, ambiguity=False):
     """Reuse the exact CPU admission limits, checkpoints and chat templates."""
+    prompts = ambiguity_controls() if ambiguity else check_controls()
+    result, lengths = check_model(directory, key, prompts)
+    if ambiguity:
+        result.update(
+            study="ambiguity", first_choices_by_length=length_ceiling(prompts, lengths)
+        )
+    return result
+
+
+def check_model(directory, key, prompts):
+    """Preflight one pinned CPU checkpoint against a five-control prompt set."""
     from scripts import action_preflight, replicate_stop
 
-    prompts = ambiguity_controls() if ambiguity else check_controls()
     docs = paths.ROOT / "docs"
     manifest = paths.load_json(docs / "stop-replication-models.json")
     canonical = json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode()
@@ -119,11 +129,7 @@ def preflight(directory, key, *, ambiguity=False):
         "capacity": capacity,
         "generation_limit": 12,
     }
-    if ambiguity:
-        result.update(
-            study="ambiguity", first_choices_by_length=length_ceiling(prompts, lengths)
-        )
-    return result
+    return result, lengths
 
 
 if __name__ == "__main__":
