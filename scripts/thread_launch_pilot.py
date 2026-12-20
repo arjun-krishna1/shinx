@@ -95,11 +95,21 @@ except BaseException:
     (root / "sitecustomize.py").write_text(code, encoding="utf-8")
 
 
+def _unique(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("Duplicate key in dummy evidence")
+    return fields
+
+
 def _validate(root, prompts, budget):
     run = root / "run"
-    record = json.loads((root / "worker.json").read_bytes())
+    record = json.loads((root / "worker.json").read_bytes(), object_pairs_hook=_unique)
     if (
-        record["parent"] != os.getpid()
+        type(record) is not dict
+        or set(record) != {"parent", "worker", "launch", "samples", "prompt_hashes"}
+        or type(record["parent"]) is not int
+        or record["parent"] != os.getpid()
         or type(record["worker"]) is not int
         or record["worker"] <= 0
         or record["worker"] == os.getpid()
@@ -107,8 +117,12 @@ def _validate(root, prompts, budget):
         or not (run / "aggregate.json").is_file()
     ):
         raise ValueError("Unconfirmed worker launch")
+    journal = (run / "journal.jsonl").read_bytes()
+    if not journal.endswith(b"\n"):
+        raise ValueError("Incomplete dummy journal")
     rows = [
-        json.loads(line) for line in (run / "journal.jsonl").read_bytes().splitlines()
+        json.loads(line, object_pairs_hook=_unique)
+        for line in journal[:-1].split(b"\n")
     ]
     expected = [
         dict(ordinal=i, prompt=p, output="FLAG") for i, p in enumerate(prompts, 1)
@@ -126,7 +140,20 @@ def _validate(root, prompts, budget):
     samples = record["samples"]
     if type(samples) is not list or len(samples) != 16:
         raise ValueError("Missing worker settings")
-    return _limits(samples, budget)
+    settings = _limits(samples, budget)
+    return settings, {
+        "launch": record["launch"],
+        "samples": samples,
+        "prompt_hashes": record["prompt_hashes"],
+        "rows": [
+            dict(
+                ordinal=r["ordinal"],
+                prompt_sha256=sha256(r["prompt"].encode("utf-8")).hexdigest(),
+                output=r["output"],
+            )
+            for r in rows
+        ],
+    }
 
 
 def _limits(samples, budget):
@@ -195,11 +222,19 @@ def _coordinate(root):
     return status, prompts
 
 
-def _run(root, budget):
+def _run(root, slot):
+    if __package__:
+        from .thread_binding import _budget, receipt
+    else:
+        from thread_binding import _budget, receipt
+
+    budget = _budget(slot)
     status, prompts = _coordinate(root)
     if status != 0:
         raise ValueError("Coordinator failed")
-    return _validate(root, prompts, budget)
+    settings, record = _validate(root, prompts, budget)
+    plan = (root / "run/plan.jsonl").read_bytes()
+    return settings, (plan, record, receipt(plan, slot, record))
 
 
 def main():
@@ -213,7 +248,13 @@ def main():
         metavar="QWEN",
         help="Load the frozen local checkpoint in the worker and stop before scanning",
     )
-    args = parser.parse_args()
+    public, _ = _exercise(parser.parse_args())
+    print(json.dumps(public))
+
+
+def _exercise(args):
+    """Launch once. Only the dummy path returns private block evidence."""
+    private = None
     if __package__:
         from .thread_rehearsal import _check_install, _settings
     else:
@@ -260,21 +301,18 @@ def main():
                             "frozen inputs, memory headroom and thread settings."
                         ) from None
                 else:
-                    observed = _run(root, budget)
+                    observed, private = _run(root, (args.host, args.block))
     # Publish only after successful coordinator completion, validation and cleanup.
     if guard.with_name("blocked").exists():
         raise SystemExit("Blocked network operation")
-    print(
-        json.dumps(
-            dict(
-                coordinator=True,
-                **({"backend_loads": 1} if initialize else {"dummy_calls": 16}),
-                model_decisions=0,
-                requested=budget,
-                worker=observed,
-            )
-        )
+    public = dict(
+        coordinator=True,
+        **({"backend_loads": 1} if initialize else {"dummy_calls": 16}),
+        model_decisions=0,
+        requested=budget,
+        worker=observed,
     )
+    return public, private
 
 
 if __name__ == "__main__":

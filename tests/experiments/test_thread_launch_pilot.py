@@ -83,7 +83,11 @@ def test_receipt_only_for_matching_launch_and_all_calls(tmp_path, fault):
     (tmp_path / "worker.json").write_text(json.dumps(record))
     (run / "journal.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
     if fault == "ok":
-        assert pilot._validate(tmp_path, prompts, 1) == sample
+        settings, evidence = pilot._validate(tmp_path, prompts, 1)
+        assert settings == sample
+        assert evidence["launch"] == record["launch"]
+        assert evidence["prompt_hashes"] == record["prompt_hashes"]
+        assert evidence["samples"] == record["samples"]
     else:
         with pytest.raises(ValueError):
             pilot._validate(tmp_path, prompts, 1)
@@ -107,8 +111,8 @@ def test_reject_unexpected_guard(tmp_path, monkeypatch):
         pilot._guard()
 
 
-@pytest.mark.parametrize("fault", ["no-worker", "blocked", "failed"])
-def test_no_receipt_on_failure(fault, monkeypatch, tmp_path, capsys):
+@pytest.mark.parametrize("fault", ["no-worker", "blocked", "failed", "ok", "init"])
+def test_public_receipt(fault, monkeypatch, tmp_path, capsys):
     from scripts import thread_rehearsal
 
     guard = tmp_path / "sitecustomize.py"
@@ -121,16 +125,43 @@ def test_no_receipt_on_failure(fault, monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(os, "environ", dict(os.environ))
     monkeypatch.setattr(sys, "pycache_prefix", None)
 
-    def run(root, budget):
+    def run(root, slot):
+        assert slot == ("B", 1)
         print("private output")
         if fault == "no-worker":
-            return pilot._validate(root, [], budget)
+            return pilot._validate(root, [], 1)
         if fault == "failed":
             raise SystemExit(2)
-        guard.with_name("blocked").touch()
-        return {}
+        if fault == "blocked":
+            guard.with_name("blocked").touch()
+        return {"omp": 1}, ("private plan", "private record", "private receipt")
 
     monkeypatch.setattr(pilot, "_run", run)
+    if fault == "init":
+        from scripts import thread_worker_init
+
+        monkeypatch.setattr(pilot, "_run", lambda *_: pytest.fail("no dummy record"))
+        monkeypatch.setattr(thread_worker_init, "rehearse", lambda *_: {"omp": 1})
+        sys.argv.extend(["--initialize-only", "fake"])
+        pilot.main()
+        assert json.loads(capsys.readouterr().out) == dict(
+            coordinator=True,
+            backend_loads=1,
+            model_decisions=0,
+            requested=1,
+            worker={"omp": 1},
+        )
+        return
+    if fault == "ok":
+        pilot.main()
+        assert json.loads(capsys.readouterr().out) == dict(
+            coordinator=True,
+            dummy_calls=16,
+            model_decisions=0,
+            requested=1,
+            worker={"omp": 1},
+        )
+        return
     with pytest.raises((SystemExit, FileNotFoundError)):
         pilot.main()
     assert capsys.readouterr().out == ""

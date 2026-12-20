@@ -4,9 +4,14 @@ from hashlib import sha256
 import json
 from uuid import UUID
 
-from .reproduce_comparison import freeze
-from .thread_comparison import SCHEDULE, analyze, normalize_block
-from .thread_launch_pilot import _limits
+if __package__:
+    from .reproduce_comparison import freeze
+    from .thread_comparison import SCHEDULE, analyze, normalize_block
+    from .thread_launch_pilot import _limits
+else:
+    from reproduce_comparison import freeze
+    from thread_comparison import SCHEDULE, analyze, normalize_block
+    from thread_launch_pilot import _limits
 
 
 def _budget(slot):
@@ -99,4 +104,8 @@ def compare(plan, records, retained):
         ):
             raise ValueError("Unmatched or repeated block")
         seen.add(record["launch"])
+    # Inter-op is observed, not fixed by the thread budget. Require a common
+    # value even when each block separately matches its retained receipt.
+    if len({r["samples"][0]["interop"] for r in records.values()}) != 1:
+        raise ValueError("Inter-op thread count changed between Audit blocks")
     return analyze(normalized)

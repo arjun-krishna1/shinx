@@ -136,3 +136,23 @@ def test_reordering_exports_preserves_original_invalid_answers(audit):
     result = compare(plan, blocks, retained)
     assert not result["stable"]
     assert result["one_vs_two"] is result["b_vs_a"] is None
+
+
+@pytest.mark.parametrize("vary_by", ["none", "budget", "host", "repeat"])
+def test_check_interop_across_individually_valid_blocks(audit, vary_by):
+    plan, blocks, retained = audit
+    for (host, block), record in blocks.items():
+        varied = {
+            "none": False,
+            "budget": SCHEDULE[host][block - 1] == 2,
+            "host": host == "B",
+            "repeat": block > 2,
+        }[vary_by]
+        for sample in record["samples"]:
+            sample["interop"] = 3 if varied else 4
+        retained[host, block] = receipt(plan, (host, block), record)
+    if vary_by == "none":
+        assert compare(plan, blocks, retained)["stable"]
+    else:
+        with pytest.raises(ValueError, match="Inter-op"):
+            compare(plan, blocks, retained)

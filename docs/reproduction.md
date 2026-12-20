@@ -275,8 +275,10 @@ and the [dispatch rows](#match-prompts-before-comparing-replies).
 Issuing receipts after mixing up blocks preserves the error. The check
 assumes trusted initial records. It cannot authenticate a host, establish
 chronology or recover measurements omitted by earlier builds. Inter-op
-thread counts must be constant within each block. Review differences
-across blocks separately. A driver for the real model study is still needed.
+thread counts must stay constant within and across all eight blocks.
+A change can coincide with a host, a repeat or the scheduled budget even
+when every receipt matches. The helper withholds both contrasts on any
+such change. A driver for the real model study is still needed.
 
 ## Compare the installed CPU environment
 
@@ -543,6 +545,36 @@ trial. Neither failure produced a success receipt. These checks cover
 worker launch and a simulated backend. The hook changes import timing.
 The [initialization exercise](#check-initialization-in-the-launched-worker)
 checks loading separately. Both hosts still need the same verified image.
+
+### Replay the eight slots with dummy workers
+
+Use the same guard, fresh bytecode prefix, frozen interpreter and wheel
+as for the launch rehearsal. The schedule command accepts no checkpoint.
+
+```bash
+python -B "$CHECKOUT/scripts/thread_schedule_pilot.py" "$WHEEL"
+```
+
+The [driver](../scripts/thread_schedule_pilot.py) runs all eight slots
+on the same machine. Each slot gets a fresh coordinator and scanner worker.
+The launcher checks the journal and observed generation inputs before
+binding the actual launch UUID, settings and replies to the assigned slot.
+The driver keeps records and receipts in memory until it verifies all
+eight and compares them. It prints only totals on success (eight dummy
+blocks, 128 dummy calls and zero model decisions). The single-block dummy
+command performs the same binding before discarding its private record.
+Initialization-only checks do not produce dummy records.
+
+On one Linux host, the frozen installation completed all eight launches.
+The driver verified 128 dummy calls and zero model decisions. The parser
+also rejects duplicate fields, unexpected worker fields, non-integer
+process IDs and an incomplete final journal line. Separate fixtures with
+valid receipts but different inter-op limits stopped before comparison.
+
+The launch hook checks the parent process. The child reports its own
+process ID. This rehearsal provides no independent receipt custody,
+physical host verification, real model measurements or evidence of
+stability across hosts. The 21 pre-block controls remain separate.
 
 ## Check the CPU settings after loading Qwen
 
