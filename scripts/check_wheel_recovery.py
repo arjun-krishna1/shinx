@@ -164,6 +164,22 @@ def snapshot(run):
     }
 
 
+def check_archive(previous, current):
+    """One new attempt per resume. Earlier archives must survive in place."""
+    parent = Path("interrupted")
+    old = {p for p in previous if p.parent == parent}
+    new = {p for p in current if p.parent == parent} - old
+    require(len(new) == 1, "Expected one new seeded archive.")
+    (archive,) = new
+    expected = {p: data for p, (_, data) in previous.items() if parent in p.parents}
+    expected[archive] = None
+    for p, (_, data) in previous.items():
+        if p.parts and p.parts[0] in ("raw", "summary.json", "report.html"):
+            expected[archive / p] = data
+    actual = {p: data for p, (_, data) in current.items() if parent in p.parents}
+    require(actual == expected, "Changed seeded archive.")
+
+
 def check_refusal(root, invoke, inspector, resume):
     run = root / "r"
 
@@ -413,7 +429,7 @@ def rehearse(root, uncertain=False, local_export=False):
             fail(f"{label} exited {result.returncode}. {hint}")
         return result
 
-    def inspect(state, expected):
+    def inspect(state, expected, previous=None):
         before = snapshot(run)
         result = invoke(state, inspect_cmd).stdout
         require(json.loads(result)["status"] == state, f"Expected {state}")
@@ -428,6 +444,10 @@ def rehearse(root, uncertain=False, local_export=False):
             len(set(calls)) == len(calls) == expected and calls == prompts,
             f"Unexpected {state} calls",
         )
+
+        if previous is not None:
+            check_archive(previous, before)
+        return before
 
     if local_export:
         invoke("export interruption", args, 88)
@@ -446,7 +466,7 @@ def rehearse(root, uncertain=False, local_export=False):
     resume = [*args, "--resume"]
     if uncertain:
         return check_refusal(root, invoke, inspect_cmd, resume)
-    inspect("prefix", STOP)
+    prefix = inspect("prefix", STOP)
     saved = journal.read_bytes()
     original = manifest.read_bytes()
     invoke("export interruption", resume, 88)
@@ -461,7 +481,7 @@ def rehearse(root, uncertain=False, local_export=False):
         journal.read_bytes().startswith(saved) and manifest.read_bytes() == original,
         "Changed prefix or identity",
     )
-    inspect("export-only", TOTAL)
+    exported = inspect("export-only", TOTAL, prefix)
     complete = journal.read_bytes()
     calls = (root / "calls").read_bytes()
     invoke("resume", resume)
@@ -473,7 +493,7 @@ def rehearse(root, uncertain=False, local_export=False):
         journal.read_bytes() == complete and manifest.read_bytes() == original,
         "Changed journal or identity during export replay.",
     )
-    inspect("finished", TOTAL)
+    inspect("finished", TOTAL, exported)
     verified = invoke("verify", ["-m", "shinx", "verify", str(run)])
     require(
         json.loads(verified.stdout) == json.loads(aggregate.read_bytes()),
