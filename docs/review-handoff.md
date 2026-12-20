@@ -27,10 +27,67 @@ Each slot has two synthetic readers. Round one counts once per reader as a first
 - The two readers for each active split may finish in either order. All outstanding envelopes in the current round must arrive before the next round opens. An incomplete prefix stays pending. Skipping ahead, repeating an envelope or reusing IDs from another round invalidates replay. Pending summaries contain only status and envelope counts alongside the synthetic marker.
 - After primary review, combine withheld and failed slots across both splits. Three or more failed primaries or two development failures in one domain block reserve use. Otherwise each vacancy gets at most one reserve in its own domain and split. Keep the slot’s presentation. Only reserved positions enter the second batch. Any reserve failure stops the exercise.
 
+## Stop after exposure
+
+Keep every submitted envelope. While a batch still has outstanding work, append
+a final event such as `{"withdraw": "public-1", "batch": 1}`. The named slot
+must already have a recorded Boolean flag in that batch. A primary exposure
+does not count as exposure to a reserve. A missing envelope leaves the round
+pending, and an assignment without its flag makes the history invalid.
+
+A withdrawal stops the entire rehearsal. Replay returns `stopped`, an empty
+`next`, and summary fields `withdrawn: 1` and `withdrawn_batch`. No further
+allocation is possible. Do not move the slot into `withheld`, erase a flag,
+finish another envelope or issue a replacement.
+
+Keep the original 12 primary slots, 24 planned first exposures and 72 planned
+repeats in the counts. Keep the planned counts for any reserve batch already
+opened. Only recorded flags contribute to `seen`. A slot with eight successes
+keeps its historical pass, but a withdrawn slot cannot count towards
+`covered_slots`. For example, if all four validation slots passed before the
+last development envelopes arrived, withdrawing one of those four leaves
+four historical passes and three covered slots.
+
+## Compare a terminal record
+
+At closure, retain the result of `receipt(history, withheld, seed)` separately
+from the history. This works for a completed or stopped rehearsal, including
+a withdrawal. A pending prefix has no terminal receipt. Compare a later copy
+with the original receipt using `check`. A mismatch raises `ValueError`.
+The following example illustrates the comparison in memory, using the same
+default seed throughout.
+
+```python
+from copy import deepcopy
+from scripts import review_handoff as handoff
+
+withheld = ["public-1"]
+history = handoff.simulate(withheld=withheld)
+saved = handoff.receipt(history, withheld)
+assert handoff.check(history, saved, withheld)["status"] == "complete"
+
+edited = deepcopy(history)
+edited[-1]["assignments"][0]["passed"] = False
+assert handoff.replay(edited, withheld)["status"] == "stopped"
+try:
+    handoff.check(edited, saved, withheld)
+except ValueError:
+    print("Terminal record changed")
+```
+
 ## What replay cannot establish
 
-Assignment IDs depend on prior closed rounds. Swapping the order of deliveries within a round preserves the next IDs. Editing earlier results can make subsequent IDs stale, even if the same slots need replacements. **The history is supplied by the caller.** The last round has no later IDs to check it against. Someone can also regenerate an entire history. Keep original evidence and an independent record of withdrawals and failure reasons in any future study. Never distribute the slot schedule or synthetic history as blinded review material.
+Assignment IDs depend on prior closed rounds. Reordering deliveries within
+a round preserves the next IDs but changes the receipt, which includes
+arrival order. The last round has no later IDs against which to check a
+changed flag. Even identical aggregate counts can hide a change to which
+slot withdrew. Someone able to replace both history and receipt can
+regenerate a matching pair. The comparison establishes consistency with a
+separately retained record only.
 
-A mid-review withdrawal cannot be represented by retroactively withholding an exposed slot. Preserve prior exposure and stop for a documented disposition under a registered protocol. After sealing, withdrawal, exposure or newly discovered dependence blocks use of the affected plan. No replacement can repair that version.
+Withdrawal after batch closure requires a documented disposition outside
+this simulation. After sealing, withdrawal, exposure or newly discovered
+dependence blocks use of the affected plan. No replacement can repair that
+version.
 
 `complete` describes only this simulation. It does not verify source eligibility, reader independence, actual judgements, cue-pair checks, adjudication or separation between splits. Those checks remain necessary outside the simulation. In particular, the eight flags alone cannot establish that a family passed the full review.

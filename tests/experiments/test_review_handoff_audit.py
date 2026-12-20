@@ -3,6 +3,7 @@
 import json
 from collections import Counter
 from copy import deepcopy
+from hashlib import sha256
 from itertools import groupby, product
 
 import pytest
@@ -144,6 +145,8 @@ def test_arrival_order_canonical_but_closed_round_cannot_be_edited_in_place():
         for entry in reversed(list(group))
     ]
     assert handoff.replay(reordered, []) == state
+    with pytest.raises(ValueError):
+        handoff.check(reordered, handoff.receipt(history))
     for i in (0, 4, 8, 12, 16, 18, 20):
         stale = deepcopy(history)
         stale[i]["assignments"][0]["passed"] = not stale[i]["assignments"][0]["passed"]
@@ -188,7 +191,116 @@ def test_terminal_flags_require_an_external_record():
     """There is no downstream assignment to reveal a change in the final round."""
     history, state = complete(["public-1"])
     assert state["status"] == "complete"
+    payload = ["terminal-handoff-v1", "00" * 32, ["public-1"], history, state]
+    original = sha256(
+        json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+    assert original == handoff.receipt(history, ["public-1"]), "independent receipt"
+    assert handoff.check(history, original, ["public-1"]) == state
     history[-1]["assignments"][0]["passed"] = False
     changed = handoff.replay(history, ["public-1"])
     assert changed["status"] == "stopped"
     assert state["summary"]["primary"] == changed["summary"]["primary"]
+    with pytest.raises(ValueError):
+        handoff.check(history, original, ["public-1"])
+    replacement = handoff.receipt(history, ["public-1"])
+    assert (
+        handoff.check(history, replacement, ["public-1"]) == changed
+    ), "a receipt generated after the edit cannot detect it"
+
+
+def test_first_exposure_withdrawal_retains_failed_flag_and_ends_work():
+    event = next(
+        entry for entry in handoff.replay([])["next"] if entry["split"] == "public"
+    )
+    for row in event["assignments"]:
+        row["passed"] = row["slot"] != "public-1"
+    stop = {"withdraw": "public-1", "batch": 1}
+    record = [event, stop]
+    original = deepcopy(record)
+    state = handoff.replay(record)
+    assert record == original, "leave the original envelope and withdrawal intact"
+    assert state["status"] == "stopped" and state["next"] == []
+    summary = state["summary"]
+    assert summary["withdrawn"] == summary["withdrawn_batch"] == 1
+    assert summary["primary"] == {
+        "slots": 12,
+        "withheld": 0,
+        "passed": 0,
+        "first": {"planned": 24, "seen": 8, "passed": 7},
+        "repeat": {"planned": 72, "seen": 0, "passed": 0},
+    }, "do not impute unseen flags or shrink the denominator"
+    assert summary["reserve"]["slots"] == summary["covered_slots"] == 0
+    assert "public-1" not in json.dumps(summary), "counts only"
+    with pytest.raises(ValueError):
+        handoff.replay(record, ["public-1"])
+    with pytest.raises(ValueError):
+        handoff.replay([event, stop, event])
+    missing = deepcopy(record)
+    del missing[0]["assignments"][0]["passed"]
+    with pytest.raises(ValueError):
+        handoff.replay(missing)
+
+
+def test_withdrawal_before_batch_close_and_after_eight_successes():
+    # The synthetic helper submits both private envelopes before the public ones.
+    history, _ = complete(["public-1"])
+    stop = {"withdraw": "private-1", "batch": 1}
+    state = handoff.replay(history[:14] + [stop], ["public-1"])
+    summary = state["summary"]
+    assert state["status"] == "stopped" and not state["next"]
+    assert summary["primary"] == {
+        "slots": 12,
+        "withheld": 1,
+        "passed": 4,
+        "first": {"planned": 24, "seen": 22, "passed": 22},
+        "repeat": {"planned": 72, "seen": 52, "passed": 52},
+    }, "all four private slots retain eight recorded successes"
+    assert summary["covered_slots"] == 3, "withdrawn slot cannot count towards coverage"
+    assert summary["reserve"]["slots"] == 0, "no allocation even for the withheld slot"
+    with pytest.raises(ValueError):
+        handoff.replay(history[:14] + [stop, history[14]], ["public-1"])
+    with pytest.raises(ValueError):
+        handoff.replay(history[:16] + [stop], ["public-1"])
+
+
+def test_reserve_requires_its_own_exposure_and_cannot_be_replaced():
+    history, completed = complete(misses=[(1, 1, 1, "public-1")])
+    stop = {"withdraw": "public-1", "batch": 2}
+    with pytest.raises(ValueError):
+        handoff.replay(history[:16] + [stop])
+    state = handoff.replay(history[:17] + [stop])
+    summary = state["summary"]
+    assert state["status"] == "stopped" and not state["next"]
+    assert summary["withdrawn_batch"] == 2 and summary["withdrawn"] == 1
+    assert summary["primary"] == completed["summary"]["primary"]
+    assert summary["covered_slots"] == summary["primary"]["passed"] == 11
+    assert summary["reserve"] == {
+        "slots": 1,
+        "withheld": 0,
+        "passed": 0,
+        "first": {"planned": 2, "seen": 1, "passed": 1},
+        "repeat": {"planned": 6, "seen": 0, "passed": 0},
+    }, "retain even the unfinished reserve's planned counts"
+    with pytest.raises(ValueError):
+        handoff.replay(history[:17] + [stop, history[17]])
+
+
+def test_independent_receipt_distinguishes_identical_totals():
+    history, _ = complete()
+    prefix = history[:1]
+    row_a, row_b = prefix[0]["assignments"][:2]
+    record = prefix + [{"withdraw": row_a["slot"], "batch": 1}]
+    receipt = handoff.receipt(record)
+    expected = handoff.replay(record)
+    assert handoff.check(record, receipt) == expected
+    changed = prefix + [{"withdraw": row_b["slot"], "batch": 1}]
+    assert handoff.replay(changed) == expected, "counts cannot identify a changed slot"
+    with pytest.raises(ValueError):
+        handoff.check(changed, receipt)
+    with pytest.raises(ValueError):
+        handoff.receipt(prefix)
+    with pytest.raises(ValueError):
+        handoff.check(prefix, receipt)
+    with pytest.raises(ValueError):
+        handoff.check(history, receipt)

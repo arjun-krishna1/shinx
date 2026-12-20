@@ -184,3 +184,97 @@ def test_standalone_demo_only_returns_counts():
             "repeat": {"planned": 12, "seen": 12, "passed": 12},
         },
     }, "aggregate counts retain missed exposure and initial failures"
+
+
+def test_explicit_withdrawal_keeps_partial_exposures_and_stops():
+    history = handoff.simulate(failed=["public-1"])
+    stop = {"batch": 1, "withdraw": "public-1"}
+    assert handoff.replay(history[:1])["status"] == "pending", "Absence is pending"
+    stopped = history[:1] + [stop]
+    result = handoff.replay(stopped)
+    assert result["status"] == "stopped" and not result["next"], "Stop all work"
+    summary = result["summary"]
+    assert summary["withdrawn"] == summary["withdrawn_batch"] == 1, "Explicit stop"
+    assert summary["primary"]["first"] == {
+        "planned": 24,
+        "seen": 8,
+        "passed": 7,
+    }, "Keep every flag and the planned denominator"
+    assert summary["primary"]["repeat"]["seen"] == 0, "No invented repeats"
+    assert summary["primary"]["passed"] == summary["covered_slots"] == 0, "No full slot"
+    assert summary["reserve"]["slots"] == 0, "Never open reserves after withdrawal"
+    assert "public-1" not in json.dumps(summary), "Counts only"
+    with pytest.raises(ValueError):
+        handoff.replay(stopped + history[1:2])
+    with pytest.raises(ValueError):
+        handoff.replay(stopped, withheld=["public-1"])
+
+
+@pytest.mark.parametrize("withdrawn,covered", [("public-1", 7), ("private-1", 8)])
+def test_withdrawal_does_not_erase_completed_checks(withdrawn, covered):
+    history = handoff.simulate()[:15] + [{"batch": 1, "withdraw": withdrawn}]
+    summary = handoff.replay(history)["summary"]
+    assert summary["primary"]["passed"] == 8, "Only the public split finished"
+    assert summary["covered_slots"] == covered, "Exclude a fully checked withdrawal"
+    assert summary["primary"]["repeat"]["seen"] == 68, "One envelope outstanding"
+
+
+def test_withdrawal_during_reserve_preserves_initial_scores():
+    withheld = ["private-2"]
+    events = handoff.simulate(withheld)[:17]
+    stop = {"batch": 2, "withdraw": "private-2"}
+    summary = handoff.replay(events + [stop], withheld)["summary"]
+    assert summary["withdrawn_batch"] == 2, "Withdrawal concerns reserve"
+    assert (
+        summary["primary"]["passed"] == summary["covered_slots"] == 11
+    ), "Primary frozen"
+    assert summary["reserve"]["first"] == {
+        "planned": 2,
+        "seen": 1,
+        "passed": 1,
+    }, "One reserve flag received"
+    assert summary["reserve"]["passed"] == 0, "Unfinished reserve"
+    with pytest.raises(ValueError):
+        handoff.replay(events[:16] + [stop], withheld)
+    with pytest.raises(ValueError):
+        handoff.replay(events[:16] + [{"batch": 1, "withdraw": "public-1"}], withheld)
+
+
+@pytest.mark.parametrize(
+    "event",
+    [
+        {"batch": 1, "withdraw": "private-1"},
+        {"batch": 1, "withdraw": "public-1", "reason": "other"},
+        {"batch": 2, "withdraw": "public-1"},
+        {"batch": True, "withdraw": "public-1"},
+        {"batch": 1, "withdraw": []},
+        {"withdraw": "public-1"},
+    ],
+)
+def test_only_withdraw_an_exposed_slot_in_the_current_batch(event):
+    with pytest.raises(ValueError):
+        handoff.replay(handoff.simulate()[:1] + [event])
+
+
+def test_terminal_receipt_detects_changes_even_with_identical_counts():
+    history = handoff.simulate()[:2] + [{"batch": 1, "withdraw": "public-1"}]
+    result = handoff.replay(history)
+    trusted = handoff.receipt(history)
+    assert handoff.check(history, trusted) == result, "External receipt should match"
+    history[-1]["withdraw"] = "public-2"
+    assert handoff.replay(history) == result, "Same counts hide a different withdrawal"
+    with pytest.raises(ValueError, match="receipt"):
+        handoff.check(history, trusted)
+    with pytest.raises(ValueError):
+        handoff.receipt(history[:1])
+
+
+def test_last_round_flags_bound_to_separate_receipt():
+    absent = ["public-1"]
+    history = handoff.simulate(absent)
+    trusted = handoff.receipt(history, absent)
+    assert handoff.check(history, trusted, absent)["status"] == "complete", "Original"
+    history[-1]["assignments"][0]["passed"] = False
+    assert handoff.replay(history, absent)["status"] == "stopped", "Edit is plausible"
+    with pytest.raises(ValueError, match="receipt"):
+        handoff.check(history, trusted, absent)

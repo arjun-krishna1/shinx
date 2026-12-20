@@ -12,6 +12,7 @@ adjudication, source eligibility and any real decision to advance a study.
 
 import json
 import sys
+from collections import Counter
 from hashlib import sha256
 from itertools import product
 from pathlib import Path
@@ -115,11 +116,30 @@ def _counts(size, withheld=0):
     }
 
 
+def _terminal(primary, reserve, withdrawn_batch=None, withdrawn_passed=False):
+    covered = primary["passed"] + reserve["passed"] - int(withdrawn_passed)
+    status = "complete" if covered == len(_SLOTS) and not withdrawn_batch else "stopped"
+    summary = {
+        "synthetic": True,
+        "status": status,
+        "primary": primary,
+        "reserve": reserve,
+        "covered_slots": covered,
+    }
+    if withdrawn_batch:
+        summary.update(withdrawn=1, withdrawn_batch=withdrawn_batch)
+    return {"status": status, "next": [], "summary": summary}
+
+
 def replay(history: list[dict], withheld=None, seed: str = DEMO_SEED) -> dict:
     """Validate a prefix and issue only outstanding work, withholding grades until done.
 
     Supply all slots withdrawn before first exposure together. Omitting an
     assigned row is an error. An absent envelope leaves its round pending.
+    Append {"withdraw": slot, "batch": number} only while work remains in
+    that batch and the slot has at least one recorded flag in it. Keep all
+    historical passes but remove the withdrawn slot from current coverage.
+    Dispositions after batch closure are outside this exercise.
     """
     if type(seed) is not str:
         raise ValueError("Expected a hexadecimal schedule seed")
@@ -134,6 +154,7 @@ def replay(history: list[dict], withheld=None, seed: str = DEMO_SEED) -> dict:
     for batch in (1, 2):
         counts = primary if batch == 1 else reserve
         frames = _frames(seed, batch, slots)
+        seen = Counter()
         failed = set()
         for number in range(1, 5):
             pending = _issue(frames, batch, number, previous)
@@ -151,10 +172,27 @@ def replay(history: list[dict], withheld=None, seed: str = DEMO_SEED) -> dict:
                         },
                     }
                 event = history[index]
+                if type(event) is dict and "withdraw" in event:
+                    slot = event["withdraw"]
+                    if (
+                        event.keys() != {"withdraw", "batch"}
+                        or type(event["batch"]) is not int
+                        or event["batch"] != batch
+                        or type(slot) is not str
+                        or not seen[slot]
+                        or index + 1 != len(history)
+                    ):
+                        raise ValueError(
+                            "Expected a final withdrawal of an exposed slot"
+                        )
+                    passed = {s for s, n in seen.items() if n == 8} - failed
+                    counts["passed"] = len(passed)
+                    return _terminal(primary, reserve, batch, slot in passed)
                 _accept(event, pending)
                 index += 1
                 stage = counts["first" if number == 1 else "repeat"]
                 for row in event["assignments"]:
+                    seen[row["slot"]] += 1
                     stage["seen"] += 1
                     stage["passed"] += row["passed"]
                     if not row["passed"]:
@@ -178,19 +216,28 @@ def replay(history: list[dict], withheld=None, seed: str = DEMO_SEED) -> dict:
             reserve = _counts(len(replacements))
     if index != len(history):
         raise ValueError("Submissions after terminal state")
-    covered = primary["passed"] + reserve["passed"]
-    status = "complete" if covered == len(_SLOTS) else "stopped"
-    return {
-        "status": status,
-        "next": [],
-        "summary": {
-            "synthetic": True,
-            "status": status,
-            "primary": primary,
-            "reserve": reserve,
-            "covered_slots": covered,
-        },
-    }
+    return _terminal(primary, reserve)
+
+
+def _terminal_receipt(history, withheld, seed):
+    result = replay(history, withheld, seed)
+    if result["status"] == "pending":
+        raise ValueError("Expected terminal evidence")
+    evidence = ["terminal-handoff-v1", seed, sorted(_slots(withheld)), history, result]
+    return result, _digest(evidence)
+
+
+def receipt(history, withheld=None, seed=DEMO_SEED) -> str:
+    """Retain separately at closure. The digest includes exact arrival order."""
+    return _terminal_receipt(history, withheld, seed)[1]
+
+
+def check(history, receipt, withheld=None, seed=DEMO_SEED) -> dict:
+    """Compare with a trusted external record. This does not authenticate anyone."""
+    result, actual = _terminal_receipt(history, withheld, seed)
+    if type(receipt) is not str or receipt != actual:
+        raise ValueError("Terminal receipt mismatch")
+    return result
 
 
 def simulate(
