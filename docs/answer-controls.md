@@ -50,3 +50,5 @@ rules using only those features, without access to request order.
 The layouts repeat and some shortcuts still score highly. These scripted
 controls test routing with a supplied fact. They cannot measure spontaneous
 question choice, comprehension or performance on new tasks.
+
+See the [layout transfer check](answer-transfer.md) for a comparison on previously unused combinations of these same layouts.
