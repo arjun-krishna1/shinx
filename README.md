@@ -139,6 +139,8 @@ shinx verify runs/seeded
 
 Keep the same software and model files. SHINX checks the manifest, plan and ordered journal. A matched run also checks a fingerprint of the installed SHINX Python sources. It archives partial scanner reports under `interrupted/`, preserves the experiment ID and rebuilds scanner attempts with fresh UUIDs. The saved answers are reused, including invalid responses. A request interrupted before its response was saved can repeat. A truncated journal line, a missing journal or a changed configuration prevents recovery. Preserve those files for diagnosis and use a fresh directory. Older unjournaled matched runs still support verification. Use replay or verification for finished runs.
 
+For diagnostic studies, a final transcript means all requests finished. If only the aggregate export failed, resuming verifies the full journal and completes the export without loading the model. A shorter journal at this point blocks recovery. Before the transcript exists, loss of an entire trailing record can be indistinguishable from an earlier interruption.
+
 Keep journals, transcripts, manifests, detailed reports and interrupted directories private.
 
 ### Compare two checkpoints

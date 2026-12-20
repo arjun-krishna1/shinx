@@ -152,3 +152,55 @@ def test_ambiguity_pins_unvisited_question(tmp_path, monkeypatch):
     monkeypatch.setattr(sessions.ambiguity, "reachable_prompts", lambda _: prompts)
     with pytest.raises(SystemExit, match="2"):
         cli.main(["replay-ambiguity", str(directory)])
+
+
+@pytest.mark.parametrize("shortened", [False, True])
+def test_resume_after_final_transcript(tmp_path, monkeypatch, shortened):
+    root = tmp_path / "interrupted"
+    model = tmp_path / "model"
+    model.mkdir()
+    (model / "config.json").write_text("{}", encoding="utf-8")
+    (model / "model.safetensors").write_bytes(b"fixture")
+    args = [
+        "answer-use",
+        "--out",
+        str(root),
+        "--max-requests",
+        "128",
+        "--target",
+        "local",
+        "--model-dir",
+        str(model),
+    ]
+    calls = Mock(side_effect=sessions.answer_use.scripted("oracle"))
+    monkeypatch.setattr(sessions, "_local_decider", lambda _: calls)
+    save = sessions._save
+
+    def interrupt(path, data):
+        if path.name == "aggregate.json":
+            raise KeyboardInterrupt
+        save(path, data)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(sessions, "_save", interrupt)
+        with pytest.raises(KeyboardInterrupt):
+            cli.main(args)
+    assert calls.call_count == 128, "complete transcript before interruption"
+    monkeypatch.setattr(
+        sessions, "_local_decider", lambda _: pytest.fail("model reloaded on export")
+    )
+    journal = root / "journal.jsonl"
+    if shortened:
+        journal.write_bytes(b"".join(journal.read_bytes().splitlines(True)[:-1]))
+        snapshot = {p.name: p.read_bytes() for p in root.iterdir()}
+        with pytest.raises(SystemExit, match="2"):
+            cli.main([*args, "--resume"])
+        assert snapshot == {
+            p.name: p.read_bytes() for p in root.iterdir()
+        }, "preserve discrepant evidence"
+    else:
+        assert cli.main([*args, "--resume"]) == 0, "finish export without generation"
+        assert (
+            cli.main(["replay-answer-use", str(root)]) == 0
+        ), "valid completed session"
+    assert calls.call_count == 128, "never retry a decision already in the transcript"

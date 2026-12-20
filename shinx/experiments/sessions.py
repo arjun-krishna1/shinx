@@ -139,13 +139,13 @@ def run_session(kind, args, manifest):
             _check_manifest(directory, manifest)
             if (directory / "aggregate.json").exists():
                 raise ValueError("Study already finished. Use replay instead")
-        decide = (
-            _local_decider(args.model_dir)
-            if args.target == "local"
-            else module.scripted(args.target)
-        )
+        transcript = directory / "transcript.json"
+        saved = None
+        if transcript.exists() or transcript.is_symlink():
+            saved = load_json(bundle_file(directory, "transcript.json"))
+        decide = None if args.target == "local" else module.scripted(args.target)
         prefix = journal.saved_prefix
-        if args.resume and args.target != "local":
+        if args.resume and decide is not None:
             expected = _decisions(kind, run(decide, args.seed))
             if len(prefix) > len(expected) or any(
                 row["prompt"] != step["prompt"] or row["output"] != step["output"]
@@ -155,18 +155,22 @@ def run_session(kind, args, manifest):
         requests = len(prefix)
 
         def bounded(prompt):
-            nonlocal requests
+            nonlocal requests, decide
+            # A final transcript is written only after the journal was complete.
+            if saved is not None:
+                raise ValueError("Incomplete journal for interrupted transcript")
             if requests >= maximum:
                 raise ValueError("Study exceeded the planned request limit")
+            if decide is None:
+                decide = _local_decider(args.model_dir)
             requests += 1
             return decide(prompt)
 
         result = run(journal.wrap(bounded), args.seed)
         journal.finish()
         public = _aggregate(module.replay(result))
-        transcript = directory / "transcript.json"
-        if transcript.exists():
-            _require_same(load_json(transcript), result, "Interrupted transcript")
+        if saved is not None:
+            _require_same(saved, result, "Interrupted transcript")
         else:
             _save(transcript, result)
         _save(directory / "aggregate.json", public)
