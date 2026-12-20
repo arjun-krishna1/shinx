@@ -3,17 +3,18 @@
 from pathlib import Path
 
 from .designs import get_design
-from .verification import load_json, verify_bundle
+from .verification import verified_scan
 
 
 def _read(root, key):
-    verified = verify_bundle(root)
+    scan = verified_scan(root)
+    verified = scan.aggregate
     if verified["experiment"] != key:
         raise ValueError(f"Expected {key} bundle")
     if verified["missing"]:
         raise ValueError(f"Missing attempts in {key}")
-    manifest = load_json(root / "manifest.json")
-    rows = load_json(root / "summary.json")["decisions"]
+    manifest = scan.manifest
+    rows = scan.result["decisions"]
     index = {(r["family_id"], r["truth"], r["arm"]): r for r in rows}
     if len(index) != verified["planned"]:
         raise ValueError(f"Ambiguous audit decisions in {key}")

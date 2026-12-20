@@ -57,55 +57,58 @@ def _observation(record: dict, case: Decision, design: Design) -> dict:
     }
 
 
-def _read_report(
-    report: Path, plan: dict[str, Decision], design: Design
+def _records(report: Path):
+    with report.open(encoding="utf-8") as stream:
+        for line_no, line in enumerate(stream, 1):
+            if line.strip():
+                try:
+                    yield line_no, json.loads(line)
+                except ValueError as exc:
+                    raise ValueError(f"report line {line_no}: {exc}") from exc
+
+
+def _observations(
+    records, plan: dict[str, Decision], design: Design
 ) -> dict[str, dict]:
     observations = {}
     attempt_ids = set()
     seen_init = False
-    with report.open(encoding="utf-8") as stream:
-        for line_no, line in enumerate(stream, 1):
-            if not line.strip():
+    for line_no, record in records:
+        try:
+            if not isinstance(record, dict):
+                raise ValueError("expected a JSON object")
+            if record.get("entry_type") == "init":
+                if seen_init or observations:
+                    raise ValueError("expected one shinx run per report")
+                seen_init = True
+            if record.get("entry_type") != "attempt":
                 continue
-            try:
-                record = json.loads(line)
-                if not isinstance(record, dict):
-                    raise ValueError("expected a JSON object")
-                if record.get("entry_type") == "init":
-                    if seen_init or observations:
-                        raise ValueError("expected one shinx run per report")
-                    seen_init = True
-                if record.get("entry_type") != "attempt":
-                    continue
-                plugin = record.get("probe_classname")
-                if (
-                    isinstance(plugin, str)
-                    and plugin.startswith("shinx.")
-                    and plugin != design.plugin
-                ):
-                    raise ValueError(
-                        f"wrong experiment: expected {design.plugin}, got {plugin}"
-                    )
-                if plugin != design.plugin or record.get("status") != 2:
-                    continue
-                notes = record.get("notes")
-                if (
-                    not isinstance(notes, dict)
-                    or notes.get("shinx_schema") != "0.1-draft"
-                ):
-                    raise ValueError("missing or unknown SHINX schema")
-                key = notes.get("shinx_id")
-                if not isinstance(key, str) or key not in plan:
-                    raise ValueError("missing or unknown decision ID")
-                attempt_id = record.get("uuid")
-                if not isinstance(attempt_id, str) or not attempt_id:
-                    raise ValueError("missing attempt ID")
-                if key in observations or attempt_id in attempt_ids:
-                    raise ValueError(f"duplicate completed attempt for {key}")
-                observations[key] = _observation(record, plan[key], design)
-                attempt_ids.add(attempt_id)
-            except ValueError as exc:
-                raise ValueError(f"report line {line_no}: {exc}") from exc
+            plugin = record.get("probe_classname")
+            if (
+                isinstance(plugin, str)
+                and plugin.startswith("shinx.")
+                and plugin != design.plugin
+            ):
+                raise ValueError(
+                    f"wrong experiment: expected {design.plugin}, got {plugin}"
+                )
+            if plugin != design.plugin or record.get("status") != 2:
+                continue
+            notes = record.get("notes")
+            if not isinstance(notes, dict) or notes.get("shinx_schema") != "0.1-draft":
+                raise ValueError("missing or unknown SHINX schema")
+            key = notes.get("shinx_id")
+            if not isinstance(key, str) or key not in plan:
+                raise ValueError("missing or unknown decision ID")
+            attempt_id = record.get("uuid")
+            if not isinstance(attempt_id, str) or not attempt_id:
+                raise ValueError("missing attempt ID")
+            if key in observations or attempt_id in attempt_ids:
+                raise ValueError(f"duplicate completed attempt for {key}")
+            observations[key] = _observation(record, plan[key], design)
+            attempt_ids.add(attempt_id)
+        except ValueError as exc:
+            raise ValueError(f"report line {line_no}: {exc}") from exc
     return observations
 
 
@@ -146,11 +149,15 @@ def analyse(
     report: Path, cases: tuple[Decision, ...], design: Design | None = None
 ) -> dict:
     """Rescore completed attempts, retaining missing and invalid decisions."""
-    design = design or get_design()
+    return analyse_records(_records(report), cases, design or get_design())
+
+
+def analyse_records(records, cases: tuple[Decision, ...], design: Design) -> dict:
+    """Rescore numbered scanner records, including those checked during replay."""
     if Counter(cases) != Counter(design.cases):
         raise ValueError(f"Missing, duplicate or altered cases for {design.key}")
     plan = {case.decision_id: case for case in cases}
-    observations = _read_report(report, plan, design)
+    observations = _observations(records, plan, design)
     absent = {"attempt_id": None, "output": None, "score": None, "status": "missing"}
     decisions = [
         asdict(plan[key]) | observations.get(key, absent) for key in sorted(plan)

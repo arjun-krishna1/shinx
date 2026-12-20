@@ -238,3 +238,19 @@ This exercise covers two unified SHINX builds and the historical fork's
 saved evidence. It did not rebuild the separate preview bridge, rerun the
 old garak executable, repeat model inference or establish the authenticity
 of unsigned evidence.
+
+## Compare saved evidence
+
+`compare-models` and `compare-audits` now use the manifest, rescored
+decisions and scanner records from the verification pass. In a regression
+test, replacing both manifests and summaries on a second read used to
+change the displayed seed from 7 to 99 and the number of pairs correct
+under both conditions from 16 to zero. The two commands now read each
+of those inputs once. For disclosure runs, `compare-disclosure` uses the
+verified session records directly.
+
+Keep all evidence files stable while verifying or comparing them. The
+commands do not create an atomic snapshot across files and cannot
+authenticate the source of an unsigned bundle. Historical reproduction
+scripts can read multiple bundles or open supporting files separately.
+Use read-only copies for that work.

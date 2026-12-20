@@ -1,12 +1,11 @@
 """Paired comparison of two verified local runs of one frozen experiment."""
 
-import json
 from collections import Counter
 from hashlib import sha256
 from pathlib import Path
 
 from .designs import Design, get_design
-from .verification import TARGETS, load_json, verify_bundle
+from .verification import TARGETS, verified_scan
 
 
 def _weight_digest(model: dict) -> str:
@@ -24,37 +23,30 @@ def _weight_digest(model: dict) -> str:
 
 
 def _read(root: Path):
-    verified = verify_bundle(root)
-    manifest = load_json(root / "manifest.json")
+    scan = verified_scan(root)
+    verified = scan.aggregate
+    manifest = scan.manifest
     if manifest["target"] != TARGETS["local"]:
         raise ValueError("Model comparison requires two local checkpoints")
-    rows = load_json(root / "summary.json")["decisions"]
+    rows = scan.result["decisions"]
     index = {row["decision_id"]: row for row in rows}
     if len(index) != len(rows) or len(index) != verified["planned"]:
         raise ValueError("Duplicate or missing planned decisions")
 
     # Include unscored attempts in the identity check. The scanner may write
     # the same attempt once before and once after scoring.
-    identities = {manifest["run_id"]}
+    identities = {manifest["run_id"], scan.scanner_id, *scan.attempts}
     attempts = {}
-    with (root / "raw" / "shinx.report.jsonl").open(encoding="utf-8") as stream:
-        for line in stream:
-            if not line.strip():
-                continue
-            record = json.loads(line)
-            if record["entry_type"] == "init":
-                identities.add(record["run"])
-            elif record["entry_type"] == "attempt":
-                notes = record.get("notes")
-                key = notes.get("shinx_id") if isinstance(notes, dict) else None
-                uuid = record["uuid"]
-                if (
-                    not isinstance(key, str)
-                    or key not in index
-                    or attempts.setdefault(key, uuid) != uuid
-                ):
-                    raise ValueError("Duplicate or unknown scanner decision")
-                identities.add(uuid)
+    for uuid, versions in scan.attempts.items():
+        for record in versions.values():
+            notes = record.get("notes")
+            key = notes.get("shinx_id") if isinstance(notes, dict) else None
+            if (
+                not isinstance(key, str)
+                or key not in index
+                or attempts.setdefault(key, uuid) != uuid
+            ):
+                raise ValueError("Duplicate or unknown scanner decision")
     return manifest, index, identities
 
 

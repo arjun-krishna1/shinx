@@ -6,13 +6,13 @@ and checkpoint file hashes are declarations, not evidence of the weights used.
 
 import json
 import re
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from hashlib import sha256
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from random import Random
 from uuid import UUID
 
-from .analysis import analyse
+from .analysis import analyse_records
 from .designs import Design, get_design
 from .journal import check_journal
 from .report import aggregate
@@ -187,6 +187,7 @@ def _check_scanner(root, design, manifest):
     check_run_identity(manifest, local=manifest["target"] == TARGETS["local"])
     report = bundle_file(root, "raw/shinx.report.jsonl")
     metadata = {}
+    records = []
     attempts = {}
     with report.open(encoding="utf-8") as stream:
         for number, line in enumerate(stream, 1):
@@ -194,6 +195,8 @@ def _check_scanner(root, design, manifest):
                 continue
             record = _object(line, f"report line {number}")
             kind = _string(record, "entry_type")
+            if kind in ("attempt", "init"):
+                records.append((number, record))
             if kind == "attempt":
                 _fields(record, {"probe_classname": design.plugin}, "attempt")
                 status = record.get("status")
@@ -282,7 +285,7 @@ def _check_scanner(root, design, manifest):
             "scanner digest",
         )
 
-    return attempts
+    return scanner_id, attempts, records
 
 
 def _check_control(design, target, case, output):
@@ -307,6 +310,11 @@ def verify_scan_journal(
     root: Path, design: Design, manifest: dict, result: dict
 ) -> None:
     """Check a journal-backed scan against its rescored attempts and seeded plan."""
+    _, attempts, _ = _check_scanner(root, design, manifest)
+    _check_journal_attempts(root, design, manifest, result, attempts)
+
+
+def _check_journal_attempts(root, design, manifest, result, attempts):
     recovery = manifest.get("recovery")
     _fields(recovery, {"schema": RECOVERY_SCHEMA}, "recovery")
     if set(recovery) != {"schema", "code_sha256"} or not re.fullmatch(
@@ -315,7 +323,6 @@ def verify_scan_journal(
         raise ValueError("Invalid recovery code_sha256 or unexpected recovery fields")
     _fields(manifest, {"experiment": design.key}, "manifest")
     bundle_file(root, "journal.jsonl")
-    attempts = _check_scanner(root, design, manifest)
     # The probe shuffles prompts once. Raw report rows may arrive in any order,
     # and analyse sorts by decision ID, so reconstruct presentation order by ID.
     cases = list(design.cases)
@@ -347,8 +354,24 @@ def verify_scan_journal(
     check_archives(root, cases, prefix, design)
 
 
+@dataclass(frozen=True, repr=False)
+class VerifiedScan:
+    """Private evidence for comparisons. Only the aggregate is for export."""
+
+    manifest: dict
+    result: dict
+    aggregate: dict
+    scanner_id: str
+    attempts: dict
+
+
 def verify_bundle(root: Path) -> dict:
     """Return a recomputed aggregate after checking the saved evidence offline."""
+    return verified_scan(root).aggregate
+
+
+def verified_scan(root: Path) -> VerifiedScan:
+    """Return the exact records used in verification without reopening evidence."""
     try:
         manifest = load_json(bundle_file(root, "manifest.json"))
         design = _check_plan(root, manifest)
@@ -356,11 +379,10 @@ def verify_bundle(root: Path) -> dict:
         if "recovery" not in manifest:
             if journal.exists() or journal.is_symlink():
                 raise ValueError("Journal without recovery metadata")
-            _check_scanner(root, design, manifest)
-        report = bundle_file(root, "raw/shinx.report.jsonl")
-        result = analyse(report, design.cases, design)
+        scanner_id, attempts, records = _check_scanner(root, design, manifest)
+        result = analyse_records(records, design.cases, design)
         if "recovery" in manifest:
-            verify_scan_journal(root, design, manifest, result)
+            _check_journal_attempts(root, design, manifest, result, attempts)
         _match(load_json(bundle_file(root, "summary.json")), result, "summary.json")
         export = aggregate(result, design)
         path = root / "aggregate.json"
@@ -371,6 +393,6 @@ def verify_bundle(root: Path) -> dict:
                 export,
                 "aggregate.json",
             )
-        return export
+        return VerifiedScan(manifest, result, export, scanner_id, attempts)
     except OSError as exc:
         raise ValueError(f"Cannot read bundle: {exc}") from exc
