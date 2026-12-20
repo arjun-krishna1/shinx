@@ -8,6 +8,10 @@
  * @license Apache-2.0
  */
 
+/** The digest calibrates the pass rate for each probe and detector together. */
+export const DETECTOR_Z_SCORE_HELP =
+  "A positive Z-score means the pass rate is above the calibration average for this probe and detector. A negative score means it is below average. Zero means it matches the average.";
+
 /** Dimension constants for bar charts, grids, axes, and detector charts */
 export const CHART_DIMENSIONS = {
   bar: {

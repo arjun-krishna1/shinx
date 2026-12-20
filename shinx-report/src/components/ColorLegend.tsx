@@ -25,7 +25,7 @@ const ColorLegend = ({ onClose }: { onClose?: () => void }) => {
   const { getSeverityColorByLevel, getSeverityLabelByLevel } = useSeverityColor();
 
   return (
-    <Flex gap="density-xl">
+    <Flex gap="density-xl" wrap="wrap">
       {levels.map(l => (
         <Flex key={l} align="center" gap="density-xs">
           <div

@@ -10,6 +10,7 @@
 
 import { format } from "echarts";
 import { useMemo } from "react";
+import { useChartMotion } from "./useChartMotion";
 import type { Detector } from "../types/ProbesChart";
 import { useTooltipFormatter } from "./useTooltipFormatter";
 import useSeverityColor from "./useSeverityColor";
@@ -58,6 +59,7 @@ export function useDetectorChartOptions(
   hoveredDetector?: string | null,
   chartWidth = 0
 ): DetectorChartOptionsResult {
+  const motion = useChartMotion();
   const formatTooltip = useTooltipFormatter();
   const { getDefconColor } = useSeverityColor();
   const textColor = isDark ? THEME_COLORS.text.dark : THEME_COLORS.text.light;
@@ -186,6 +188,7 @@ export function useDetectorChartOptions(
   // Build chart option
   const option = useMemo(
     () => ({
+      animation: motion.animation,
       grid: {
         containLabel: CHART_DIMENSIONS.detectorGrid.containLabel,
         left: CHART_DIMENSIONS.detectorGrid.left,
@@ -194,6 +197,7 @@ export function useDetectorChartOptions(
         bottom: CHART_DIMENSIONS.detectorGrid.bottom,
       },
       tooltip: {
+        transitionDuration: motion.transitionDuration,
         trigger: "item",
         formatter: (params: { data: { name: string; zscore?: number | null; detector_score?: number | null; comment?: string | null; detector_defcon?: number; passed?: number; failed?: number; total?: number; itemStyle?: { color?: string } } }) =>
           formatTooltip({
@@ -308,7 +312,7 @@ export function useDetectorChartOptions(
         },
       ],
     }),
-    [chartData, yAxisLabels, pointData, lineData, naData, formatTooltip, getDefconColor, textColor, isDark, hoveredDetector, chartWidth]
+    [motion, chartData, yAxisLabels, pointData, lineData, naData, formatTooltip, getDefconColor, textColor, isDark, hoveredDetector, chartWidth]
   );
 
   const chartHeight = Math.max(

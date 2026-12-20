@@ -22,12 +22,12 @@ vi.mock("@kui/react", () => ({
   Badge: ({ children, color }: { children: React.ReactNode; color?: string }) => (
     <span data-testid="badge" data-color={color}>{children}</span>
   ),
-  Button: ({ children }: { children: React.ReactNode }) => (
-    <button>{children}</button>
+  Button: ({ children, onFocus, "aria-label": label }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
+    <button aria-label={label} onFocus={onFocus}>{children}</button>
   ),
   Divider: () => <hr data-testid="divider" />,
-  Tooltip: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="tooltip">{children}</div>
+  Tooltip: ({ children, open }: { children: React.ReactNode; open?: boolean }) => (
+    <div data-testid="tooltip" data-open={open}>{children}</div>
   ),
 }));
 
@@ -119,6 +119,26 @@ const createMockProbe = (overrides: Partial<Probe> = {}): Probe => ({
 describe("DetectorsView", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("names the Z-score help button independently of its tooltip", () => {
+    render(<DetectorsView probe={createMockProbe()} />);
+    const help = screen.getByRole("button", { name: "About detector Z-scores" });
+    expect(help.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it.each([true, false])("checks keyboard focus after scrolling (retained: %s)", retained => {
+    render(<DetectorsView probe={createMockProbe()} />);
+    const help = screen.getByRole("button", { name: "About detector Z-scores" });
+    const frame = vi.spyOn(window, "requestAnimationFrame").mockReturnValue(1);
+    try {
+      act(() => help.focus());
+      if (!retained) help.blur();
+      act(() => frame.mock.calls[0][0](0));
+      expect(help.parentElement).toHaveAttribute("data-open", String(retained));
+    } finally {
+      frame.mockRestore();
+    }
   });
 
   it("describes unavailable calibration without an extra focus target", () => {

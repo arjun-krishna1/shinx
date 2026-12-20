@@ -22,33 +22,21 @@ const ProbeChartHeader = () => {
     <Flex align="center" gap="density-xxs">
       <Text kind="title/xs">Probe scores</Text>
       <Tooltip
+        style={{ maxWidth: "min(32rem, 100vw - 1rem)" }}
         slotContent={
           <Stack gap="density-xxs">
-            <Text kind="body/bold/sm">What are Probes?</Text>
+            <Text kind="body/bold/sm">How to read probe scores</Text>
             <Text kind="body/regular/sm">
-              A probe is a specific attack technique that sends adversarial prompts to test for a
-              particular vulnerability or failure mode in the target.
+              A probe tests for a specific failure. Its score is the lowest pass rate among its
+              detectors. Select a bar or a probe in the list to compare detectors.
             </Text>
-            <Text kind="body/regular/sm">
-              Each probe uses multiple prompts designed to exploit the same weakness (e.g., prompt
-              injection, jailbreak attempts, or toxicity generation).
-            </Text>
-            <Text kind="body/regular/sm">
-              The probe score shows the percentage of prompts that the target was resilient to - lower
-              scores indicate greater vulnerability. Click any bar to see which
-              detectors identified the failures.
-            </Text>
-            <Text kind="body/bold/sm">Bar colors:</Text>
-            <Text kind="body/regular/sm">
-              Colors represent the probe's overall DEFCON level (DC-1 to DC-5), indicating the
-              probe's aggregate risk assessment.
-            </Text>
+            <Text kind="body/bold/sm">Bar colors show DEFCON risk levels</Text>
             <ColorLegend />
           </Stack>
         }
       >
-        <Button kind="tertiary">
-          <Info size={16} />
+        <Button kind="tertiary" aria-label="About probe scores">
+          <Info size={16} aria-hidden="true" />
         </Button>
       </Tooltip>
     </Flex>

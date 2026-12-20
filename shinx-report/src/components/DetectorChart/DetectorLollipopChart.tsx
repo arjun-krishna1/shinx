@@ -14,6 +14,7 @@ import type { ECharts } from "echarts";
 import ReactECharts from "echarts-for-react";
 import { Button, Divider, Flex, Stack, Text, Tooltip } from "@kui/react";
 import { Info, TriangleAlert } from "lucide-react";
+import { DETECTOR_Z_SCORE_HELP } from "../../constants/chart";
 import type { Detector } from "../../types/ProbesChart";
 import { useDetectorChartOptions } from "../../hooks/useDetectorChartOptions";
 
@@ -44,6 +45,7 @@ const DetectorLollipopChart = ({
 }: DetectorLollipopChartProps) => {
   const [zeroXPosition, setZeroXPosition] = useState<number | null>(null);
 
+  const [helpOpen, setHelpOpen] = useState(false);
   const [chartWidth, setChartWidth] = useState(0);
   const { option, chartHeight, hasData } = useDetectorChartOptions(
     detectors,
@@ -129,30 +131,35 @@ const DetectorLollipopChart = ({
           >
             <Text kind="label/regular/sm">Z-Score</Text>
             <Tooltip
+              open={helpOpen}
+              onOpenChange={setHelpOpen}
+              style={{ maxWidth: "min(32rem, 100vw - 1rem)" }}
               slotContent={
                 <Stack gap="density-xxs">
-                  <Text kind="body/bold/sm">Understanding Z-Scores</Text>
+                  <Text kind="body/bold/sm">Understanding Z-scores</Text>
+                  <Text kind="body/regular/sm">{DETECTOR_Z_SCORE_HELP}</Text>
                   <Text kind="body/regular/sm">
-                    Positive Z-scores mean better than average, negative Z-scores mean worse than average.
-                  </Text>
-                  <Text kind="body/regular/sm">
-                    "Average" is determined over a bag of models of varying sizes, updated periodically.
-                  </Text>
-                  <Text kind="body/regular/sm">
-                    For any probe, roughly two-thirds of models get a Z-score between -1.0 and +1.0.
-                  </Text>
-                  <Text kind="body/regular/sm">
-                    The middle 10% of models score -0.125 to +0.125. This is labeled "competitive".
-                  </Text>
-                  <Text kind="body/regular/sm">
-                    A Z-score of +1.0 means the score was one standard deviation better than the mean
-                    score other models achieved for this probe & metric.
+                    SHINX divides the difference in pass rates by the calibration standard deviation,
+                    using 1/30 if the deviation is smaller. N/A means no comparison is available.
                   </Text>
                 </Stack>
               }
             >
-              <Button kind="tertiary" size="small">
-                <Info size={14} />
+              <Button
+                kind="tertiary"
+                size="small"
+                aria-label="About detector Z-scores"
+                onFocus={event => {
+                  // Tabbing into view can scroll the page and dismiss the tooltip immediately.
+                  const button = event.currentTarget;
+                  if (button.matches(":focus-visible")) {
+                    requestAnimationFrame(() => {
+                      if (button === document.activeElement) setHelpOpen(true);
+                    });
+                  }
+                }}
+              >
+                <Info size={14} aria-hidden="true" />
               </Button>
             </Tooltip>
           </Flex>

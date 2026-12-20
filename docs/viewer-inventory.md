@@ -2,6 +2,27 @@
 
 **Release review remains open.** Standalone reports now carry component notices in the footer. KUI is the remaining bundled dependency without verified full terms. This is a technical inventory and cannot clear redistribution rights.
 
+## Chart motion and score guidance
+
+The probe, detector and technique charts respect the system’s reduced motion
+preference, including when it changes while a chart is open. Both the chart and
+tooltip transitions are disabled. In offline Chromium the three canvases each
+showed a single distinct frame during the reduced motion check.
+
+The report now names the probe score, tag, module and detector help buttons.
+The [digest](../shinx/analyze/report_digest.py) takes the lowest detector
+pass rate for a probe. A positive detector Z-score means the pass rate is
+above the calibration mean for that probe and detector. A negative one
+means below. The [calculation](../shinx/analyze/calibration.py) uses a
+minimum standard deviation of 1/30. A separate header had the sign reversed.
+Both detector components now use the same explanation.
+
+The four help panels fit at 320 × 568, 320 × 850 and 1,280 × 850 in both
+Chromium themes when focused in view. Tabbing to an offscreen Z-score button
+previously dismissed its panel as the browser scrolled. The panel now opens
+after scrolling if the button still has focus. A forward Tab check reached
+all four help panels at 320 × 568. Screen reader testing remains open.
+
 ## Filter and zoom controls
 
 The report now exposes the five DEFCON filters as a named group of buttons with pressed states. Hidden levels use a dashed border and struck-through label. The previous faded labels measured only 1.55–1.98 to 1 against the background in Chromium. With the new treatment the inactive labels measured over 15 to 1 in both themes. Keyboard focus retains a solid two-pixel outline when toggled. At 320 and 390 pixels wide the filters wrap below the group label, keeping each level on one line.

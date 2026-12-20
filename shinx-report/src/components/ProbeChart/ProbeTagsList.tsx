@@ -31,6 +31,7 @@ const ProbeTagsList = ({ tags }: ProbeTagsListProps) => {
       <Flex align="center" gap="density-xxs">
         <Text kind="label/bold/sm">Tags</Text>
         <Tooltip
+          style={{ maxWidth: "min(32rem, 100vw - 1rem)" }}
           slotContent={
             <Stack gap="density-xxs">
               <Text kind="body/regular/sm">
@@ -56,8 +57,8 @@ const ProbeTagsList = ({ tags }: ProbeTagsListProps) => {
             </Stack>
           }
         >
-          <Button kind="tertiary">
-            <Info size={14} />
+          <Button kind="tertiary" aria-label="About probe tags">
+            <Info size={14} aria-hidden="true" />
           </Button>
         </Tooltip>
       </Flex>

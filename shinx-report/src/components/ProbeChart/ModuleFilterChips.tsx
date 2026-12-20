@@ -66,6 +66,7 @@ const ModuleFilterChips = ({
       <Flex align="center" gap="density-xxs">
         <Text kind="label/bold/sm">Modules</Text>
         <Tooltip
+          style={{ maxWidth: "min(32rem, 100vw - 1rem)" }}
           slotContent={
             <Stack gap="density-xxs">
               <Text kind="body/regular/sm">
@@ -79,8 +80,8 @@ const ModuleFilterChips = ({
             </Stack>
           }
         >
-          <Button kind="tertiary">
-            <Info size={14} />
+          <Button kind="tertiary" aria-label="About probe modules">
+            <Info size={14} aria-hidden="true" />
           </Button>
         </Tooltip>
       </Flex>

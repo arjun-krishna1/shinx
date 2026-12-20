@@ -9,6 +9,7 @@
 
 import { format } from "echarts";
 import { useMemo } from "react";
+import { useChartMotion } from "./useChartMotion";
 import type { Probe, EnrichedProbeData } from "../types/ProbesChart";
 import useSeverityColor from "./useSeverityColor";
 import { useProbeTooltip } from "./useProbeTooltip";
@@ -46,6 +47,7 @@ export function useProbeChartOptions(
   allModuleNames?: string[],
   labelWidth = 120
 ) {
+  const motion = useChartMotion();
   const { getDefconColor } = useSeverityColor();
   const textColor = isDark ? THEME_COLORS.text.dark : THEME_COLORS.text.light;
   const getTooltip = useProbeTooltip(probesData);
@@ -70,6 +72,7 @@ export function useProbeChartOptions(
 
   return useMemo(
     () => ({
+      animation: motion.animation,
       grid: {
         containLabel: CHART_DIMENSIONS.grid.containLabel,
         bottom: CHART_DIMENSIONS.grid.bottom,
@@ -77,6 +80,7 @@ export function useProbeChartOptions(
         right: CHART_DIMENSIONS.grid.right,
       },
       tooltip: {
+        transitionDuration: motion.transitionDuration,
         trigger: "item",
         formatter: getTooltip,
         confine: true,
@@ -210,7 +214,7 @@ export function useProbeChartOptions(
         },
       ],
     }),
-    [probesData, selectedProbe, getTooltip, getDefconColor, isDark, textColor, moduleColorMap, labelWidth]
+    [motion, probesData, selectedProbe, getTooltip, getDefconColor, isDark, textColor, moduleColorMap, labelWidth]
   );
 }
 

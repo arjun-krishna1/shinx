@@ -9,8 +9,8 @@ import DetectorChartHeader from "../DetectorChartHeader";
 
 // Mock KUI components
 vi.mock("@kui/react", () => ({
-  Button: ({ children }: { children: React.ReactNode }) => (
-    <button>{children}</button>
+  Button: ({ children, "aria-label": label }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
+    <button aria-label={label}>{children}</button>
   ),
   Flex: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="flex">{children}</div>
@@ -44,12 +44,15 @@ describe("DetectorChartHeader", () => {
     render(<DetectorChartHeader />);
     expect(screen.getByTestId("tooltip")).toBeInTheDocument();
     expect(screen.getByTestId("info-icon")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "About detector comparisons" })).toBeVisible();
   });
 
   it("renders tooltip content with explanations", () => {
     render(<DetectorChartHeader />);
     expect(screen.getByText("What are Detectors?")).toBeInTheDocument();
     expect(screen.getByText(/A detector analyzes the language model's responses/)).toBeInTheDocument();
+    expect(screen.getByText(/positive Z-score means the pass rate is above/)).toBeVisible();
+    expect(screen.getByText(/negative score means it is below average/)).toBeVisible();
     expect(screen.getByText("Lollipop colors:")).toBeInTheDocument();
     expect(screen.getByText(/hits\/attempts/)).toBeInTheDocument();
   });

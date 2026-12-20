@@ -9,6 +9,7 @@
 
 import { Button, Flex, Stack, Text, Tooltip } from "@kui/react";
 import { Info } from "lucide-react";
+import { DETECTOR_Z_SCORE_HELP } from "../../constants/chart";
 
 /**
  * Header for detector comparison chart with info tooltips.
@@ -21,6 +22,7 @@ const DetectorChartHeader = () => {
     <Flex gap="density-xs" align="center">
       <Text kind="title/xs">Detector comparison</Text>
       <Tooltip
+        style={{ maxWidth: "min(32rem, 100vw - 1rem)" }}
         slotContent={
         <Stack gap="density-xxs">
           <Text kind="body/bold/sm">What are Detectors?</Text>
@@ -29,11 +31,7 @@ const DetectorChartHeader = () => {
               succeeded. Each detector examines the output for specific failure indicators (e.g.,
               lack of refusal, presence of harmful content, or decoded malicious prompts).
             </Text>
-            <Text kind="body/regular/sm">
-              The same probe is tested across multiple models to compare vulnerability patterns.
-              Z-scores show how each model performs relative to calibration—higher Z-scores indicate
-              worse performance (more vulnerable).
-            </Text>
+            <Text kind="body/regular/sm">{DETECTOR_Z_SCORE_HELP}</Text>
             <Text kind="body/regular/sm">
               DEFCON levels indicate risk: DC-1 (Critical Risk) to DC-5 (Low Risk). Click DEFCON
               badges to filter results.
@@ -53,8 +51,8 @@ const DetectorChartHeader = () => {
         </Stack>
         }
       >
-        <Button kind="tertiary">
-          <Info size={16} />
+        <Button kind="tertiary" aria-label="About detector comparisons">
+          <Info size={16} aria-hidden="true" />
         </Button>
       </Tooltip>
     </Flex>

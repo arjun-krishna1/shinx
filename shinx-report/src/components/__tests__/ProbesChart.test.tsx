@@ -344,17 +344,9 @@ describe("ProbesChart", () => {
       
       // Check tooltip content is present
       expect(screen.getAllByTestId("tooltip-content").length).toBeGreaterThanOrEqual(1);
-      expect(screen.getByText("What are Probes?")).toBeInTheDocument();
-      expect(screen.getByText(/A probe is a specific attack technique/)).toBeInTheDocument();
-      expect(
-        screen.getByText(/Each probe uses multiple prompts designed to exploit the same weakness/)
-      ).toBeInTheDocument();
-      expect(
-        screen.getByText(
-          /The probe score shows the percentage of prompts that /
-        )
-      ).toBeInTheDocument();
-      
+      expect(screen.getByText(/lowest pass rate among its detectors/)).toBeInTheDocument();
+      expect(screen.getByText(/Bar colors show DEFCON risk levels/)).toBeInTheDocument();
+
       // Check ColorLegend is rendered in tooltip
       expect(screen.getByTestId("color-legend")).toBeInTheDocument();
     });
@@ -714,6 +706,9 @@ describe("ProbesChart", () => {
 
       render(<ProbesChart {...propsWithTags} />);
 
+      expect(screen.getByRole("button", { name: "About probe scores" })).toBeVisible();
+      expect(screen.getByRole("button", { name: "About probe modules" })).toBeVisible();
+      expect(screen.getByRole("button", { name: "About probe tags" })).toBeVisible();
       // Check tooltip content explaining tags
       expect(
         screen.getByText(/Tags categorize probes using industry-standard taxonomies/)

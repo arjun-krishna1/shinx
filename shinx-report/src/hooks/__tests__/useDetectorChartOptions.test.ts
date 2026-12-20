@@ -50,6 +50,13 @@ describe("useDetectorChartOptions", () => {
     expect(result.current.hasData).toBe(true);
   });
 
+  it("plots calibrated pass rates on the correct side of the mean", () => {
+    const detectors = [-1, 0, 1].map(relative_score => createMockDetector({ relative_score }));
+    const { result } = renderHook(() => useDetectorChartOptions(detectors));
+    const series = result.current.option.series as { data: { value: number[] }[] }[];
+    expect(series[1].data.map(point => point.value[0])).toEqual([-1, 0, 1]);
+  });
+
   it("sorts detectors reverse alphabetically (Z at top, A at bottom)", () => {
     const detectors: Detector[] = [
       createMockDetector({ detector_name: "zebra.Detector" }),

@@ -9,6 +9,7 @@
  */
 
 import { useMemo } from "react";
+import { useChartMotion } from "./useChartMotion";
 import { format } from "echarts";
 import useSeverityColor from "./useSeverityColor";
 import { scoreToDefcon, THEME_COLORS, CHART_OPACITY } from "../constants";
@@ -33,6 +34,7 @@ export function useTaxonomyCellChartOptions(
   selectedKey: string | null,
   isDark?: boolean
 ) {
+  const motion = useChartMotion();
   const { getSeverityColorByLevel } = useSeverityColor();
   const textColor = isDark ? THEME_COLORS.text.dark : THEME_COLORS.text.light;
   const splitLineColor = isDark
@@ -41,8 +43,10 @@ export function useTaxonomyCellChartOptions(
 
   const option = useMemo(
     () => ({
+      animation: motion.animation,
       grid: { left: 8, right: 56, top: 8, bottom: 8, containLabel: true },
       tooltip: {
+        transitionDuration: motion.transitionDuration,
         trigger: "item",
         confine: true,
         formatter: (params: { dataIndex: number } | { dataIndex: number }[]) => {
@@ -109,7 +113,7 @@ export function useTaxonomyCellChartOptions(
         },
       ],
     }),
-    [cells, selectedKey, getSeverityColorByLevel, textColor, splitLineColor]
+    [motion, cells, selectedKey, getSeverityColorByLevel, textColor, splitLineColor]
   );
 
   const height = Math.max(120, cells.length * ROW_PX + 32);
