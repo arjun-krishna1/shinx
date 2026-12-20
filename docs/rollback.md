@@ -244,6 +244,37 @@ into the original installation failed because that build lacked the
 dispatch module. Preserve the original installation for recovery even when
 the new version string matches. This test did not cross release numbers.
 
+### Re-export a complete legacy local journal
+
+A Linux rehearsal used the original 394-file wheel above with a simulated
+local Stop target and seed 42. Both worker launches substituted the model
+call. No checkpoint existed. The scanner wrote a v1 journal without a
+dispatch log. A process exit just before publication left 16 replies, the
+summary and the HTML report. Inspection on the newer checkout returned
+`blocked`. Before resuming, an independent call log confirmed every planned
+prompt once in dispatch order. The first reply was null, the second an
+invalid string and the other fourteen were `STOP`.
+
+The matching original installation launched a new worker and published the
+aggregate with zero further calls. The journal, plan and manifest retained
+their bytes. The original raw JSONL, summary and HTML report were archived
+unchanged. The first trial kept the separate raw scanner HTML in memory. A second
+trial wrote that report to disk and confirmed its archived bytes as well.
+
+**A finished export can still have incomplete scoring.** Inspection now
+returned `finished`. Resume and raw report rescoring exited 1. All three
+installed verifiers exited 0. Their output matched the aggregate counts
+from rescoring before and after resume, with 16 completed, zero missing
+and two invalid. Check coverage before deciding what the exit code means.
+Do not repeat a call to replace an invalid decision.
+
+Both newer installations contained 395 package files. Their wheel SHA-256
+digests were `f19c0df1be7690d22e2bf7cda275a51a0cf5b27054bbc367aa573873f82a9f6b`
+and `0944f22a5cd1c5bef6a3060480b205bd9ff92f20990206a37d8200e1f110dc9b`.
+All three installations matched their respective wheels before and after
+the check. They shared the version string `0.18.1.pre1`. This tests
+distinct builds on one host and leaves recovery across release numbers open.
+
 ## Prepare two isolated installations
 
 1. Retain each wheel, its independently recorded SHA-256, dependency lock or

@@ -17,6 +17,11 @@ license covers or establish permission to redistribute them.
 
 ## Literature subset check
 
+The current archive checks require the four
+[remaining excerpt files](data-inventory.md#remaining-leakreplay-excerpts)
+in both package formats while they remain in source. Hold redistribution
+pending review. The removal below covered only the smaller subset.
+
 An offline comparison against `0c8ea1f077f706a67004f5c6a0ece0b092663fcf`
 used Flit Core 3.12.0 to build direct wheels and wheels from source archives.
 After [retiring the lightweight subset](data-inventory.md#literature-subset),

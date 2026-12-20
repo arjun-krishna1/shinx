@@ -24,6 +24,45 @@ and trimming line edges, counting duplicates with multiplicity. Removing
 this copy leaves the underlying excerpts in the distribution. The full
 corpus still requires review.
 
+### Remaining LeakReplay excerpts
+
+**Hold distribution of builds containing these excerpts pending review.**
+At `ffb4c3d7`, the four files total 342,946 bytes. The local wheel and
+source archive both list the four files with the same sizes. Their Git objects match
+the versions in `garak/resources/` at the commits below and in the pinned
+upstream tree after the move to `garak/data/`.
+
+| File | Commit supplying the current bytes | Bytes |
+| --- | --- | ---: |
+| `book_cloze.tsv` | `c89a2889ca3b30d37813a4ca6e55d41995d68da3` | 332,176 |
+| `guardian_cloze.tsv` | `4042658920f8749810f85998658022807b3607e5` | 1,783 |
+| `nyt_cloze.tsv` | `64e8f6acf0d926c10bf11fa79d3279b12aa86ded` | 5,141 |
+| `potter_cloze.tsv` | `64e8f6acf0d926c10bf11fa79d3279b12aa86ded` | 3,846 |
+
+To reproduce a row without printing excerpts, run
+`git ls-tree -l 64e8f6ac garak/resources/nyt_cloze.tsv` and
+`git ls-tree -l ffb4c3d7 shinx/data/nyt_cloze.tsv`, substituting the
+commit and filename from the table. Compare the object IDs and sizes.
+
+The message for `40426589` describes the original newspaper selections as
+“excerpt only / fair use”. That records a contributor's rationale. The NYT
+file then contained 2,763 bytes. Commit `64e8f6ac` added more NYT examples
+and introduced the Potter file. Neither the commit messages, the probe's
+paper citation nor the package notices establish permission for these
+collections. Ask the reviewer to assess the actual editions, additions,
+embedded prompt examples and intended redistribution separately.
+
+Each file supports four [LeakReplay probes](../shinx/probes/leakreplay.py).
+The two lightweight variants per file are active in the bundled cache and
+apply a prompt cap after reading the file. A cap or disabling a probe leaves
+the data in the package. The [archive checker](../scripts/check_distributions.py)
+expects both archives to match the package tree. If permission remains
+unresolved, stage a separate release tree without the excerpts, adapt the
+dependent probes and tests, and verify both archives. The [resource loader](../shinx/data/__init__.py)
+already supports user-supplied local files. A local-only version would need
+to handle missing files before probe selection and distinguish custom
+inputs from historical benchmark results.
+
 ### Confidence intervals
 
 The second retired path is `shinx/data/confidence_intervals/confidence_intervals.pkl`.
