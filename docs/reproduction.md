@@ -213,4 +213,21 @@ The `run` command in [the reproduction script](../scripts/reproduce_comparison.p
 
 On the installed CPU wheel, requesting two OpenMP and MKL threads gave two intra-op and five inter-op threads. A separate one-thread check changed intra-op to one while inter-op remained five. No new model responses were collected. There is no comparable diagnostic from the earlier hosted job.
 
-The next proposed check uses one 16-prompt Qwen casebook, two builds on each of two hosts, with a one-thread check and an exact repeat of the two-thread reference on each host. That would cost 128 decisions. First pin the same user-space image and binaries on both hosts and register the exact order and comparison rules. Explicitly support the thread change in that separate study, since the frozen runner overrides the shell settings. Interpret changes as evidence for further investigation. The original host comparison changed multiple factors at once.
+## Proposed thread comparison
+
+An archive check recovered four byte-identical copies of the original wheel but no copy matching the hosted wheel. It verified the 388 installed package files against the original wheel, the seven Qwen files and the frozen audit plan. The local Torch CPU and tokenizers binaries also matched between two available environments. Neither hosted binary was measured. There is no verified common image yet.
+
+The earlier proposal to compare two builds would leave too many possible explanations. Instead, fix one build and vary the thread budget. Select Audit because Qwen changed from four to seven valid replies in 16 prompts. Those margins allow 3, 5, 7, 9 or 11 changes in validity. This selection makes the comparison exploratory.
+
+Before generation, stage one immutable Linux x86-64 image using the original SHINX wheel and fixed dependencies. Record the archive and platform manifest digests independently. Check the imported image identity on each host. Use the same offline driver, read-only checkpoint files, native template, seed 42, plan order and greedy settings. The frozen runner overrides thread settings and runs the full 224 decisions. This smaller study needs a separate driver.
+
+Run each block in a fresh process. Set OpenMP and MKL limits together to the value in the table. Keep OpenBLAS at one thread. Verify the actual worker settings, dependency versions and input digests before scoring. This varies a thread policy and cannot separate OpenMP from MKL effects.
+
+| Host | Block 1 | Block 2 | Block 3 | Block 4 |
+| --- | ---: | ---: | ---: | ---: |
+| A | 2 | 1 | 1 | 2 |
+| B | 1 | 2 | 2 | 1 |
+
+Require all 21 scripted controls before each block. The proposed ceiling is 2,688 scripted decisions and 128 model decisions, with at most 1,536 generated tokens. There are 16 distinct model prompts. Never treat the eight presentations of each as independent tasks. Preserve missing positions and stop incomplete comparisons without rerunning failed cases.
+
+Compare the two repeats within each setting first. If they disagree, report instability and withhold attribution. Otherwise compare one versus two threads within each host, then B versus A at each setting for the same repeat number. Report gains, losses, changed valid labels, matching valid labels and both-invalid positions separately. The result could show sensitivity under these conditions. It could neither identify the cause of the previous discrepancy nor support a model ranking.
