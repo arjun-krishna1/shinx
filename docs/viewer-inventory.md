@@ -2,6 +2,19 @@
 
 **Release review remains open.** Standalone reports now carry component notices in the footer. KUI is the remaining bundled dependency without verified full terms. This is a technical inventory and cannot clear redistribution rights.
 
+## Links to module documentation and SHINX
+
+The footer and module descriptions now use native links. Both open in a
+separate tab without giving the new page access to the report window.
+Opening module documentation leaves its accordion state unchanged.
+
+The change reduced rendered KUI modules from 69 of 771 to 67 of 769.
+The offline report template went from 1,840,644 to 1,840,540 bytes. The
+notice text stayed the same. In Chromium 156 both links worked with the
+mouse and keyboard in both themes at widths of 320 and 1,280 pixels.
+All 16 resting and hover screenshot pairs matched. Keyboard focus adds
+a two-pixel outline. Forced colors add an underline.
+
 ## Chart motion and score guidance
 
 The probe, detector and technique charts respect the system’s reduced motion

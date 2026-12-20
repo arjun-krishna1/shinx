@@ -67,12 +67,6 @@ export interface MockTextProps extends MockComponentProps {
   dangerouslySetInnerHTML?: { __html: string };
 }
 
-/** Props for Anchor mock component */
-export interface MockAnchorProps extends MockComponentProps {
-  href?: string;
-  target?: string;
-}
-
 // ============================================================================
 // Interactive Components
 // ============================================================================

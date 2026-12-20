@@ -7,7 +7,7 @@
  * @license Apache-2.0
  */
 
-import { Anchor, Flex, Text } from "@kui/react";
+import { Flex, Text } from "@kui/react";
 
 /**
  * Simple footer component with SHINX project attribution.
@@ -21,9 +21,14 @@ const Footer = () => {
     <Flex padding="density-2xl" justify="center" align="center" direction="col" gap="density-md">
       <Text data-testid="footer-shinx">
         Generated with{" "}
-        <Anchor href="https://github.com/arjun-krishna1/shinx" target="_blank">
+        <a
+          className="shinx-report-link"
+          href="https://github.com/arjun-krishna1/shinx"
+          target="_blank"
+          rel="noopener"
+        >
           SHINX
-        </Anchor>
+        </a>
       </Text>
       {notices && (
         <details style={{ maxWidth: "min(100%, 60rem)" }}>

@@ -7,7 +7,6 @@ import type {
   MockButtonProps,
   MockStackProps,
   MockTextProps,
-  MockAnchorProps,
 } from "../../test-utils/mockTypes";
 
 // Mock Kaizen components
@@ -40,11 +39,6 @@ vi.mock("@kui/react", () => ({
       {children}
     </span>
   ),
-  Anchor: ({ children, href, target, ...props }: MockAnchorProps) => (
-    <a href={href} target={target} {...props}>
-      {children}
-    </a>
-  ),
 }));
 
 describe("Footer", () => {
@@ -56,9 +50,10 @@ describe("Footer", () => {
 
   it("has correct SHINX link", () => {
     render(<Footer />);
-    const link = screen.getByText("SHINX");
+    const link = screen.getByRole("link", { name: "SHINX" });
     expect(link).toHaveAttribute("href", "https://github.com/arjun-krishna1/shinx");
     expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener");
   });
 
   it("has correct test id for footer text", () => {

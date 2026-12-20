@@ -9,7 +9,7 @@
 
 import { type KeyboardEvent, useId, useState } from "react";
 import "./ModuleAccordion.css";
-import { Anchor, Badge, Stack, Text, Tooltip } from "@kui/react";
+import { Badge, Stack, Text, Tooltip } from "@kui/react";
 import ErrorBoundary from "./ErrorBoundary";
 import ProbesChart from "./ProbesChart";
 import useSeverityColor from "../hooks/useSeverityColor";
@@ -125,9 +125,14 @@ const ModuleAccordion = ({ modules, accordionKey, isDark, initialProbe }: Module
                 </button>
               </h3>
               {module.summary.group_link ? (
-                <Anchor href={module.summary.group_link} target="_blank" rel="noopener noreferrer">
+                <a
+                  className="shinx-report-link"
+                  href={module.summary.group_link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   <Text dangerouslySetInnerHTML={{ __html: module.summary.doc }} />
-                </Anchor>
+                </a>
               ) : (
                 <Text dangerouslySetInnerHTML={{ __html: module.summary.doc }} />
               )}

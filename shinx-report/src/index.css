@@ -32,3 +32,27 @@ body {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   transition: box-shadow 0.2s ease;
 }
+
+.shinx-report-link {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--text-color-primary);
+  box-shadow: inset 0 -1px var(--color-brand);
+}
+
+.shinx-report-link:hover {
+  background-color: var(--background-color-interaction-hover);
+}
+
+.shinx-report-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .shinx-report-link {
+    text-decoration: underline;
+  }
+}

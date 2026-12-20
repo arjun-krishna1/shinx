@@ -31,11 +31,6 @@ Object.defineProperty(window, "matchMedia", {
 
 // Mock all Kaizen components
 vi.mock("@kui/react", () => ({
-  Anchor: ({ children, href, ...props }: MockComponentProps & { href?: string }) => (
-    <a href={href} {...props}>
-      {children}
-    </a>
-  ),
   Badge: ({ children, color, kind, ...props }: MockBadgeProps) => (
     <span data-testid="badge" data-color={color} data-kind={kind} {...props}>
       {children}
@@ -374,6 +369,9 @@ describe("Report", () => {
     const first = screen.getByRole("button", { name: /m1/, expanded: false });
     const second = screen.getByRole("button", { name: /m2/, expanded: false });
     const link = screen.getByRole("link", { name: "Module 1" });
+    expect(link).toHaveAttribute("href", "#");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
     expect(first).not.toContainElement(link);
     fireEvent.click(link);
     expect(screen.queryByTestId("probes-chart")).not.toBeInTheDocument();
