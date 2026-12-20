@@ -112,7 +112,12 @@ if __name__ == "__main__":
     sys.path.insert(0, str(ROOT))
     os.environ.setdefault("SHINX_LOG_FILE", os.devnull)
     try:
-        sys.exit(main())
+        # -B alone still reads cached code. A same-size edit within one
+        # timestamp tick can otherwise validate the old adapter instead.
+        with tempfile.TemporaryDirectory() as empty:
+            sys.pycache_prefix = empty
+            sys.dont_write_bytecode = True
+            sys.exit(main())
     except ValueError as exc:
         # Exit 1 signals a valid cache diff in the contributor walkthrough.
         print(f"Cache validation failed: {exc}", file=sys.stderr)

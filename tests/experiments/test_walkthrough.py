@@ -1,6 +1,10 @@
 """Rehearse only the reviewed Python examples without editing source files."""
 
+import os
+import py_compile
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -87,3 +91,49 @@ def test_scanner_walkthrough_rejects_wrong_casebook(tmp_path, monkeypatch, categ
         walkthrough.check(tmp_path, scanner=True)
     assert (tmp_path / cache).read_bytes() == before
     assert (walkthrough.ROOT / cache).read_bytes() == before
+
+
+def test_cache_preflight_reads_source_after_same_size_edit(tmp_path, monkeypatch):
+    """Stale bytecode must neither hide a misroute nor reject its repair."""
+    walkthrough.prepare(tmp_path, scanner=True)
+    detector = tmp_path / "shinx/detectors/shinx.py"
+    cache = tmp_path / "shinx/resources/plugin_cache.json"
+    original = cache.read_bytes()
+    correct = detector.read_bytes()
+    wrong = correct.replace(b'_key = "parcel"', b'_key = "parcle"')
+    assert correct != wrong and len(correct) == len(wrong)
+    stamp = detector.stat().st_mtime_ns
+    monkeypatch.setattr(sys, "pycache_prefix", None)
+    monkeypatch.delenv("PYTHONPYCACHEPREFIX", raising=False)
+    monkeypatch.setenv("SHINX_LOG_FILE", str(tmp_path / "log"))
+    for name in ("CACHE", "CONFIG", "DATA"):
+        monkeypatch.setenv(f"XDG_{name}_HOME", str(tmp_path / name.lower()))
+
+    def change(source):
+        py_compile.compile(
+            str(detector),
+            doraise=True,
+            invalidation_mode=py_compile.PycInvalidationMode.TIMESTAMP,
+        )
+        detector.write_bytes(source)
+        os.utime(detector, ns=(stamp, stamp))
+
+    def run(option, expected):
+        result = subprocess.run(
+            [sys.executable, "-B", "scripts/refresh_experiment_cache.py", option],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        assert result.returncode == expected, result.stderr
+        return result
+
+    change(wrong)
+    assert "mismatched paired plugins for parcel" in run("--write", 2).stderr
+    assert cache.read_bytes() == original
+    change(correct)
+    assert "Would update detectors.shinx.Parcel" in run("--check", 1).stdout
+    assert cache.read_bytes() == original
+    run("--write", 0)
+    assert "current" in run("--check", 0).stdout

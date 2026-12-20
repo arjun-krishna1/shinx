@@ -197,6 +197,17 @@ writing. A routing mismatch exits 2. Fix it before applying any changes.
 The portable checks and direct controls alone cannot catch a copied
 detector that still scores a different casebook.
 
+A same-size edit within one second can leave Python using an earlier
+version of a plugin. The cache helper reads fresh source. Other Python
+processes, including the scanner worker, may still load the old bytecode.
+After correcting a mismatch, use a fresh bytecode directory in this shell
+before repeating the check and running tests. This leaves existing files
+intact. The `-B` flag alone only prevents new bytecode writes.
+
+```bash
+export PYTHONPYCACHEPREFIX="$(mktemp -d)"
+```
+
 ```bash
 python scripts/refresh_experiment_cache.py
 ```
