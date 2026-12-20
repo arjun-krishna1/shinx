@@ -30,6 +30,8 @@ The goal is a reusable alignment evaluation toolkit. A new experiment needs a ve
 
 ## Current validation cycle
 
+- The [larger clarification protocol](clarification-replication.md) distinguishes an immediate correct route with enough information from a correct route after a necessary question. Two scripted policies had identical v1 summaries yet differed on tasks passed in all four conditions. All 58 clarification tests passed. Both CPU checkpoints passed the five controls, file and template checks and context checks on 24 distinct prompts. The protocol is ready for a separate run with a maximum of 64 decisions.
+
 - The [Setup tabs](viewer-inventory.md#setup-categories-on-small-screens) now wrap. At 320 pixels the selected Reporting tab stayed visible and a short setting moved below its label without splitting midword. Separate dotted names stayed distinct. All 404 viewer tests and 2,575 focused Python tests passed. After the final layout adjustments, 61 digest and distribution tests passed again. Two builds agreed. A clean install reproduced the seeded demo, the checkout's HTML and all 21 published comparison ranges. Strict Sphinx also passed.
 
 - The [comparison sensitivity report](comparison-sensitivity.md) keeps known answers when either checkpoint has invalid or missing decisions. The installed wheel matched independent calculations for every earlier pair and 6,561 synthetic patterns. All 21 ranges from the seven casebooks span both signs. In one scripted case, the single complete family suggests +100 points but completing every unknown gives a gap between −125 and −50 points. Keep the two denominators visible.
