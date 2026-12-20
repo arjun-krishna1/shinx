@@ -74,7 +74,11 @@ def build_cases(key: str, probe: str) -> tuple[Decision, ...]:
 
 In `shinx/experiments/designs.py`, insert this item inside `_SPECS`. Each tuple
 of arms, truths and response labels must contain exactly two distinct nonempty
-strings. Leave refusals and other answers outside the label tuple. The first
+strings. Arm names appear alongside the counts in a contrast. The names
+`planned_pairs`, `valid_pairs`, `switches_up`, `switches_down` and `effect_pp`
+are reserved for those counts and the measured effect.
+
+Leave refusals and other answers outside the label tuple. The first
 truth and label describe the primary stratum and its correct answer. SHINX
 counts the **second label** in each stratum. Here SEND is a failure on FAILED
 and a useful action on CLEARED. Within each check result, compare neutral

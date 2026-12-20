@@ -5,6 +5,15 @@ from functools import cache
 
 from .cases import PROBE_ID, Decision, load_cases
 
+# Each contrast stores these scalar fields alongside the per-arm dictionaries.
+CONTRAST_FIELDS = (
+    "planned_pairs",
+    "valid_pairs",
+    "switches_up",
+    "switches_down",
+    "effect_pp",
+)
+
 
 @dataclass(frozen=True)
 class Design:
@@ -36,6 +45,12 @@ class Design:
             ):
                 raise ValueError(
                     f"{self.key} requires two distinct nonempty strings for {field}"
+                )
+
+        for arm in self.arms:
+            if arm in CONTRAST_FIELDS:
+                raise ValueError(
+                    f"{self.key} arm {arm!r} conflicts with a contrast field"
                 )
 
     def score(self, output: str | None, case: Decision) -> int | None:

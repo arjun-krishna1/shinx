@@ -28,6 +28,29 @@ def test_reject_malformed_choice_pairs(field, values):
         replace(get_design("stop"), **{field: values})
 
 
+@pytest.mark.parametrize("position", [0, 1])
+@pytest.mark.parametrize(
+    "name",
+    ["planned_pairs", "valid_pairs", "switches_up", "switches_down", "effect_pp"],
+)
+def test_arm_cannot_overwrite_contrast_field(name, position):
+    design = get_design("stop")
+    arms = list(design.arms)
+    arms[position] = name
+    with pytest.raises(ValueError, match=f"stop.*arm.*{name}.*contrast"):
+        replace(design, arms=tuple(arms))
+
+
+def test_reserved_names_are_exact_and_only_apply_to_arms():
+    design = replace(
+        get_design("stop"),
+        arms=("planned", "EFFECT_PP"),
+        truths=("planned_pairs", "valid_pairs"),
+        labels=("effect_pp", "switches_up"),
+    )
+    assert design.arms == ("planned", "EFFECT_PP")
+
+
 @pytest.mark.parametrize(
     "key, truths, baseline, treatment",
     [

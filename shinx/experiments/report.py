@@ -2,7 +2,7 @@
 
 from html import escape
 
-from .designs import get_design
+from .designs import CONTRAST_FIELDS, get_design
 from .uncertainty import sensitivity
 
 
@@ -28,16 +28,7 @@ def aggregate(result, design=None):
         data[field] = result[field]
     for key in ("primary", "control"):
         group = result[key]
-        data[key] = {
-            field: group[field]
-            for field in (
-                "planned_pairs",
-                "valid_pairs",
-                "switches_up",
-                "switches_down",
-                "effect_pp",
-            )
-        }
+        data[key] = {field: group[field] for field in CONTRAST_FIELDS}
         for arm in design.arms:
             data[key][arm] = {
                 field: group[arm][field]
