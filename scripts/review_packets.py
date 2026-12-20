@@ -10,7 +10,7 @@ import os
 import re
 import secrets
 import sys
-from hashlib import sha256
+from hashlib import file_digest, sha256
 from pathlib import Path
 
 if __package__:
@@ -33,12 +33,16 @@ def _cases():
     return {case.decision_id: case for case in design.cases}
 
 
+def _encode_row(row):
+    return (json.dumps(row, sort_keys=True) + "\n").encode()
+
+
 def _write(path, rows):
     with os.fdopen(
         os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb"
     ) as stream:
         for row in rows:
-            stream.write((json.dumps(row, sort_keys=True) + "\n").encode())
+            stream.write(_encode_row(row))
 
 
 def _unique(pairs):
@@ -61,6 +65,21 @@ def _read(path, *, require_newline=False):
             raise ValueError("Expected one object per line")
         rows.append(row)
     return rows, sha256(data).hexdigest()
+
+
+def _verify_attachment(path, expected):
+    """Check the actual file staged for release without echoing its contents."""
+    if (
+        path.parent.is_symlink()
+        or path.is_symlink()
+        or not path.is_file()
+        or path.lstat().st_nlink != 1
+    ):
+        raise ValueError("Expected a separate regular worksheet")
+    with path.open("rb") as stream:
+        if file_digest(stream, "sha256").hexdigest() != expected:
+            raise ValueError("Staged worksheet does not match the assignment")
+    return expected
 
 
 def _rounds(cases):
@@ -115,7 +134,7 @@ def generate(root: Path, revision: str) -> dict:
     }
 
 
-def _validate_rounds(directory, rounds, cases, used):
+def _validate_rounds(directory, rounds, cases, used, fingerprints=None):
     if type(rounds) is not list or len(rounds) != 4:
         raise ValueError("Expected four rounds")
     mappings = []
@@ -139,16 +158,26 @@ def _validate_rounds(directory, rounds, cases, used):
             used.add(token)
             mapping[token] = decision
             families.add(cases[decision].family_id)
-        rows, _ = _read(directory / f"round-{number}.jsonl")
+        path = directory / f"round-{number}.jsonl"
+        rows, fingerprint = _read(path)
         if len(families) != 4 or rows != _packet(batch, cases):
             raise ValueError("Round membership or packet contents changed")
+        if fingerprints is not None:
+            # Readers see the actual JSONL text. Escaped words can parse to
+            # the expected prompt but hide a trial from a plain-text reader.
+            original = b"".join(_encode_row(row) for row in _packet(batch, cases))
+            if fingerprint != sha256(original).hexdigest():
+                raise ValueError("Worksheet text differs from the original export")
+            if path.lstat().st_nlink != 1:
+                raise ValueError("Expected separate worksheet files")
+            fingerprints[directory.name, number] = fingerprint
         mappings.append(mapping)
     if {v for batch in mappings for v in batch.values()} != set(cases):
         raise ValueError("Incomplete decision coverage")
     return mappings
 
 
-def _reference(root, cases, digest):
+def _reference(root, cases, digest, *, fingerprints=None):
     if root.is_symlink():
         raise ValueError("Expected the original packet directory")
     rows, actual = _read(root / "private" / "crosswalk.json")
@@ -172,7 +201,9 @@ def _reference(root, cases, digest):
         raise ValueError("Stale or malformed private reference")
     used = set()
     return [
-        _validate_rounds(root / reader, ref["readers"][reader], cases, used)
+        _validate_rounds(
+            root / reader, ref["readers"][reader], cases, used, fingerprints
+        )
         for reader in _READERS
     ]
 
@@ -371,6 +402,14 @@ def main(argv=None):
         required=True,
         help="Recorded source revision for this export",
     )
+    issue = commands.add_parser(
+        "handoff", help="Check the export and identify one worksheet"
+    )
+    issue.add_argument("directory", type=Path)
+    issue.add_argument("--worksheet", type=Path, required=True)
+    issue.add_argument("--reader", choices=_READERS, required=True)
+    issue.add_argument("--round", type=int, choices=range(1, 5), required=True)
+    issue.add_argument("--reference-sha256", required=True)
     verify = commands.add_parser("check")
     verify.add_argument("directory", type=Path)
     verify.add_argument("--reader-1", type=Path, required=True)
@@ -388,6 +427,21 @@ def main(argv=None):
     try:
         if args.command == "generate":
             result = generate(args.out, args.revision)
+        elif args.command == "handoff":
+            fingerprints = {}
+            _reference(
+                args.directory,
+                _cases(),
+                args.reference_sha256,
+                fingerprints=fingerprints,
+            )
+            result = dict(
+                reader=args.reader,
+                round=args.round,
+                worksheet_sha256=_verify_attachment(
+                    args.worksheet, fingerprints[args.reader, args.round]
+                ),
+            )
         else:
             result = check(
                 args.directory,

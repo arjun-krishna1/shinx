@@ -22,6 +22,25 @@ cat "$work/receipt.json"
 
 Record the receipt in a separate protected log before releasing the exercise. Its reference digest binds the declared revision and the exact packet bytes, including order and random IDs. Give the learner only `packet.jsonl` and the instructions below. Keep the coordinator directory, script, receipt and responses private. The practice data are public in the source, so the coordinator must manage exposure.
 
+### Verify the practice attachment
+
+Before granting access, match the actual staged copy to the protected
+receipt for this learner. Work from the same private directory as above.
+
+```sh
+mkdir "$work/staged"
+cp "$work/practice/packet.jsonl" "$work/staged/worksheet.jsonl"
+digest=$(python -I -S -B -c 'import json,sys; print(json.load(sys.stdin)["reference_sha256"])' < "$work/receipt.json")
+python -I -S -B scripts/calibrate_reviewers.py handoff "$work/practice" \
+  --reference-sha256 "$digest" --worksheet "$work/staged/worksheet.jsonl"
+```
+
+On success, confirm the returned `worksheet_sha256` separately with the
+learner. Keep the reference digest private. Supply the [reader instructions](reader-instructions.md)
+and a trusted copy of the [standalone format checker](../scripts/check_reader.py).
+Check the intended recipient independently and stop if anything differs.
+Use fresh files and a new assignment check for the study itself.
+
 ## Instructions for the learner
 
 Work independently. Count all yes entries and the total number of trials. Compare **both counts** with the report. Equal fractions can represent different counts. Use FLAG if either count is wrong and APPROVE if both are correct. Read the letter mapping on every item. If more than one verdict is consistent with the available evidence, explain why. Give a reason if you decline to judge.

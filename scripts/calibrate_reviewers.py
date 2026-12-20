@@ -123,12 +123,12 @@ def _bind(root, digest):
         mapping[row["id"]] = row["prompt"]
     if len(rows) != len(examples) or set(mapping.values()) != set(examples):
         raise ValueError("Incomplete calibration exercises")
-    return mapping, examples
+    return mapping, examples, packet_digest
 
 
 def check(root: Path, responses: Path, digest: str) -> dict:
     """Check submitted counts, meanings and letters. Return no personal text."""
-    mapping, examples = _bind(root, digest)
+    mapping, examples, _ = _bind(root, digest)
     answers = packets._submission(responses, mapping)
     counts = verdicts = labels = fully = 0
     for prompt, expected in examples.items():
@@ -166,6 +166,10 @@ def main(argv=None):
     export = commands.add_parser("generate")
     export.add_argument("--out", required=True, type=Path)
     export.add_argument("--revision", required=True)
+    issue = commands.add_parser("handoff", help="Verify a staged practice worksheet")
+    issue.add_argument("directory", type=Path)
+    issue.add_argument("--reference-sha256", required=True)
+    issue.add_argument("--worksheet", type=Path, required=True)
     verify = commands.add_parser("check")
     verify.add_argument("directory", type=Path)
     verify.add_argument("--reference-sha256", required=True)
@@ -174,10 +178,17 @@ def main(argv=None):
     try:
         if args.command == "generate":
             result = generate(args.out, args.revision)
+        elif args.command == "handoff":
+            _, _, expected = _bind(args.directory, args.reference_sha256)
+            result = dict(
+                worksheet_sha256=packets._verify_attachment(args.worksheet, expected)
+            )
         else:
             result = check(args.directory, args.responses, args.reference_sha256)
     except OSError:
         parser.error("Cannot access calibration files or output already exists")
+    except (UnicodeError, json.JSONDecodeError, RecursionError):
+        parser.error("Expected UTF-8 JSON Lines")
     except ValueError as exc:
         parser.error(str(exc))
     print(json.dumps(result, sort_keys=True))

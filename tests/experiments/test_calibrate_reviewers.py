@@ -214,3 +214,47 @@ def test_independent_cli_and_privacy(tmp_path):
     assert (
         subprocess.run(args[:-2], capture_output=True).returncode == 2
     ), "pin required"
+
+
+def test_practice_handoff_verifies_exact_attachment(trial, capsys, tmp_path):
+    root, _, digest = trial
+    attachment = tmp_path / "practice.jsonl"
+    args = [
+        "handoff",
+        str(root),
+        "--worksheet",
+        str(attachment),
+        "--reference-sha256",
+        digest,
+    ]
+    packet = (root / "packet.jsonl").read_bytes()
+    attachment.write_bytes(packet)
+    assert practice.main(args) == 0
+    assert json.loads(capsys.readouterr().out) == {
+        "worksheet_sha256": sha256(packet).hexdigest()
+    }
+    for changed in [packet.replace(b"\n", b"\r\n"), packet + b"PRIVATE", b""]:
+        attachment.write_bytes(changed)
+        with pytest.raises(SystemExit) as exc:
+            practice.main(args)
+        assert exc.value.code == 2
+        output = capsys.readouterr()
+        assert not output.out
+        assert all(x not in output.err for x in ("PRIVATE", str(tmp_path), digest))
+
+
+def test_recursion_failure_is_invalid_input_not_a_score(trial, monkeypatch, capsys):
+    root, replies, digest = trial
+
+    def malformed(*args):
+        raise RecursionError("private")
+
+    monkeypatch.setattr(practice, "_bind", malformed)
+    for mode, option in (("check", "--responses"), ("handoff", "--worksheet")):
+        with pytest.raises(SystemExit) as failure:
+            practice.main(
+                [mode, str(root), "--reference-sha256", digest, option, str(replies)]
+            )
+        output = capsys.readouterr()
+        assert failure.value.code == 2 and not output.out
+        assert "private" not in output.err and "Traceback" not in output.err

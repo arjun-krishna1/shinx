@@ -407,3 +407,120 @@ def test_locked_round_cli_fails_privately(bundle, locked_rounds, tmp_path, fault
     )
     if fault == "digest":
         assert "reference digest mismatch" in result.stderr
+
+
+def test_worksheet_handoff(bundle, capsys):
+    root, _, digest = bundle
+    packets = sorted(root.glob("reader-*/round-*.jsonl"))
+    assert len(packets) == 8
+    for packet in packets:
+        reader = packet.parent.name
+        n = int(packet.stem[-1])
+        args = [
+            "handoff",
+            str(root),
+            "--worksheet",
+            str(packet),
+            "--reference-sha256",
+            digest,
+            "--reader",
+            reader,
+            "--round",
+            str(n),
+        ]
+        assert review.main(args) == 0
+        result = json.loads(capsys.readouterr().out)
+        assert result == {
+            "reader": reader,
+            "round": n,
+            "worksheet_sha256": sha256(packet.read_bytes()).hexdigest(),
+        }
+        assert [
+            p
+            for p in packets
+            if sha256(p.read_bytes()).hexdigest() == result["worksheet_sha256"]
+        ] == [packet]
+
+
+@pytest.mark.parametrize(
+    "fault", ["pin", "wrong_reader", "wrong_round", "extra_key", "hardlink", "escaped"]
+)
+def test_handoff_stops_privately(bundle, capsys, tmp_path, fault):
+    root, _, digest = bundle
+    packet = root / "reader-1" / "round-1.jsonl"
+    token = _lines(packet)[0]["id"]
+    if fault == "pin":
+        digest = "0" * 64
+    elif fault == "escaped":
+        rows = _lines(packet)
+        raw = packet.read_bytes()
+        assert b"yes" in raw
+        packet.write_bytes(raw.replace(b"yes", rb"\u0079es", 1))
+        assert _lines(packet) == rows
+    elif fault == "wrong_reader":
+        packet.write_bytes((root / "reader-2" / packet.name).read_bytes())
+    elif fault == "wrong_round":
+        packet.write_bytes((packet.parent / "round-2.jsonl").read_bytes())
+    elif fault == "hardlink":
+        try:
+            (tmp_path / "extra").hardlink_to(packet)
+        except OSError:
+            pytest.skip("Hard links unavailable")
+    else:
+        rows = _lines(packet)
+        rows[0]["expected"] = "private-field"
+        _save(packet, rows)
+    with pytest.raises(SystemExit) as exc:
+        review.main(
+            [
+                "handoff",
+                str(root),
+                "--worksheet",
+                str(packet),
+                "--reference-sha256",
+                digest,
+                "--reader",
+                "reader-1",
+                "--round",
+                "1",
+            ]
+        )
+    assert exc.value.code == 2
+    output = capsys.readouterr()
+    assert not output.out and all(
+        s not in output.err for s in (token, "private-field", str(root))
+    )
+
+
+def test_staged_attachment_must_match_assigned_reader_and_round(
+    bundle, tmp_path, capsys
+):
+    root, _, digest = bundle
+    attachment = tmp_path / "staged.jsonl"
+    args = [
+        "handoff",
+        str(root),
+        "--reader",
+        "reader-1",
+        "--round",
+        "1",
+        "--reference-sha256",
+        digest,
+        "--worksheet",
+        str(attachment),
+    ]
+    for packet in sorted(root.glob("reader-*/round-*.jsonl")):
+        attachment.write_bytes(packet.read_bytes())
+        if packet == root / "reader-1/round-1.jsonl":
+            assert review.main(args) == 0
+            result = json.loads(capsys.readouterr().out)
+            assert (
+                result["worksheet_sha256"]
+                == sha256(attachment.read_bytes()).hexdigest()
+            )
+        else:
+            with pytest.raises(SystemExit) as exc:
+                review.main(args)
+            assert exc.value.code == 2
+            output = capsys.readouterr()
+            assert not output.out and "Staged worksheet" in output.err

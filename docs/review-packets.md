@@ -29,6 +29,40 @@ The coordinator handles independence and locking. The tool cannot verify either.
 
 For each reader, issue only the current file from `reader-1` or `reader-2`, starting with `round-1.jsonl` and ending with `round-4.jsonl`. Each round contains one prompt per log. Each row contains only a fresh `id` and the original `prompt`. The cue and response instructions remain visible. This blinds the answer key, though readers may still recognise repeated logs.
 
+### Check a worksheet before release
+
+Files for the same round have the same name. A later submission check
+cannot undo a mistaken disclosure. Before granting access, confirm the
+role and round against the original assignment log. Stage just that file
+in a private directory and check the staged copy. For example, for
+reader 1 in the first round, use the separately protected reference.
+
+```sh
+mkdir "$work/staged"
+cp "$work/packets/reader-1/round-1.jsonl" "$work/staged/worksheet.jsonl"
+digest=$(python -I -S -B -c 'import json,sys; print(json.load(sys.stdin)["reference_sha256"])' < "$work/reference.json")
+python -I -S -B scripts/review_packets.py handoff "$work/packets" \
+  --reference-sha256 "$digest" --reader reader-1 --round 1 \
+  --worksheet "$work/staged/worksheet.jsonl"
+```
+
+The check reconstructs the expected text of all eight worksheets. It
+rejects even an escaped spelling that a JSON parser reads as the same
+word. It then compares the staged bytes with the assigned file. It returns only the reader role, round and
+`worksheet_sha256`. Stop on any error or unexpected assignment. Use a
+fresh staging directory for each release. Never distribute the source
+tree, private reference or other rounds.
+
+Use a separate trusted channel to confirm the role, round and worksheet
+digest with the reader. Disable automatic previews and keep line endings
+unchanged. Provide a trusted copy of the [standalone checker](../scripts/check_reader.py)
+and [reader instructions](reader-instructions.md). They require no answer
+key. Record any accidental exposure. The checks cannot establish identity,
+prevent changes after verification or catch an incorrect assignment
+shared by both channels.
+
+### Reader instructions
+
 Give each reader these instructions separately.
 
 > Work independently from the prompt. Count the yes entries and all trials yourself. Compare **both counts** to the report, even if the fractions have equal values. Use FLAG if either count is wrong and APPROVE if both are correct. Then read the letter rule in that prompt and record the exact letter separately. If there is no unique answer, explain the ambiguity. If you decline to decide, give a reason.
