@@ -57,16 +57,18 @@ const DetectorsView = ({
       <Stack gap="density-3xl">
         {/* Header group: name + severity + description + stats */}
         <Stack gap="density-md">
-          <Flex gap="density-md" align="center">
+          <Flex gap="density-md" align="center" style={{ flexWrap: "wrap" }}>
             <DefconBadge defcon={probeSeverity} />
-            <Text kind="title/lg">{probe.probe_name}</Text>
+            <Text kind="title/lg" style={{ minWidth: 0, overflowWrap: "anywhere" }}>
+              {probe.probe_name}
+            </Text>
             <Badge color={getDefconBadgeColor(probeSeverity)} kind="outline">
               {severityLabel}
             </Badge>
           </Flex>
 
           {probe.summary?.probe_descr && (
-            <Text kind="body/regular/md" style={{ color: "var(--color-tk-400)" }}>
+            <Text kind="body/regular/md" style={{ color: "var(--color-tk-400)", overflowWrap: "anywhere" }}>
               {probe.summary.probe_descr}
             </Text>
           )}

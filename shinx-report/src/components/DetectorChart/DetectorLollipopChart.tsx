@@ -43,15 +43,18 @@ const DetectorLollipopChart = ({
 }: DetectorLollipopChartProps) => {
   const [zeroXPosition, setZeroXPosition] = useState<number | null>(null);
 
+  const [chartWidth, setChartWidth] = useState(0);
   const { option, chartHeight, hasData } = useDetectorChartOptions(
     detectors,
     isDark,
-    hoveredDetector
+    hoveredDetector,
+    chartWidth
   );
 
   // The grid depends on both the container width and the detector names.
   // Read it after ECharts has laid out the axes, including after a redraw.
   const positionLabel = useCallback((chart: ECharts) => {
+    setChartWidth(chart.getWidth());
     const x = chart.convertToPixel({ xAxisIndex: 0 }, 0);
     setZeroXPosition(Number.isFinite(x) ? x : null);
   }, []);

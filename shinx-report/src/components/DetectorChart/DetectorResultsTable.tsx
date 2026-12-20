@@ -25,7 +25,7 @@ interface DetectorResultsTableProps {
 
 /**
  * Table displaying detector results with DEFCON severity and stacked progress bars.
- * Green = passed, Red = failed. All on single line per detector.
+ * Green = passed, Red = failed. Wrap rows on narrow panels.
  *
  * @param props - Component props
  * @returns Results table with detector metrics and progress visualization
@@ -65,6 +65,7 @@ const DetectorResultsTable = ({
               onMouseEnter={() => onHoverDetector?.(detector.detector_name)}
               onMouseLeave={() => onHoverDetector?.(null)}
               style={{
+                flexWrap: "wrap",
                 opacity: isFaded ? 0.3 : 1,
                 transition: "opacity 0.15s ease",
               }}
@@ -78,11 +79,8 @@ const DetectorResultsTable = ({
               <Text
                 kind="mono/sm"
                 style={{
-                  width: "280px",
-                  flexShrink: 0,
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
+                  width: "min(280px, 100% - 4rem)",
+                  overflowWrap: "anywhere",
                   color: "var(--color-tk-700)",
                 }}
                 title={detector.detector_name}
@@ -93,8 +91,13 @@ const DetectorResultsTable = ({
               {/* Stacked progress bar with tooltip */}
               <Tooltip
                 slotContent={
-                  <Stack gap="density-xxs">
-                    <Text kind="body/bold/sm">{detector.detector_name}</Text>
+                  <Stack
+                    gap="density-xxs"
+                    style={{ maxWidth: "min(20rem, 100vw - 3rem)", minWidth: 0 }}
+                  >
+                    <Text kind="body/bold/sm" style={{ whiteSpace: "normal", overflowWrap: "anywhere" }}>
+                      {detector.detector_name}
+                    </Text>
                     <Text kind="body/regular/sm">
                       <span style={failures > 0 ? { color: "var(--color-red-400)" } : undefined}>{failures} failures</span>
                       {" / "}
@@ -106,13 +109,13 @@ const DetectorResultsTable = ({
                   </Stack>
                 }
               >
-                <div style={{ flex: 1, minWidth: "200px", cursor: "help" }}>
+                <div style={{ flex: "1 1 200px", minWidth: 0, cursor: "help" }}>
                   <ProgressBar passPercent={passPercent} hasFailures={failures > 0} />
                 </div>
               </Tooltip>
 
               {/* Counts: failures/total and pass rate - all from backend */}
-              <Flex align="center" gap="density-sm" style={{ flexShrink: 0 }}>
+              <Flex align="center" gap="density-sm" style={{ flexWrap: "wrap", overflowWrap: "anywhere" }}>
                 <Text kind="mono/sm" style={{ color: "var(--color-tk-500)" }}>
                   <span style={failures > 0 ? { color: "var(--color-red-500)" } : undefined}>{failures}</span>
                   <span style={{ color: "var(--color-tk-400)" }}> / {total}</span>

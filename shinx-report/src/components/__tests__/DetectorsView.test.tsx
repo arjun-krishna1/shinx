@@ -1,5 +1,6 @@
 // src/components/__tests__/DetectorsView.test.tsx
 import { act, render, screen } from "@testing-library/react";
+import { setPlatformAPI } from "echarts";
 import DetectorsView from "../DetectorsView";
 import { vi, describe, expect, it, beforeEach } from "vitest";
 import type { Probe, Detector } from "../../types/ProbesChart";
@@ -15,8 +16,8 @@ vi.mock("@kui/react", () => ({
   Flex: ({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) => (
     <div data-testid="flex" style={style}>{children}</div>
   ),
-  Text: ({ children, kind }: { children: React.ReactNode; kind?: string }) => (
-    <span data-kind={kind}>{children}</span>
+  Text: ({ children, kind, style }: { children: React.ReactNode; kind?: string; style?: React.CSSProperties }) => (
+    <span data-kind={kind} style={style}>{children}</span>
   ),
   Badge: ({ children, color }: { children: React.ReactNode; color?: string }) => (
     <span data-testid="badge" data-color={color}>{children}</span>
@@ -54,10 +55,17 @@ vi.mock("../ProgressBar", () => ({
 }));
 
 // Drive the same chart lifecycle callbacks as echarts-for-react.
-type Axis = { convertToPixel: (finder: { xAxisIndex: number }, value: number) => number };
+type Axis = { getWidth: () => number; convertToPixel: (finder: { xAxisIndex: number }, value: number) => number };
+setPlatformAPI({ measureText: text => ({ width: String(text).length * 7 }) });
 type ChartCallbacks = {
+  option: {
+    yAxis: { data: string[]; axisLabel: { formatter: (name: string, index: number) => string } };
+  };
   onChartReady: (chart: Axis) => void;
-  onEvents: { rendered: (event: unknown, chart: Axis) => void };
+  onEvents: {
+    rendered: (event: unknown, chart: Axis) => void;
+    mouseover: (event: { componentType: string; value: string }) => void;
+  };
 };
 let callbacks: ChartCallbacks;
 vi.mock("echarts-for-react", () => ({
@@ -197,8 +205,48 @@ describe("DetectorsView", () => {
     expect(screen.getByText("Relative Performance")).toBeInTheDocument();
   });
 
+  it("wraps full identifiers and shortens only the plotted label on narrow charts", () => {
+    const name = "example.DetectorWithAnUnbrokenIdentifier";
+    const probe = createMockProbe({
+      probe_name: "probe." + "a".repeat(120),
+      detectors: [createMockDetector({ detector_name: name })],
+    });
+    render(<DetectorsView probe={probe} />);
+    const title = screen.getByText(probe.probe_name);
+    const detector = screen.getByText(name);
+    for (const text of [title, detector]) {
+      expect(text).toHaveStyle({ overflowWrap: "anywhere" });
+      expect(text.parentElement).toHaveStyle({ flexWrap: "wrap" });
+    }
+
+    const chart = { getWidth: vi.fn().mockReturnValue(198), convertToPixel: () => 120 };
+    act(() => callbacks.onChartReady(chart));
+    const label = () => callbacks.option.yAxis.axisLabel.formatter(name, 0);
+    expect(callbacks.option.yAxis.data).toEqual([name]);
+    expect(label()).toContain("…");
+    chart.getWidth.mockReturnValue(800);
+    act(() => callbacks.onEvents.rendered({}, chart));
+    expect(label()).toContain(name);
+    expect(detector).toHaveTextContent(name);
+  });
+
+  it("links shortened axis labels to the correct full detector names", () => {
+    const names = ["First", "Second"].map(suffix => "example." + "Shared".repeat(20) + suffix);
+    const detectors = names.map(detector_name => createMockDetector({ detector_name }));
+    render(<DetectorsView probe={createMockProbe({ detectors })} />);
+    act(() => callbacks.onChartReady({ getWidth: () => 198, convertToPixel: () => 120 }));
+    for (const value of callbacks.option.yAxis.data) {
+      act(() => callbacks.onEvents.mouseover({ componentType: "yAxis", value }));
+      for (const name of names) {
+        expect(screen.getByText(name).parentElement).toHaveStyle({
+          opacity: name === value ? "1" : "0.3",
+        });
+      }
+    }
+  });
+
   it("keeps the Z-score label on the zero tick across redraws and remounts", () => {
-    const chart = { convertToPixel: vi.fn().mockReturnValue(361) };
+    const chart = { getWidth: () => 640, convertToPixel: vi.fn().mockReturnValue(361) };
     const first = render(<DetectorsView probe={createMockProbe()} />);
     const label = () => screen.getByText("Z-Score").parentElement;
     act(() => callbacks.onChartReady(chart));
@@ -220,7 +268,7 @@ describe("DetectorsView", () => {
 
   it("falls back when the axis has no finite position and accepts zero pixels", () => {
     render(<DetectorsView probe={createMockProbe()} />);
-    const chart = { convertToPixel: vi.fn().mockReturnValue(0) };
+    const chart = { getWidth: () => 640, convertToPixel: vi.fn().mockReturnValue(0) };
     const label = screen.getByText("Z-Score").parentElement;
     act(() => callbacks.onChartReady(chart));
     expect(label).toHaveStyle({ left: "0px" });

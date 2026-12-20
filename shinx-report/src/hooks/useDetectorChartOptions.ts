@@ -8,6 +8,7 @@
  * @license Apache-2.0
  */
 
+import { format } from "echarts";
 import { useMemo } from "react";
 import type { Detector } from "../types/ProbesChart";
 import { useTooltipFormatter } from "./useTooltipFormatter";
@@ -48,12 +49,14 @@ interface ChartDetectorData {
  * @param detectors - Detectors from the selected probe
  * @param isDark - Whether dark theme is active
  * @param hoveredDetector - Currently hovered detector name for highlighting
+ * @param chartWidth - Current canvas width in CSS pixels
  * @returns Chart options, height, and data availability flag
  */
 export function useDetectorChartOptions(
   detectors: Detector[],
   isDark?: boolean,
-  hoveredDetector?: string | null
+  hoveredDetector?: string | null,
+  chartWidth = 0
 ): DetectorChartOptionsResult {
   const formatTooltip = useTooltipFormatter();
   const { getDefconColor } = useSeverityColor();
@@ -202,13 +205,14 @@ export function useDetectorChartOptions(
             detectorType: params.data.name,
           }),
         confine: true,
+        extraCssText: "max-width:100%;white-space:normal;overflow-wrap:anywhere;",
       },
       xAxis: {
         type: "value",
         min: CHART_DIMENSIONS.zscore.min,
         max: CHART_DIMENSIONS.zscore.max,
         nameTextStyle: { color: textColor },
-        axisLabel: { color: textColor },
+        axisLabel: { color: textColor, hideOverlap: true },
         axisLine: { lineStyle: { color: textColor } },
         splitLine: {
           lineStyle: {
@@ -242,7 +246,12 @@ export function useDetectorChartOptions(
             const defcon = detector.defcon;
             const isFaded = hoveredDetector !== null && hoveredDetector !== detector.name;
             const stylePrefix = isFaded ? "faded" : "dc";
-            return `{${stylePrefix}${defcon}|${value}}`;
+            // Reserve at least half of the canvas for the plot and its margins.
+            // Keep full names in category data for hover matching and in the table.
+            const label = chartWidth > 0
+              ? format.truncateText(value, chartWidth / 2, `bold ${CHART_DIMENSIONS.axis.fontSize}px sans-serif`, "…")
+              : value;
+            return `{${stylePrefix}${defcon}|${label}}`;
           },
         },
         axisLine: { lineStyle: { color: textColor } },
@@ -298,7 +307,7 @@ export function useDetectorChartOptions(
         },
       ],
     }),
-    [chartData, yAxisLabels, pointData, lineData, naData, formatTooltip, getDefconColor, textColor, isDark, hoveredDetector]
+    [chartData, yAxisLabels, pointData, lineData, naData, formatTooltip, getDefconColor, textColor, isDark, hoveredDetector, chartWidth]
   );
 
   const chartHeight = Math.max(

@@ -22,6 +22,31 @@ The [size-sensor release tree](https://github.com/hustcc/size-sensor/tree/b9be27
 
 Check the actual rendered code and assets against original upstream notices before making a release decision. A package declaration or a discovered notice may cover only part of the included material. New packages without a licence file fail the build unless explicitly reviewed. Changes to the viewer, the compiled template and root licence files trigger the [pull request check](../.github/workflows/test_report_build.yaml).
 
+### Detector details on narrow screens
+
+A long title could displace the risk label beyond the right edge of the
+panel. The [details view](../shinx-report/src/components/DetectorsView.tsx)
+now wraps the title and badges. The detector table wraps long names and
+bounds the hover text. The chart shortens labels to fit the available
+space and restores them when expanded. For detectors with the same prefix,
+use the complete table names or hover text to distinguish them.
+
+Two offline builds produced SHA-256
+`55f6fe03997d28e6343fd66e035ddc6406782397d848d094e348a670b87d8b42`
+with unchanged notices. All 397 viewer tests passed. Offline Chromium
+checks covered 24 combinations of content, width and theme plus 12 hover
+checks. They included 320, 390 and 1,280 CSS pixels and two names sharing
+a 141-character prefix. In a separate resize sequence the Z-score label
+stayed within 0.01 pixels of the zero tick. An exceptionally long **probe**
+name can still crowd a separate chart above the detector panel.
+
+The clean wheel and source distribution matched 390 package files at this
+stage. An installed scanner run completed the 16-decision seeded example
+and verified the expected 50-point effect. Both the installation and the
+checkout rendered byte-identical HTML from the same digest. Notice expansion
+passed with no outbound requests, errors or horizontal overflow at 390
+and 1,280 pixels. These checks used an intercepted document in Chromium.
+
 ### Native module panels
 
 The [module list](../shinx-report/src/components/ModuleAccordion.tsx) uses
