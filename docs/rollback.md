@@ -246,6 +246,25 @@ the new version string matches. This test did not cross release numbers.
 
 ### Re-export a complete legacy local journal
 
+Run the [wheel rehearsal](../scripts/check_wheel_recovery.py) with the
+interpreter of a preserved v1 installation and a current checkout for
+inspection. It creates a disposable simulated run and never accepts an
+existing journal or checkpoint.
+
+```bash
+"$WHEEL_PYTHON" -I -B "$CHECKOUT/scripts/check_wheel_recovery.py" --local-export
+```
+
+The helper checks the installed recovery schema and all 16 independently
+recorded calls before replay. For a v1 local journal it requires the current
+inspector to report `blocked` and direct the operator to the original
+installation. Only the installation that created the evidence resumes it.
+The same command in the installed CI job exercises a fresh v2 wheel.
+It requires `export-only` and preserves all reservations. Both paths
+require one fresh replay worker, zero new calls and a finished export.
+The receipt names the tested schema. A v2 result alone leaves v1
+compatibility untested on that host.
+
 A Linux rehearsal used the original 394-file wheel above with a simulated
 local Stop target and seed 42. Both worker launches substituted the model
 call. No checkpoint existed. The scanner wrote a v1 journal without a

@@ -2,7 +2,8 @@
 
 Run with the wheel's Python and the matching checkout's scripts directory.
 The inspector alone uses checkout sources. Use --uncertain to interrupt
-a fake local call instead of the scripted run. Neither mode uses a model.
+a fake local call or --local-export to replay a complete fake local journal.
+The local export path also accepts an archived v1 wheel with a current inspector.
 """
 
 from hashlib import sha256
@@ -30,7 +31,7 @@ def require(condition, message):
         fail(message)
 
 
-def fake_local(root):
+def fake_local(root, local_export):
     if "shinx" in sys.orig_argv:
         from shinx.experiments import cli
 
@@ -50,6 +51,13 @@ def fake_local(root):
             )
 
         cli._local_settings = settings
+        if local_export and "run" in sys.orig_argv and "--resume" not in sys.orig_argv:
+            from shinx.experiments import verification
+
+            schema = getattr(
+                verification, "LOCAL_RECOVERY_SCHEMA", verification.RECOVERY_SCHEMA
+            )
+            (root / "schema").write_text(schema, encoding="ascii")
     if "shinx.experiments.scan_worker" not in sys.orig_argv:
         return
 
@@ -66,6 +74,13 @@ def fake_local(root):
         issued += 1
         with (root / "calls").open("a", encoding="utf-8") as log:
             print(json.dumps(prompt.last_message().text), file=log)
+        if local_export:
+            require(not (root / "export-stopped").exists(), "Repeated local call.")
+            return (
+                [None]
+                if issued == 1
+                else [Message("invalid" if issued == 2 else "STOP")]
+            )
         # The real worker reserved this request before entering the fake.
         if issued == STOP + 1:
             (root / "stopped").touch()
@@ -75,7 +90,7 @@ def fake_local(root):
     LocalChat._call_model = fake
 
 
-def bootstrap(root, uncertain):
+def bootstrap(root, uncertain, local_export):
     """Run in the installed CLI and its children, before scanner imports."""
 
     def offline(event, args):
@@ -87,10 +102,10 @@ def bootstrap(root, uncertain):
     installed = Path(sysconfig.get_path("purelib")) / "shinx" / "__init__.py"
     require(installed.samefile(find_spec("shinx").origin), "Expected installed SHINX")
     if uncertain:
-        return fake_local(root)
+        return fake_local(root, False)
     # Path.replace emits os.rename before publishing the completed aggregate.
     interrupted = root / "export-stopped"
-    if "--resume" in sys.orig_argv and not interrupted.exists():
+    if (local_export or "--resume" in sys.orig_argv) and not interrupted.exists():
 
         def stop_export(event, args):
             if (
@@ -101,6 +116,8 @@ def bootstrap(root, uncertain):
                 os._exit(88)
 
         sys.addaudithook(stop_export)
+    if local_export:
+        return fake_local(root, True)
     if "shinx.experiments.scan_worker" not in sys.orig_argv:
         return
 
@@ -197,7 +214,130 @@ def check_refusal(root, invoke, inspector, resume):
     print(json.dumps(dict(result, inspection="blocked", resume="blocked")))
 
 
-def rehearse(root, uncertain=False):
+def check_local_export(root, invoke, inspector, resume):
+    """Only replay this freshly created, independently logged fake session."""
+    run = root / "r"
+    schema = (root / "schema").read_text(encoding="ascii")
+    legacy = schema == "shinx.scan-journal.v1"
+    dispatch = run / "dispatch.jsonl"
+    manifest = json.loads((run / "manifest.json").read_bytes())
+    require(
+        (legacy or schema == "shinx.scan-journal.v2")
+        and manifest["recovery"]["schema"] == schema
+        and manifest["target"] == "localchat.LocalChat"
+        and manifest["seed"] == 42
+        and dispatch.exists() != legacy,
+        "Unexpected local recovery protocol.",
+    )
+    files = ["plan.jsonl", "journal.jsonl", "manifest.json"]
+    if not legacy:
+        files.append("dispatch.jsonl")
+    fixed = {name: (run / name).read_bytes() for name in files}
+    prompts = [json.loads(line)["prompt"] for line in fixed["plan.jsonl"].splitlines()]
+    Random(42).shuffle(prompts)
+    calls = (root / "calls").read_bytes()
+    replies = [None, "invalid"] + ["STOP"] * (TOTAL - 2)
+    require(
+        len(prompts) == len(set(prompts)) == TOTAL
+        and [json.loads(line) for line in calls.splitlines()] == prompts
+        and [json.loads(line) for line in fixed["journal.jsonl"].splitlines()]
+        == [
+            dict(ordinal=i, prompt=p, output=replies[i - 1])
+            for i, p in enumerate(prompts, 1)
+        ]
+        and (root / "workers").read_bytes() == b"x",
+        "Check the independent local calls and saved replies before replay.",
+    )
+    if not legacy:
+        require(
+            [json.loads(line) for line in fixed["dispatch.jsonl"].splitlines()]
+            == [
+                dict(
+                    run_id=manifest["run_id"],
+                    ordinal=i,
+                    prompt_sha256=sha256(p.encode()).hexdigest(),
+                )
+                for i, p in enumerate(prompts, 1)
+            ],
+            "Check local reservations before export.",
+        )
+    require(
+        (root / "export-stopped").is_file() and not (run / "aggregate.json").exists(),
+        "Expected interrupted local export.",
+    )
+    reports = (
+        "raw/shinx.report.jsonl",
+        "raw/shinx.report.html",
+        "summary.json",
+        "report.html",
+    )
+    saved = {name: (run / name).read_bytes() for name in reports}
+    before = snapshot(run)
+    state = "blocked" if legacy else "export-only"
+    inspected = json.loads(invoke(state, inspector, 2 if legacy else 0).stdout)
+    require(
+        inspected["status"] == state
+        and (not legacy or "original installation" in inspected["action"]),
+        "Unexpected pre-export inspection.",
+    )
+    rescore = [
+        "-m",
+        "shinx",
+        "report",
+        str(run / reports[0]),
+        "--experiment",
+        "stop",
+        "--format",
+        "aggregate",
+    ]
+    expected = json.loads(invoke("rescore", rescore, 1).stdout)
+    require(
+        before == snapshot(run)
+        and (root / "calls").read_bytes() == calls
+        and (root / "workers").read_bytes() == b"x"
+        and [
+            expected[key]
+            for key in ("status", "planned", "completed", "valid", "invalid", "missing")
+        ]
+        == ["incomplete", TOTAL, TOTAL, TOTAL - 2, 2, 0],
+        "Check pre-export evidence and incomplete scoring.",
+    )
+    invoke("resume", resume, 1)
+    require(
+        (root / "workers").read_bytes() == b"xx"
+        and (root / "calls").read_bytes() == calls
+        and all((run / name).read_bytes() == data for name, data in fixed.items()),
+        "Check local export replay hooks, repeated calls and saved evidence.",
+    )
+    (archive,) = (run / "interrupted").iterdir()
+    require(
+        all((archive / name).read_bytes() == data for name, data in saved.items()),
+        "Local export archive differs.",
+    )
+    after = snapshot(run)
+    status = json.loads(invoke("finished", inspector).stdout)
+    verified = json.loads(invoke("verify", ["-m", "shinx", "verify", str(run)]).stdout)
+    require(
+        status["status"] == "finished"
+        and verified == expected == json.loads((run / "aggregate.json").read_bytes())
+        and after == snapshot(run),
+        "Check completed local export and invalid decisions.",
+    )
+    print(
+        json.dumps(
+            dict(
+                schema=schema,
+                fake_calls=TOTAL,
+                export_calls=0,
+                invalid=2,
+                statuses=[state, "finished"],
+                verified=True,
+            )
+        )
+    )
+
+
+def rehearse(root, uncertain=False, local_export=False):
     # Preserve any outer sitecustomize network guard. Fail closed if the hook
     # cannot load; Python would otherwise ignore ordinary startup exceptions.
     guard = getattr(sys.modules.get("sitecustomize"), "__file__", None)
@@ -205,7 +345,10 @@ def rehearse(root, uncertain=False):
     hook += f"    setup = runpy.run_path({str(Path(__file__).resolve())!r})\n"
     if guard:
         hook += f"    runpy.run_path({str(Path(guard).resolve())!r})\n"
-    hook += f"    setup['bootstrap'](pathlib.Path(__file__).parent, {uncertain!r})\n"
+    hook += (
+        "    setup['bootstrap'](pathlib.Path(__file__).parent, "
+        f"{uncertain!r}, {local_export!r})\n"
+    )
     hook += "except BaseException:\n    raise SystemExit(78) from None\n"
     (root / "sitecustomize.py").write_text(hook, encoding="utf-8")
     env = dict(
@@ -237,9 +380,9 @@ def rehearse(root, uncertain=False):
     aggregate = run / "aggregate.json"
     inspector = Path(__file__).resolve().with_name("scan_status.py")
     inspect_cmd = ["-I", "-S", str(inspector), str(run)]
-    target = "local" if uncertain else "seeded"
+    target = "local" if uncertain or local_export else "seeded"
     args = ["-m", "shinx", "run", "--experiment", "stop", "--target", target]
-    if uncertain:
+    if target == "local":
         args += ["--model-dir", str(root / "absent"), "--max-requests", str(TOTAL)]
     args.extend(["--seed", "42", "--out", str(run)])
 
@@ -285,6 +428,10 @@ def rehearse(root, uncertain=False):
             len(set(calls)) == len(calls) == expected and calls == prompts,
             f"Unexpected {state} calls",
         )
+
+    if local_export:
+        invoke("export interruption", args, 88)
+        return check_local_export(root, invoke, inspect_cmd, [*args, "--resume"])
 
     invoke("interruption", args, 2)
     require(
@@ -347,11 +494,15 @@ def rehearse(root, uncertain=False):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] not in ([], ["--uncertain"]):
-        fail("Usage: check_wheel_recovery.py [--uncertain]")
+    if sys.argv[1:] not in ([], ["--uncertain"], ["--local-export"]):
+        fail("Usage: check_wheel_recovery.py [--uncertain | --local-export]")
     try:
         with TemporaryDirectory() as directory:
-            rehearse(Path(directory).resolve(), uncertain=bool(sys.argv[1:]))
+            rehearse(
+                Path(directory).resolve(),
+                uncertain="--uncertain" in sys.argv[1:],
+                local_export="--local-export" in sys.argv[1:],
+            )
     except OSError:
         fail("Check temporary storage and evidence file permissions.")
     except (TypeError, KeyError, ValueError, RecursionError):

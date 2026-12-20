@@ -80,7 +80,7 @@ jobs:
           backend = [] if sys.platform == "darwin" else ["--torch-backend", "cpu"]
           run(["uv", "pip", "install", "--python", python, *backend, wheel])
           run(["uv", "pip", "check", "--python", python])
-          for args in ([], ["--uncertain"]):
+          for args in ([], ["--uncertain"], ["--local-export"]):
               result = subprocess.run([python, "-I", "-B", check, *args], cwd=work)
               if result.returncode:
                   raise SystemExit(result.returncode)
@@ -118,7 +118,7 @@ jobs:
               if result.returncode:
                   raise SystemExit(f"{label} failed (exit {result.returncode}).")
 
-          # Replace only SHINX after both wheel checks. Reuse dependencies and cached Flit.
+          # Replace only SHINX after all wheel checks. Reuse dependencies and cached Flit.
           check("Editable build from offline cache", "uv", "pip", "install", "--python", python,
                 "--no-deps", "--reinstall-package", "shinx", "-e", source)
           check("Dependency check", "uv", "pip", "check", "--python", python)
