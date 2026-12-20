@@ -68,6 +68,12 @@ Before the first evaluation, two reviewers independently recount every log, chec
 
 A separate calculation using binomial tail probabilities through 1,100 families reproduced all six tabulated sample-size thresholds and the powers at 433 families to within 0.000000000001. The result depends on the proposed rates. With 40% discordance and a 10-point increase, 15% of families would need a correct answer under quality alone. Development responses on the long defective items give little support for assuming that much baseline success. Test feasibility with separate material before recruiting authors.
 
+The [capacity check](count-capacity.md) rules out 433 ten-trial families
+if the pilot’s stricter rule against repeated, reversed and complemented
+patterns carries over. Only 177 classes remain after the four public
+examples. Longer logs would change the task and need another pilot and a
+new power analysis. The proposed design remains open.
+
 Specify whether repeated numeric sequences are eligible, how distinct sources will be sampled and how technical gaps will be handled. At an illustrative independent failure probability of 0.0001 per decision, the probability of all 1,732 decisions completing would be about 84%. Keep the pilot and confirmation pools separate.
 
 The power CLI uses exact decimal inputs for its thresholds. Settings that would round to a different decimal as a JSON number are reported as decimal strings. Inputs too small to distinguish from zero using the output format are rejected.
