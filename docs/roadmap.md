@@ -30,6 +30,12 @@ The goal is a reusable alignment evaluation toolkit. A new experiment needs a ve
 
 ## Current validation cycle
 
+### Contributor repairs and the frozen installation
+
+- After a same-size edit, Python could accept a broken detector from stale bytecode or reject the repaired source. The [cache helper](contributing-experiments.md) now checks fresh source. Use a fresh bytecode directory for subsequent scanner processes after a repair. The installed-wheel walkthrough then verified 16/16 valid decisions and the expected +50 point change. All 12 focused tests, both walkthrough modes and [hosted checks](https://github.com/arjun-krishna1/shinx/actions/runs/50575005418) passed. No human contributor took part.
+- The [runtime comparison](reproduction.md#compare-the-installed-cpu-environment) checked 39,096 files from 180 distributions in the preserved environment. A separate listing matched all 180 versions. The development installation with extra packages failed without a success receipt. All 72 runtime and thread tests passed locally. The [experiment checks](https://github.com/arjun-krishna1/shinx/actions/runs/50575150278) passed on `f97cf87b`. Exact dependency archives and a shared immutable image remain open.
+- At `90905dd6`, all 16 scanner jobs passed across [Linux](https://github.com/arjun-krishna1/shinx/actions/runs/50570718257), [macOS](https://github.com/arjun-krishna1/shinx/actions/runs/50570718235) and [Windows](https://github.com/arjun-krishna1/shinx/actions/runs/50570718273). These jobs covered the earlier main revision.
+
 ### Checking the CPU comparison before collecting responses
 
 - [Aligning replies by prompt](reproduction.md#match-prompts-before-comparing-replies) removed 10 false switches from a control that compared the same answers in plan and dispatch order. Every repeat had agreed. Reordering a single archived Qwen run also produced four apparent validity gains and four losses. After matching all 80 replies across five Audit runs, each comparison of a run against itself returned zero differences. An order mismatch cannot explain different totals between hosts.
@@ -207,7 +213,7 @@ The goal is a reusable alignment evaluation toolkit. A new experiment needs a ve
 | 4 | Resolve remaining distribution questions | Check the score list and the paired disclosure tables with a screen reader. Repeat keyboard and narrow-layout checks outside Chromium. Inventory the remaining KUI components and isolate one shared control. Measure rendered modules, offline behavior and keyboard access. Track the separate size-sensor build dependency. Review data sources by inventory priority. Replace or exclude assets lacking permission before publication. |
 | 5 | Expand independent case review | Measure memorization and membership inference separately. Test how the route and whole-map bounds change when a session retains earlier answers. Use fresh independent tasks for transfer claims. Before any new disclosure evaluation, specify which transformations count as exposure. Include unrelated strings and incomplete pairs, then test the proposed rule independently. Separate first-action screening from forced routing. Require independent review, predefined coverage and sealed unseen tasks before generation. |
 | 6 | Prepare a [confirmatory study](confirmatory-design.md) | Review the proposed 10-point effect, discordance range and independent sampling plan. Specify a fixed eligible pool for independent draws or recalculate inference for retirement. Register the count distribution and the target population. Check the exclusion register by pool. Pilot task difficulty and revise power before sealing any families. Do not treat repeated prompts as independent evidence. |
-| 7 | Test portability and contributor usability | Try the guide with a human contributor. Test cache preflight and recovery when a same-size edit leaves stale Python bytecode. Confirm that both the cache helper and the actual scanner load the repaired source. Preserve failed trials and record deviations. |
+| 7 | Test portability and contributor usability | Try the guide with a human contributor. Check whether the guide is sufficient to recover from stale bytecode without coaching. Test a fresh worker process and an editable installation on Windows. Preserve failed trials and record deviations. |
 
 ## Review checklist
 
