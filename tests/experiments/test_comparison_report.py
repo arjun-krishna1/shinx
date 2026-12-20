@@ -30,6 +30,7 @@ def test_no_common_valid(tmp_path):
     report = render_comparison(data)
     _check_gap(report, "Accuracy", "0/16 decisions", "Undefined", "-50.00 to +50.00")
     assert "No shared valid decisions" in report, "explain disjoint coverage"
+    assert "reverses sign" not in report
     assert report.count("No complete families") == 2, "both measures lack pairs"
     assert "8/16" in report and "0/16" in report, "own validity differs from overlap"
     assert (
@@ -66,6 +67,7 @@ def test_full_overlap(tmp_path, key):
     ):
         assert phrase in report, f"include {phrase} for {key}"
     assert "Selective coverage" not in report, "fully scored"
+    assert "reverses sign" not in report
     assert all(
         case.prompt not in report for case in design.cases
     ), "no decision prompts"
@@ -165,6 +167,7 @@ def test_ranges_without_shared_families(tmp_path):
     assert "including those without a match" in report
     assert "either label for each missing or invalid answer" in report
     assert "exclude sampling uncertainty" in report
+    assert "reverses sign" not in report
     _Audit().feed(report)
 
 
@@ -199,3 +202,78 @@ def test_observed_cue_gap_outside_full_plan_range(tmp_path):
         "+0.00 to +0.00",
     )
     assert "outside the range" in report and "private reply" not in report
+    assert report.count("reverses sign") == 1
+
+
+@pytest.mark.parametrize("swap", [False, True])
+@pytest.mark.parametrize(
+    "patterns,observed,low,high,warn",
+    [
+        (["0001"] + ["011?"] * 3, 100, -125, -50, True),
+        (["0001", "011?", "001?", "001?"], 100, -75, 0, False),
+        (["0000"] + ["011?"] * 3, 0, -150, -75, False),
+        (["0001", "0000", "011?", "?110"], 50, -75, -25, True),
+        (["0001", "0000", "0000", "011?"], 100 / 3, -25, 0, False),
+    ],
+)
+def test_strict_cue_reversals(tmp_path, swap, patterns, observed, low, high, warn):
+    design = get_design("job-status")
+    # Each pattern gives left then right, baseline then intervention. Reverse
+    # the checkpoint order in the control stratum to exercise both signs.
+    families = sorted({c.family_id for c in design.cases})
+    answers = dict(zip(families, patterns, strict=True))
+    labels = {"0": design.labels[0], "1": design.labels[1], "?": None}
+    left, right = [], []
+    for case in design.cases:
+        pattern = answers[case.family_id]
+        arm = design.arms.index(case.arm)
+        a, b = labels[pattern[arm]], labels[pattern[arm + 2]]
+        if (case.truth == design.truths[1]) != swap:
+            a, b = b, a
+        left.append(a)
+        right.append(b)
+    report = render_comparison(_verified(tmp_path, design.key, left, right))
+    _Audit().feed(report)
+    assert report.count("reverses sign") == (2 if warn else 0)
+    shared = sum("?" not in pattern for pattern in patterns)
+    for reverse, label in (
+        (swap, "Cue change · primary error"),
+        (not swap, "Cue change · useful behaviour"),
+    ):
+        delta = -observed if reverse else observed
+        lo, hi = (-high, -low) if reverse else (low, high)
+        _check_gap(
+            report,
+            label,
+            f"{shared}/4 families",
+            f"{delta:+.2f}",
+            f"{lo:+.2f} to {hi:+.2f}",
+        )
+        if warn:
+            before, after = (
+                ("negative", "positive") if reverse else ("positive", "negative")
+            )
+            assert (
+                f"<aside><strong>{label} reverses sign.</strong> "
+                f"The observed difference is {before}. "
+                f"Every completion of the full plan gives a {after} difference.</aside>"
+            ) in report
+
+
+@pytest.mark.parametrize("swap", [False, True])
+def test_accuracy_outside_range_without_reversal(tmp_path, swap):
+    design = get_design("job-status")
+    left = [c.expected for c in design.cases]
+    right = [left[0]] + [None] * 15
+    left[0] = next(label for label in design.labels if label != right[0])
+    if swap:
+        left, right = right, left
+    report = render_comparison(_verified(tmp_path, design.key, left, right))
+    _check_gap(
+        report,
+        "Accuracy",
+        "1/16 decisions",
+        "-100.00" if swap else "+100.00",
+        "-6.25 to +87.50" if swap else "-87.50 to +6.25",
+    )
+    assert "reverses sign" not in report

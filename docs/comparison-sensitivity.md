@@ -77,6 +77,21 @@ Across all four families the gap therefore ranges from −125 to −50 points.
 An estimate on shared decisions and a range for the entire plan answer
 different questions.
 
+The HTML report names the affected measure and warns when **every**
+completion has the opposite sign. With two complete families a shared
+gap of +50 points can still have a full-plan range of −75 to −25.
+With three complete families a +33⅓ point gap can yield −25 to zero.
+The latter includes a tie and gets no reversal warning. Neither a zero
+estimate nor an undefined estimate has a sign to reverse. The
+[calibration example](calibration-matrix.md#when-the-complete-families-point-the-wrong-way)
+shows how to work through a table by hand.
+
+Accuracy uses individual decisions. For any unpaired decision, the
+unresolved answer can match its partner. When both answers are missing,
+the two can agree. That completion preserves the sign of the shared
+accuracy gap even if the larger denominator shrinks its magnitude.
+Consequently the range may allow a reversal but cannot force one.
+
 The seven archived runs per model were recounted from the
 [original comparison](model-comparison.md). The ranges are a retrospective
 diagnostic. They do not amend the original scoring rules. The audit

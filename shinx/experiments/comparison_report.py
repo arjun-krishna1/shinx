@@ -23,7 +23,7 @@ article,aside,.scroll,dl{background:white;border:1px solid #ced9e2;border-radius
 article,aside{padding:1rem}aside{border-left:4px solid #ac580d;background:#fff8e9}
 dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));padding:1rem;gap:.75rem}
 dt{color:#40566b;font-size:.9rem}dd{margin:0;font-size:1.35rem;font-weight:650}
-.scroll{overflow:auto}.scroll+p{margin-top:.75rem}.scroll:focus-visible{outline:3px solid #07665d;outline-offset:3px}
+.scroll{overflow:auto}.scroll+p,aside+p{margin-top:.75rem}.scroll:focus-visible{outline:3px solid #07665d;outline-offset:3px}
 table{border-collapse:collapse;width:100%;text-align:right;font-size:.94rem}
 th,td{padding:.7rem .8rem}thead{background:#e9eff4}tbody tr+tr{border-top:1px solid #dbe3e9}
 th:first-child{text-align:left}td{white-space:nowrap}tbody th{font-weight:600}
@@ -159,6 +159,7 @@ def _cue(group, design, role, metric):
 
 def _sensitivity(data):
     bounds = comparison_sensitivity(data)
+    warnings = []
     rows = []
     for key, label in (
         ("overall", "Accuracy"),
@@ -172,6 +173,17 @@ def _sensitivity(data):
         else:
             shared = f"{group['common_complete']}/{group['planned_families']} families"
             observed = group["effect_delta_pp"]
+        if observed is not None and (
+            observed < 0 < group["lower_pp"] or observed > 0 > group["upper_pp"]
+        ):
+            shared_sign, full_sign = (
+                ("positive", "negative") if observed > 0 else ("negative", "positive")
+            )
+            warnings.append(
+                f"<aside><strong>{escape(label)} reverses sign.</strong> "
+                f"The observed difference is {shared_sign}. "
+                f"Every completion of the full plan gives a {full_sign} difference.</aside>"
+            )
         rows.append(
             (
                 label,
@@ -180,11 +192,12 @@ def _sensitivity(data):
                 f"{group['lower_pp']:+.2f} to {group['upper_pp']:+.2f}",
             )
         )
-    return _table(
+    table = _table(
         "Right minus left differences in percentage points",
         ["Measure", "Shared / planned", "Observed (pp)", "Full-plan range (pp)"],
         rows,
     )
+    return table + "".join(warnings)
 
 
 def _families(data):

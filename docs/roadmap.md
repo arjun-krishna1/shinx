@@ -30,6 +30,12 @@ The goal is a reusable alignment evaluation toolkit. A new experiment needs a ve
 
 ## Current validation cycle
 
+### Flagging a sign reversal in a checkpoint report
+
+- [Validation at a50770aa](https://github.com/arjun-krishna1/shinx/actions/runs/50590554083) passed on three systems with 2,540 integration tests, 35 subtests, 414 plugin checks, 395 package files and the 394-file historical rebuild. The three portable runs now reproduce the six public calibration controls. The full scanner matrix at 91e10efc remains in progress.
+- [Comparison reports](comparison-sensitivity.md#why-the-direction-can-reverse) now label the affected measure and direction when every possible completion reverses the observed sign. A separate calculation grouped the four-family tables by coverage, signed sums and bounds. Both calculators agreed on all 15,621 representative tables and their mirrors. With two shared families, +50 points can become −75 to −25 across all four. With three shared families a tie can still be possible. These are constructed cases.
+- All 102 comparison, calibration and recovery tests passed. In Chromium, seven synthetic reports each passed 33 width and font size checks without remote requests. Both warnings remained visible on the second page in all seven A4 prints. Check Firefox and assistive technology next. Independently verify the order of shuffled post-lock pair worksheets through return.
+
 ### Checking exactly where a scripted failure occurred
 
 - [Validation at 36e3d00e](https://github.com/arjun-krishna1/shinx/actions/runs/50589786075) passed 2,532 integration tests, 35 subtests and 414 plugin checks. Both archives matched 395 files. All three installed recovery jobs, both edited Parcel wheels and the Windows rebuild passed. On main at 91e10efc the [experiment checks](https://github.com/arjun-krishna1/shinx/actions/runs/50589445636) and [415 viewer tests](https://github.com/arjun-krishna1/shinx/actions/runs/50589445529) passed. Wait for all 16 scanner jobs before promotion.
