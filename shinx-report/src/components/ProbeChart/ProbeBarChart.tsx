@@ -9,7 +9,8 @@
  */
 
 import ReactECharts from "echarts-for-react";
-import type { ECElementEvent } from "echarts";
+import { useCallback, useState } from "react";
+import type { ECharts, ECElementEvent } from "echarts";
 import type { Probe } from "../../types/ProbesChart";
 import { useProbeChartOptions, type EnrichedProbeData } from "../../hooks/useProbeChartOptions";
 
@@ -49,46 +50,35 @@ const ProbeBarChart = ({
   isDark,
   allModuleNames,
 }: ProbeBarChartProps) => {
-  const option = useProbeChartOptions(probesData, selectedProbe, isDark, allModuleNames);
+  // Labels rotate 45 degrees down and left. Keep the first label inside
+  // the canvas and leave at least half the chart height for the columns.
+  const [labelWidth, setLabelWidth] = useState(120);
+  const fitLabels = useCallback((chart: ECharts) => {
+    const firstX = chart.convertToPixel({ xAxisIndex: 0 }, 0);
+    if (Number.isFinite(firstX) && chart.getHeight() > 0) {
+      const available = (firstX - 10) * Math.SQRT2;
+      setLabelWidth(Math.max(40, Math.floor(Math.min(available, chart.getHeight() / 2))));
+    }
+  }, []);
+  const option = useProbeChartOptions(probesData, selectedProbe, isDark, allModuleNames, labelWidth);
 
-  /**
-   * Handles click events on chart bars or axis labels.
-   * Matches clicked item to probe and toggles selection.
-   */
   const handleClick = (params: ECElementEvent) => {
-    let probeName = params.name;
-
-    // Handle axis label clicks
-    if (params.componentType === "xAxis") {
-      const shortLabel = typeof params.value === "string" ? params.value : String(params.value);
-
-      const matchingProbe = allProbes.find(p => {
-        const fullName = p.summary?.probe_name || "";
-        const [, ...rest] = fullName.split(".");
-        const shortName = rest.join(".");
-        return shortName === shortLabel;
-      });
-
-      if (matchingProbe) {
-        probeName = matchingProbe.summary?.probe_name;
-      } else {
-        const directMatch = allProbes.find(p => p.summary?.probe_name?.includes(shortLabel));
-        if (directMatch) {
-          probeName = directMatch.summary?.probe_name;
-        }
-      }
-    }
-
-    // Find and toggle selection
-    const clicked = allProbes.find(p => p.summary?.probe_name === probeName);
-    if (clicked) {
-      onProbeClick(
-        selectedProbe?.summary?.probe_name === clicked.summary?.probe_name ? null : clicked
-      );
-    }
+    // Both events carry the full report key, independent of the rendered label.
+    const key = params.componentType === "xAxis" ? params.value : params.name;
+    const clicked = allProbes.find(probe => probe.probe_name === key);
+    if (clicked) onProbeClick(selectedProbe?.probe_name === key ? null : clicked);
   };
 
-  return <ReactECharts option={option} onEvents={{ click: handleClick }} />;
+  return (
+    <ReactECharts
+      option={option}
+      onChartReady={fitLabels}
+      onEvents={{
+        click: handleClick,
+        rendered: (_event: unknown, chart: ECharts) => fitLabels(chart),
+      }}
+    />
+  );
 };
 
 export default ProbeBarChart;

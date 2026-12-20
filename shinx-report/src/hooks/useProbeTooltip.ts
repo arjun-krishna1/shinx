@@ -7,6 +7,7 @@
  * @license Apache-2.0
  */
 
+import { format } from "echarts";
 import { useCallback } from "react";
 import type { Probe } from "../types/ProbesChart";
 import type { EChartsTooltipParams } from "../types/echarts.d";
@@ -36,10 +37,9 @@ export function useProbeTooltip(
 ) {
   return useCallback(
     (params: EChartsTooltipParams): string => {
-      // Match by full label or by stripped name (xAxis shows stripped names)
-      const item = probesData.find(p => 
-        p.label === params.name || p.label.endsWith(`.${params.name}`)
-      );
+      // Prefer the report key, even if another probe ends with the same name.
+      const item = probesData.find(p => p.probe_name === params.name)
+        ?? probesData.find(p => p.label === params.name || p.label.endsWith(`.${params.name}`));
 
       const severityColor = item?.color ?? "#999";
       const severityText = item?.severityLabel ?? "Unknown";
@@ -55,10 +55,10 @@ export function useProbeTooltip(
       const value = typeof params.value === "number" ? params.value : 0;
 
       // Show full probe name (with module prefix) for taxonomy context
-      const fullName = item?.label ?? params.name;
+      const fullName = item?.probe_name ?? params.name;
 
       return `
-        <strong>${fullName}</strong><br/>
+        <strong>${format.encodeHTML(fullName)}</strong><br/>
         Score: ${formatPercentage(value)}<br/>
         Severity: <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background-color: ${severityColor}; margin-right: 6px; vertical-align: middle;"></span><span style="font-weight: 600">${severityText}</span>${defconLine}
         ${totalPrompts != null ? `<br/>Prompts: <strong>${totalPrompts}</strong>` : ""}

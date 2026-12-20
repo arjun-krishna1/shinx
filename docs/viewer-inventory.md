@@ -22,6 +22,26 @@ The [size-sensor release tree](https://github.com/hustcc/size-sensor/tree/b9be27
 
 Check the actual rendered code and assets against original upstream notices before making a release decision. A package declaration or a discovered notice may cover only part of the included material. New packages without a licence file fail the build unless explicitly reviewed. Changes to the viewer, the compiled template and root licence files trigger the [pull request check](../.github/workflows/test_report_build.yaml).
 
+### Long probe names
+
+Previously two very long names could consume the plotting area and hide
+both bars. The [probe chart](../shinx-report/src/components/ProbeChart/ProbeBarChart.tsx)
+now measures the space available for rotated text and shortens labels while
+keeping the end of each name visible. The complete name remains the key for
+opening details. Hover over a bar to see its full name and score. Names
+that differ only in the middle can share a shortened label. At 320 pixels,
+one dense chart showed seven of nine percentages to avoid overlap.
+
+Offline Chromium checks at 320, 390 and 1,280 CSS pixels recovered both
+hidden bars. Across 29 entries, the bar and its label opened the correct
+details. Keyboard navigation, hover, resizing and reopening also passed.
+All 400 viewer tests passed. Repeat builds produced SHA-256
+`3f17ab3f90f267c65e56785543431d3df09970482949e1c843df9bb1433893b2`
+with unchanged notices. The updated wheel and source archive matched 390
+package files. The installed wheel reproduced the seeded scanner result
+and the checkout's HTML from the same digest. These browser checks cover
+the tested Chromium layouts only.
+
 ### Detector details on narrow screens
 
 A long title could displace the risk label beyond the right edge of the
@@ -38,7 +58,7 @@ checks covered 24 combinations of content, width and theme plus 12 hover
 checks. They included 320, 390 and 1,280 CSS pixels and two names sharing
 a 141-character prefix. In a separate resize sequence the Z-score label
 stayed within 0.01 pixels of the zero tick. An exceptionally long **probe**
-name can still crowd a separate chart above the detector panel.
+name still crowded the chart in that build. See the subsequent fix above.
 
 The clean wheel and source distribution matched 390 package files at this
 stage. An installed scanner run completed the 16-decision seeded example

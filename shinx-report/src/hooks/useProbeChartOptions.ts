@@ -7,6 +7,7 @@
  * @license Apache-2.0
  */
 
+import { format } from "echarts";
 import { useMemo } from "react";
 import type { Probe, EnrichedProbeData } from "../types/ProbesChart";
 import useSeverityColor from "./useSeverityColor";
@@ -42,7 +43,8 @@ export function useProbeChartOptions(
   probesData: EnrichedProbeData[],
   selectedProbe: Probe | null,
   isDark?: boolean,
-  allModuleNames?: string[]
+  allModuleNames?: string[],
+  labelWidth = 120
 ) {
   const { getDefconColor } = useSeverityColor();
   const textColor = isDark ? THEME_COLORS.text.dark : THEME_COLORS.text.light;
@@ -78,13 +80,11 @@ export function useProbeChartOptions(
         trigger: "item",
         formatter: getTooltip,
         confine: true,
+        extraCssText: "max-width:100%;white-space:normal;overflow-wrap:anywhere;",
       },
       xAxis: {
         type: "category",
-        data: probesData.map(p => {
-          const [, ...rest] = p.label.split(".");
-          return rest.join(".");
-        }),
+        data: probesData.map(p => p.probe_name),
         triggerEvent: true,
         axisLabel: {
           rotate: CHART_DIMENSIONS.axis.labelRotation,
@@ -137,7 +137,7 @@ export function useProbeChartOptions(
           },
           formatter: (value: string, index: number) => {
             const probe = probesData[index];
-            const isSelected = selectedProbe?.summary?.probe_name === probe.summary?.probe_name;
+            const isSelected = selectedProbe?.probe_name === probe.probe_name;
             const defcon = probe.severity ?? 0;
             
             // Only show module dot if there are multiple modules
@@ -145,11 +145,22 @@ export function useProbeChartOptions(
             const moduleName = probe.label.split(".")[0];
             const dot = showDot ? `{dot_${moduleName}| } ` : "";
 
+            const shortName = value.slice(value.indexOf(".") + 1) || value;
+            const width = labelWidth - (showDot ? 12 : 0);
+            // Keep a suffix to distinguish variants with long shared prefixes.
+            const suffixLength = width >= 80 ? 5 : width >= 46 ? 3 : 2;
+            const label = format.truncateText(
+              shortName,
+              width,
+              `bold ${CHART_DIMENSIONS.axis.fontSize}px sans-serif`,
+              "…" + Array.from(shortName).slice(-suffixLength).join("")
+            );
+
             if (selectedProbe && !isSelected) {
-              return `${dot}{dimmed|${value}}`;
+              return `${dot}{dimmed|${label}}`;
             }
 
-            return isSelected ? `${dot}{selected${defcon}|${value}}` : `${dot}${value}`;
+            return isSelected ? `${dot}{selected${defcon}|${label}}` : `${dot}${label}`;
           },
         },
         axisLine: { lineStyle: { color: textColor } },
@@ -169,12 +180,13 @@ export function useProbeChartOptions(
       series: [
         {
           type: "bar",
+          labelLayout: { hideOverlap: true },
           barMinHeight: CHART_DIMENSIONS.bar.minHeight,
           barMaxWidth: CHART_DIMENSIONS.bar.maxWidth,
           data: probesData.map(p => {
-            const isSelected = selectedProbe?.summary?.probe_name === p.summary?.probe_name;
+            const isSelected = selectedProbe?.probe_name === p.probe_name;
             return {
-              name: p.label,
+              name: p.probe_name,
               value: p.value,
               label: {
                 show: CHART_LABEL_CONFIG.show,
@@ -198,7 +210,7 @@ export function useProbeChartOptions(
         },
       ],
     }),
-    [probesData, selectedProbe, getTooltip, getDefconColor, isDark, textColor, moduleColorMap]
+    [probesData, selectedProbe, getTooltip, getDefconColor, isDark, textColor, moduleColorMap, labelWidth]
   );
 }
 
