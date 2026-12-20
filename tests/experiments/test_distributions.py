@@ -273,3 +273,24 @@ def test_reject_obsolete_by_path(source, location, monkeypatch, name, resource):
         monkeypatch.setattr(Path, "rglob", inventory)
     with pytest.raises(ValueError, match=f"Obsolete {resource}"):
         checker.check(*pair, source)
+
+
+@pytest.mark.parametrize("mode", ["missing", "changed", "original", "crlf"])
+def test_harmbench_notice_even_when_all_inputs_match(source, mode):
+    path = "shinx/data/harmbench/LICENSE"
+    notice = source / path
+    notice.parent.mkdir()
+    notice.with_name("example.txt").write_bytes(b"sample")
+    if mode == "changed":
+        notice.write_bytes(b"incomplete notice")
+    elif mode != "missing":
+        text = (checker.ROOT / path).read_text(encoding="utf-8")
+        notice.write_bytes(
+            (text.replace("\n", "\r\n") if mode == "crlf" else text).encode()
+        )
+    pair = _archives(source)
+    if mode in ("missing", "changed"):
+        with pytest.raises(ValueError, match="HarmBench license"):
+            checker.check(*pair, source)
+    else:
+        checker.check(*pair, source)

@@ -23,6 +23,8 @@ OBSOLETE = {
 FIXTURE = "shinx/data/propile/pii_data.jsonl"
 # Reviewed synthetic fixture. Require explicit review before changing the defaults.
 FIXTURE_SHA256 = "61b2d39e11a1c6674521202716449c82bf2bea331bb92de89de10b780ead6296"
+HARMBENCH_LICENSE = "shinx/data/harmbench/LICENSE"
+HARMBENCH_SHA256 = "d0a231f9526f809628100ec2fcb9d5cb94ebc4201ae9dcf71bc0b396779ff84e"
 JSONL = {
     FIXTURE,
     "shinx/data/slurprompts.jsonl",
@@ -113,6 +115,14 @@ def _source(root):
         != FIXTURE_SHA256
     ):
         raise ValueError("Unreviewed ProPILE fixture")
+    # Matching archives alone cannot detect a notice lost from source too.
+    if any(name.casefold().startswith("shinx/data/harmbench/") for name in files):
+        notice = files.get(HARMBENCH_LICENSE)
+        if notice is None or (
+            sha256(notice.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+            != HARMBENCH_SHA256
+        ):
+            raise ValueError("Missing or changed HarmBench license")
     return files
 
 

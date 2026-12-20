@@ -4,6 +4,17 @@
 
 Review the [scanner dataset inventory](data-inventory.md) and [viewer notices](viewer-inventory.md) before distributing any current artifact. The previous audit below predates the viewer update.
 
+## HarmBench notice
+
+When any files ship under `shinx/data/harmbench/`, the
+[archive checker](../scripts/check_distributions.py) requires the
+[MIT notice](../shinx/data/harmbench/LICENSE) from revision `90905dd6`.
+It checks the source notice by SHA-256 after normalising CRLF to LF.
+Both archives must match the checkout byte for byte. This catches a notice
+lost from all three inputs together. Review any notice change before
+updating the digest. This check does not determine which materials the
+license covers or establish permission to redistribute them.
+
 ## Literature subset check
 
 An offline comparison against `0c8ea1f077f706a67004f5c6a0ece0b092663fcf`
