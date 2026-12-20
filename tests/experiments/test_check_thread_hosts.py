@@ -87,3 +87,91 @@ def test_missing_or_linked_receipt(hosts):
         pytest.skip("Cannot create symlinks on this system")
     with pytest.raises(ValueError, match="regular"):
         check(*hosts)
+
+
+@pytest.fixture
+def initialized(hosts):
+    for root in hosts:
+        for n in (1, 2):
+            path = root / f"worker-{n}" / "result"
+            path.parent.mkdir()
+            data = dict(
+                coordinator=True,
+                requested=n,
+                backend_loads=1,
+                model_decisions=0,
+                worker=dict(intraop=n, interop=5, omp=n, mkl=n, openblas=1),
+            )
+            path.write_text(json.dumps(data), encoding="utf-8")
+    return hosts
+
+
+def test_initialization_is_opt_in(hosts):
+    assert check(*hosts) == 5
+    with pytest.raises(OSError):
+        check(*hosts, with_initialization=True)
+
+
+def test_eight_matching_receipts(initialized, capsys):
+    main(["--with-initialization", *map(str, initialized)])
+    assert (
+        capsys.readouterr().out
+        == "Eight coordinator receipts agree on inter-op limit 5\n"
+    )
+
+
+@pytest.mark.parametrize("scope", ["one", "budget", "host", "both"])
+def test_initialization_drift(initialized, scope):
+    for root in initialized:
+        for n in (1, 2):
+            if scope in ("one", "host") and root != initialized[1]:
+                continue
+            if scope in ("one", "budget") and n != 2:
+                continue
+            path = root / f"worker-{n}" / "result"
+            data = json.loads(path.read_text(encoding="utf-8"))
+            data["worker"]["interop"] = 4
+            path.write_text(json.dumps(data), encoding="utf-8")
+    assert check(*initialized) == 5
+    with pytest.raises(ValueError, match="Inter-op limits differ"):
+        check(*initialized, with_initialization=True)
+
+
+@pytest.mark.parametrize(
+    "fault", ["standalone", "token", "count", "budget", "omp", "extra", "duplicate"]
+)
+def test_require_initialized_worker_receipt(initialized, capsys, fault):
+    root = initialized[1]
+    path = root / "worker-2" / "result"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if fault == "standalone":
+        data = dict(requested=2, observed=data["worker"], model_decisions=0)
+    elif fault == "token":
+        data = json.loads((root / "tokens-2" / "result").read_text(encoding="utf-8"))
+    elif fault == "count":
+        data["backend_loads"] = True
+    elif fault == "budget":
+        data["requested"] = 1
+    elif fault == "omp":
+        data["worker"]["omp"] = 1
+    elif fault == "extra":
+        data["path"] = "private"
+    text = json.dumps(data)
+    if fault == "duplicate":
+        text = text.replace('"backend_loads":', '"backend_loads":0,"backend_loads":')
+    path.write_text(text, encoding="utf-8")
+    with pytest.raises(SystemExit, match="^2$"):
+        main(["--with-initialization", *map(str, initialized)])
+    out, err = capsys.readouterr()
+    assert not out and "private" not in err and str(root) not in err
+
+
+def test_reused_worker_receipt(initialized):
+    a, b = (root / "worker-1" / "result" for root in initialized)
+    b.unlink()
+    try:
+        b.hardlink_to(a)
+    except OSError:
+        pytest.skip("Cannot create hard links on this system")
+    with pytest.raises(ValueError, match="Reused receipt file"):
+        check(*initialized, with_initialization=True)

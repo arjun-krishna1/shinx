@@ -804,3 +804,30 @@ legitimate, and the checker cannot distinguish independent runs from
 copied contents. Keep independent records of host and image identity.
 Still check settings during generation and require the scripted controls
 before every block. Loading the model may change the observed limits.
+
+### Compare coordinator settings after initialization
+
+The four tokenizer receipts alone cannot reveal a change after loading
+the checkpoint. If the [worker initialization checks](#check-initialization-in-the-launched-worker)
+are available for both budgets on both hosts, collect their
+`worker-1/result` and `worker-2/result` files alongside the two
+`tokens-*/result` files in each host directory. Keep failed trials
+separate. Use the same independently identified installations for both
+stages. The standalone `budget-*/result` files lack the coordinator check.
+
+```bash
+python -I -S -B "$CHECKOUT/scripts/check_thread_hosts.py" --with-initialization "$HOST_A" "$HOST_B"
+```
+
+This command reads eight receipts offline. It never loads a model.
+It requires one backend load and zero model decisions in each initialization
+receipt. Torch intra-op, MKL and OpenMP must match the budget, OpenBLAS
+must be one, and inter-op must agree across all eight receipts. Stop on
+missing evidence or disagreement. In a synthetic example with inter-op
+five during tokenization and four at initialization on both hosts, each
+stage agreed across hosts. The combined check rejected the change.
+
+Retain separate collection records. A copied receipt from a different
+trial can have identical contents. These checks compare separate worker
+processes, so they cannot show that loading caused a change or establish
+the settings at generation time.
