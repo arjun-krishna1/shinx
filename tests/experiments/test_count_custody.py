@@ -3,6 +3,7 @@
 import json
 import subprocess
 import sys
+from pathlib import Path
 from shutil import copytree
 
 import pytest
@@ -146,3 +147,101 @@ def test_require_original_handoff_before_scoring(tmp_path, monkeypatch, change):
         custody._advance(root, "check", run=custody._stage)
     if change == "missing":
         assert not path.exists(), "never reconstruct a missing handoff during replay"
+
+
+# Let the coordinator save the real handoff, then stop on the release write.
+_INTERRUPT = """
+import json
+import os
+from pathlib import Path
+import sys
+
+sys.path.insert(0, sys.argv[1])
+import check_count_custody as custody
+
+root = Path(sys.argv[2])
+cut = sys.argv[3]
+write = custody.packets._write
+
+def interrupt(path, rows):
+    if path != root / "release":
+        return write(path, rows)
+    if cut != "missing":
+        record = (json.dumps(rows[0], sort_keys=True) + "\\n").encode()
+        end = {"empty": 0, "partial": len(record) // 2, "unterminated": -1}[cut]
+        with path.open("xb") as stream:
+            stream.write(record[:end])
+            stream.flush()
+            os.fsync(stream.fileno())
+    os._exit(87)
+
+custody.packets._write = interrupt
+custody._advance(root, "release", run=custody._stage)
+"""
+
+
+def _snapshot(root):
+    return {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+
+
+@pytest.mark.parametrize("cut", ["missing", "empty", "partial", "unterminated"])
+def test_interrupted_release(tmp_path, cut):
+    root = tmp_path / "sample"
+    root.mkdir()
+    for stage in ("issue", "lock"):
+        custody._advance(root, stage, run=custody._stage)
+    worker = subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            "-S",
+            "-B",
+            "-c",
+            _INTERRUPT,
+            str(Path(custody.__file__).parent),
+            str(root),
+            cut,
+        ],
+        timeout=20,
+    )
+    assert worker.returncode == 87, "interrupt after handoff"
+    handoff = custody._read(root / "handoff")
+    rounds = root / "work/rounds"
+    custody.counts.rounds._verify(rounds, 0, handoff["receipt"])
+    before = _snapshot(root)
+    with pytest.raises(ValueError):
+        custody._advance(root, "check")
+    with pytest.raises(FileExistsError):
+        custody._advance(root, "release")
+    assert _snapshot(root) == before, "preserve even incomplete receipts and worksheets"
+
+    # Quarantining the original rounds must never permit fresh issuance.
+    rounds.rename(root / "quarantined")
+    archived = _snapshot(root)
+    with pytest.raises(FileExistsError):
+        custody._advance(root, "release")
+    assert not rounds.exists(), "stop before creating replacement worksheets"
+    assert _snapshot(root) == archived, "keep every original byte"
+
+
+def test_existing_release_without_handoff_blocks_reissue(tmp_path):
+    root = tmp_path / "sample"
+    custody._exercise(root, "exact", custody._stage)
+    (root / "handoff").rename(tmp_path / "original")
+    (root / "work/rounds").rename(tmp_path / "quarantined")
+    before = _snapshot(tmp_path)
+    with pytest.raises(FileExistsError):
+        custody._advance(root, "release", run=custody._stage)
+    assert _snapshot(tmp_path) == before, "do not replace a missing handoff"
+
+
+@pytest.mark.parametrize("name", ["issue", "lock", "handoff", "release"])
+def test_omitted_receipt_terminator(tmp_path, name):
+    root = tmp_path / "sample"
+    custody._exercise(root, "exact", custody._stage)
+    evidence = root / name
+    record = evidence.read_bytes()
+    assert record.endswith(b"\n")
+    evidence.write_bytes(record[:-1])
+    with pytest.raises(ValueError, match="Incomplete receipt"):
+        custody._advance(root, "check", run=custody._stage)

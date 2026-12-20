@@ -16,8 +16,8 @@ else:
 packets = counts.rounds.packets
 
 
-def _read(path):
-    rows, _ = packets._read(path)
+def _read(path, *, receipt=False):
+    rows, _ = packets._read(path, require_newline=receipt)
     if len(rows) != 1:
         raise ValueError("Expected one saved record")
     return rows[0]
@@ -111,7 +111,7 @@ def _advance(directory, action, policy="exact", run=_restart):
     ):
         if previous == action:
             break
-        record = _read(directory / previous)
+        record = _read(directory / previous, receipt=True)
         if (
             set(record) != {key}
             or not isinstance(record[key], str)
@@ -120,8 +120,14 @@ def _advance(directory, action, policy="exact", run=_restart):
             raise ValueError("Invalid retained receipt")
         retained[key] = record[key]
     handoff = directory / "handoff"
+    release = directory / "release"
+    if action == "release" and any(
+        path.exists() or path.is_symlink() for path in (handoff, release)
+    ):
+        # Do not issue fresh worksheets even if the earlier round was moved.
+        raise FileExistsError("Preserve the existing release evidence")
     if action == "check":
-        retained["handoff"] = _read(handoff)
+        retained["handoff"] = _read(handoff, receipt=True)
     result = run(directory / "work", action, retained, policy)
     if action == "release":
         packets._write(handoff, [_handoff(retained, result["receipt"])])

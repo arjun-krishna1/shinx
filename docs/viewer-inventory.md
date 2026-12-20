@@ -166,6 +166,48 @@ For the chart alignment build, the wheel and source distribution matched the che
 
 A separate Chromium check exercised chart mounting, resizing and remounting at 390, 780 and 1,280 CSS pixels. The replacement kept the canvas sizes aligned to their containers. The original detector Z-score label stayed 143 pixels away from the zero tick after a resize. The chart now measures the tick after each redraw. At 390, 780 and 1,280 CSS pixels, all eight measured offsets were below one pixel, including after hiding and restoring the detector. This covers one Chromium version and one fixture.
 
+## KUI removal inventory
+
+At [b6ccc944](https://github.com/arjun-krishna1/shinx/tree/b6ccc944552c85322020f77ae47443251628af27), the production build matched the checked-in
+1,846,318-byte viewer, SHA-256
+`82a6402b63a7e0ddf36212f6da5a1b1052d3248095950c708377a29ea8351853`.
+All 1,383 files in the installed KUI package matched the local archive.
+The package still lacks a licence field and the listed `licenses.txt`.
+
+| Check | Result |
+| --- | --- |
+| JavaScript | 101 of 798 Rollup modules with positive rendered length came from KUI. |
+| Application source | 327 JSX sites in 31 rendered files use 21 KUI exports. Text accounts for 144 sites, Stack and Flex for 55 each. Two more files, DetectorChartHeader and DetectorFilters, import KUI outside the production bundle. |
+| Providers | App supplies ThemeProvider and separately sets the document theme class. KUI Tooltip creates an internal provider around Radix. |
+| Styles | The entry stylesheet imports three Tailwind inputs and KUI base.css. The compiled CSS contains 1,092 distinct nv-prefixed class names and all 20 decoded KUI stylesheet SVGs. No remote CSS URLs remain. |
+| Utility classes | 34 distinct Tailwind utilities occur 47 times in active application class names. Direct KUI selectors in local CSS cover icons, panels and the Setup tab strip. |
+| Icons and credits | Six lucide-react icons occur at ten JSX sites. Their licence is separate from the KUI CSS icon credit. The embedded notices contain 25 grouped bodies and 49 distinct package/version labels. KUI is the only explicit unresolved notice. |
+
+The counts come from Rollup's renderChunk module records, TypeScript JSX
+opening elements in contributing files, Tailwind candidates matched against
+compiled selectors, and the decoded notice template and SVGs. These are
+static counts. They do not measure mounted component instances, compressed
+size savings or legal clearance.
+
+**First milestone.** Replace the seven StatusMessage sites in Report,
+DetectorLollipopChart, ErrorBoundary, TechniqueIntentPanel,
+TechniqueIntentHeatmap and TechniqueIntentCellDetail. The family contributes
+eight KUI modules. In offline Chromium 156 at 320 and 1,280 CSS pixels,
+both themes rendered the two `nv-icons-*-warning` elements at zero width
+and height, with no mask, background or generated content. To reproduce,
+deselect every DEFCON level or open a probe with no detector rows. The
+messages remain readable. Preserve them, the retry action and the
+distinction between successful and indeterminate results. Check keyboard
+focus, narrow layouts, colour contrast and the rendered module count.
+
+Next migrate isolated Notification and PageHeader uses, then shared text,
+layout and controls. Test tab wrapping, keyboard navigation, tooltip
+dismissal and chart resizing before retiring the interactive components.
+Remove the theme provider, stylesheet, archive and build-time KUI notice
+handling only after replacing all remaining dependencies. Retain separate
+Lucide and Tailwind credits. Recheck rendered modules, embedded assets,
+notice text, deterministic builds and packaged reports after each step.
+
 ## Original inspection at 452f04dc
 
 The inventory below records the state before the build changes. This first pass was static. It did not load the component code.

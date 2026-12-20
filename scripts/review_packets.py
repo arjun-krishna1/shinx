@@ -48,10 +48,12 @@ def _unique(pairs):
     return value
 
 
-def _read(path):
+def _read(path, *, require_newline=False):
     if path.parent.is_symlink() or path.is_symlink() or not path.is_file():
         raise ValueError("Expected a regular review file")
     data = path.read_bytes()
+    if require_newline and not data.endswith(b"\n"):
+        raise ValueError("Incomplete receipt")
     rows = []
     for line in data.splitlines():
         row = json.loads(line.decode("utf-8"), object_pairs_hook=_unique)

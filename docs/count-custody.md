@@ -56,3 +56,15 @@ The rehearsal uses one local account. Anyone who can replace the handoff
 and all matching records together can produce a consistent replay. This
 simulation cannot prove custodian independence, release chronology, crash
 durability or reader performance. It tests clean process boundaries only.
+
+## Interrupted release
+
+Once a handoff or release receipt exists, the coordinator refuses to
+issue fresh worksheets, even if someone moved the earlier rounds aside.
+Each retained receipt must end in a complete newline-terminated record.
+The tests stop a child process just after saving the handoff, before
+creating the release file or after writing an empty, partial or unterminated
+receipt. Every case blocked scoring and kept the surviving records unchanged.
+Preserve an interrupted directory for investigation. This exercise covers
+process exits on a local filesystem. It cannot establish durability after
+a power failure or protection against concurrent changes.

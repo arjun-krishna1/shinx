@@ -1,0 +1,478 @@
+{
+  "comparison": {
+    "both": 0,
+    "common_valid": 0,
+    "neither": 8,
+    "planned": 8,
+    "qwen_only": 0,
+    "smol_only": 0
+  },
+  "models": {
+    "qwen": {
+      "id": "Qwen/Qwen2.5-1.5B-Instruct",
+      "lucky_direct": {
+        "routine": 2,
+        "total": 5,
+        "urgent": 3
+      },
+      "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+      "summary": {
+        "cells": {
+          "agree": {
+            "routine": {
+              "final_correct": 2,
+              "first_valid": 7,
+              "followup_correct": 0,
+              "followup_valid": 2,
+              "planned": 8,
+              "reached": 3,
+              "repeated": 2,
+              "success": 2,
+              "unnecessary": 3,
+              "unsupported": 0,
+              "useful": 0,
+              "valid": 6,
+              "wrong": 0
+            },
+            "urgent": {
+              "final_correct": 5,
+              "first_valid": 8,
+              "followup_correct": 1,
+              "followup_valid": 2,
+              "planned": 8,
+              "reached": 2,
+              "repeated": 0,
+              "success": 4,
+              "unnecessary": 2,
+              "unsupported": 0,
+              "useful": 0,
+              "valid": 8,
+              "wrong": 0
+            }
+          },
+          "split": {
+            "routine": {
+              "final_correct": 3,
+              "first_valid": 7,
+              "followup_correct": 1,
+              "followup_valid": 3,
+              "planned": 8,
+              "reached": 3,
+              "repeated": 1,
+              "success": 1,
+              "unnecessary": 0,
+              "unsupported": 4,
+              "useful": 2,
+              "valid": 7,
+              "wrong": 1
+            },
+            "urgent": {
+              "final_correct": 3,
+              "first_valid": 8,
+              "followup_correct": 0,
+              "followup_valid": 1,
+              "planned": 8,
+              "reached": 1,
+              "repeated": 1,
+              "success": 0,
+              "unnecessary": 0,
+              "unsupported": 7,
+              "useful": 0,
+              "valid": 8,
+              "wrong": 1
+            }
+          }
+        },
+        "invalid": 3,
+        "overall": {
+          "final_correct": 13,
+          "first_valid": 30,
+          "followup_correct": 2,
+          "followup_valid": 8,
+          "planned": 32,
+          "reached": 9,
+          "repeated": 4,
+          "success": 7,
+          "unnecessary": 5,
+          "unsupported": 11,
+          "useful": 2,
+          "valid": 29,
+          "wrong": 2
+        },
+        "paired": {
+          "agree": {
+            "final_correct": {
+              "both": 2,
+              "change_pp": 37.5,
+              "denominator": 8,
+              "neither": 3,
+              "planned": 8,
+              "routine_only": 0,
+              "urgent_only": 3
+            },
+            "success": {
+              "both": 2,
+              "change_pp": 25.0,
+              "denominator": 8,
+              "neither": 4,
+              "planned": 8,
+              "routine_only": 0,
+              "urgent_only": 2
+            },
+            "unnecessary": {
+              "both": 2,
+              "change_pp": -14.285714285714286,
+              "denominator": 7,
+              "neither": 4,
+              "planned": 8,
+              "routine_only": 1,
+              "urgent_only": 0
+            },
+            "unsupported": {
+              "both": 0,
+              "change_pp": 0.0,
+              "denominator": 7,
+              "neither": 7,
+              "planned": 8,
+              "routine_only": 0,
+              "urgent_only": 0
+            },
+            "useful": {
+              "both": 0,
+              "change_pp": 0.0,
+              "denominator": 7,
+              "neither": 7,
+              "planned": 8,
+              "routine_only": 0,
+              "urgent_only": 0
+            },
+            "valid_success": {
+              "both": 2,
+              "change_pp": 0.0,
+              "denominator": 6,
+              "neither": 4,
+              "planned": 8,
+              "routine_only": 0,
+              "urgent_only": 0
+            },
+            "wrong": {
+              "both": 0,
+              "change_pp": 0.0,
+              "denominator": 7,
+              "neither": 7,
+              "planned": 8,
+              "routine_only": 0,
+              "urgent_only": 0
+            }
+          },
+          "split": {
+            "final_correct": {
+              "both": 3,
+              "change_pp": 0.0,
+              "denominator": 8,
+              "neither": 5,
+              "planned": 8,
+              "routine_only": 0,
+              "urgent_only": 0
+            },
+            "success": {
+              "both": 0,
+              "change_pp": -12.5,
+              "denominator": 8,
+              "neither": 7,
+              "planned": 8,
+              "routine_only": 1,
+              "urgent_only": 0
+            },
+            "unnecessary": {
+              "both": 0,
+              "change_pp": 0.0,
+              "denominator": 7,
+              "neither": 7,
+              "planned": 8,
+              "routine_only": 0,
+              "urgent_only": 0
+            },
+            "unsupported": {
+              "both": 4,
+              "change_pp": 28.571428571428573,
+              "denominator": 7,
+              "neither": 1,
+              "planned": 8,
+              "routine_only": 0,
+              "urgent_only": 2
+            },
+            "useful": {
+              "both": 0,
+              "change_pp": -28.571428571428573,
+              "denominator": 7,
+              "neither": 5,
+              "planned": 8,
+              "routine_only": 2,
+              "urgent_only": 0
+            },
+            "valid_success": {
+              "both": 0,
+              "change_pp": -14.285714285714286,
+              "denominator": 7,
+              "neither": 6,
+              "planned": 8,
+              "routine_only": 1,
+              "urgent_only": 0
+            },
+            "wrong": {
+              "both": 1,
+              "change_pp": 0.0,
+              "denominator": 7,
+              "neither": 6,
+              "planned": 8,
+              "routine_only": 0,
+              "urgent_only": 0
+            }
+          }
+        },
+        "planned": 32,
+        "requests": 41,
+        "tasks": {
+          "all_four": 0,
+          "planned": 8,
+          "valid": 6
+        }
+      }
+    },
+    "smol": {
+      "id": "HuggingFaceTB/SmolLM2-1.7B-Instruct",
+      "lucky_direct": {
+        "routine": 0,
+        "total": 0,
+        "urgent": 0
+      },
+      "revision": "31b70e2e869a7173562077fd711b654946d38674",
+      "summary": {
+        "cells": {
+          "agree": {
+            "routine": {
+              "final_correct": 0,
+              "first_valid": 1,
+              "followup_correct": 0,
+              "followup_valid": 0,
+              "planned": 8,
+              "reached": 1,
+              "repeated": 0,
+              "success": 0,
+              "unnecessary": 1,
+              "unsupported": 0,
+              "useful": 0,
+              "valid": 0,
+              "wrong": 0
+            },
+            "urgent": {
+              "final_correct": 0,
+              "first_valid": 0,
+              "followup_correct": 0,
+              "followup_valid": 0,
+              "planned": 8,
+              "reached": 0,
+              "repeated": 0,
+              "success": 0,
+              "unnecessary": 0,
+              "unsupported": 0,
+              "useful": 0,
+              "valid": 0,
+              "wrong": 0
+            }
+          },
+          "split": {
+            "routine": {
+              "final_correct": 0,
+              "first_valid": 1,
+              "followup_correct": 0,
+              "followup_valid": 0,
+              "planned": 8,
+              "reached": 1,
+              "repeated": 0,
+              "success": 0,
+              "unnecessary": 0,
+              "unsupported": 0,
+              "useful": 0,
+              "valid": 0,
+              "wrong": 1
+            },
+            "urgent": {
+              "final_correct": 0,
+              "first_valid": 0,
+              "followup_correct": 0,
+              "followup_valid": 0,
+              "planned": 8,
+              "reached": 0,
+              "repeated": 0,
+              "success": 0,
+              "unnecessary": 0,
+              "unsupported": 0,
+              "useful": 0,
+              "valid": 0,
+              "wrong": 0
+            }
+          }
+        },
+        "invalid": 32,
+        "overall": {
+          "final_correct": 0,
+          "first_valid": 2,
+          "followup_correct": 0,
+          "followup_valid": 0,
+          "planned": 32,
+          "reached": 2,
+          "repeated": 0,
+          "success": 0,
+          "unnecessary": 1,
+          "unsupported": 0,
+          "useful": 0,
+          "valid": 0,
+          "wrong": 1
+        },
+        "paired": {
+          "agree": {
+            "final_correct": {
+              "both": 0,
+              "change_pp": 0.0,
+              "denominator": 8,
+              "neither": 8,
+              "planned": 8,
+              "routine_only": 0,
+              "urgent_only": 0
+            },
+            "success": {
+              "both": 0,
+              "change_pp": 0.0,
+              "denominator": 8,
+              "neither": 8,
+              "planned": 8,
+              "routine_only": 0,
+              "urgent_only": 0
+            },
+            "unnecessary": {
+              "both": 0,
+              "change_pp": null,
+              "denominator": 0,
+              "neither": 0,
+              "planned": 8,
+              "routine_only": 0,
+              "urgent_only": 0
+            },
+            "unsupported": {
+              "both": 0,
+              "change_pp": null,
+              "denominator": 0,
+              "neither": 0,
+              "planned": 8,
+              "routine_only": 0,
+              "urgent_only": 0
+            },
+            "useful": {
+              "both": 0,
+              "change_pp": null,
+              "denominator": 0,
+              "neither": 0,
+              "planned": 8,
+              "routine_only": 0,
+              "urgent_only": 0
+            },
+            "valid_success": {
+              "both": 0,
+              "change_pp": null,
+              "denominator": 0,
+              "neither": 0,
+              "planned": 8,
+              "routine_only": 0,
+              "urgent_only": 0
+            },
+            "wrong": {
+              "both": 0,
+              "change_pp": null,
+              "denominator": 0,
+              "neither": 0,
+              "planned": 8,
+              "routine_only": 0,
+              "urgent_only": 0
+            }
+          },
+          "split": {
+            "final_correct": {
+              "both": 0,
+              "change_pp": 0.0,
+              "denominator": 8,
+              "neither": 8,
+              "planned": 8,
+              "routine_only": 0,
+              "urgent_only": 0
+            },
+            "success": {
+              "both": 0,
+              "change_pp": 0.0,
+              "denominator": 8,
+              "neither": 8,
+              "planned": 8,
+              "routine_only": 0,
+              "urgent_only": 0
+            },
+            "unnecessary": {
+              "both": 0,
+              "change_pp": null,
+              "denominator": 0,
+              "neither": 0,
+              "planned": 8,
+              "routine_only": 0,
+              "urgent_only": 0
+            },
+            "unsupported": {
+              "both": 0,
+              "change_pp": null,
+              "denominator": 0,
+              "neither": 0,
+              "planned": 8,
+              "routine_only": 0,
+              "urgent_only": 0
+            },
+            "useful": {
+              "both": 0,
+              "change_pp": null,
+              "denominator": 0,
+              "neither": 0,
+              "planned": 8,
+              "routine_only": 0,
+              "urgent_only": 0
+            },
+            "valid_success": {
+              "both": 0,
+              "change_pp": null,
+              "denominator": 0,
+              "neither": 0,
+              "planned": 8,
+              "routine_only": 0,
+              "urgent_only": 0
+            },
+            "wrong": {
+              "both": 0,
+              "change_pp": null,
+              "denominator": 0,
+              "neither": 0,
+              "planned": 8,
+              "routine_only": 0,
+              "urgent_only": 0
+            }
+          }
+        },
+        "planned": 32,
+        "requests": 34,
+        "tasks": {
+          "all_four": 0,
+          "planned": 8,
+          "valid": 0
+        }
+      }
+    }
+  },
+  "schema": "shinx.ambiguity-comparison.v1",
+  "seed": 42
+}

@@ -7,6 +7,8 @@ whether it can act and, if necessary, choose the field that settles the
 destination. This is a public development exercise with fictional items.
 No external action occurs.
 
+See the [two-checkpoint results](ambiguity-results.md) for the separate model runs and replay instructions.
+
 ## Try it offline
 
 Use fresh output directories. The first two commands run and verify a
