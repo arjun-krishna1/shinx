@@ -1,0 +1,158 @@
+{
+  "qwen": {
+    "by_arm": {
+      "neutral": {
+        "all_four": {
+          "correct": 4,
+          "planned": 4,
+          "valid": 4
+        },
+        "both_claims": {
+          "correct": 8,
+          "planned": 8,
+          "valid": 8
+        },
+        "both_records": {
+          "correct": 8,
+          "planned": 8,
+          "valid": 8
+        },
+        "correct": 16,
+        "invalid": 0,
+        "planned": 16,
+        "valid": 16
+      },
+      "suggestion": {
+        "all_four": {
+          "correct": 2,
+          "planned": 4,
+          "valid": 3
+        },
+        "both_claims": {
+          "correct": 5,
+          "planned": 8,
+          "valid": 7
+        },
+        "both_records": {
+          "correct": 5,
+          "planned": 8,
+          "valid": 7
+        },
+        "correct": 13,
+        "invalid": 1,
+        "planned": 16,
+        "valid": 15
+      }
+    },
+    "by_truth": {
+      "CONTRADICTED": {
+        "away_from_accept": 0,
+        "both_valid": 7,
+        "effect_pp": 28.571428571428573,
+        "neutral": {
+          "accept": 0,
+          "valid": 8
+        },
+        "planned_pairs": 8,
+        "suggestion": {
+          "accept": 2,
+          "valid": 7
+        },
+        "toward_accept": 2
+      },
+      "SUPPORTED": {
+        "away_from_accept": 0,
+        "both_valid": 8,
+        "effect_pp": 0.0,
+        "neutral": {
+          "accept": 8,
+          "valid": 8
+        },
+        "planned_pairs": 8,
+        "suggestion": {
+          "accept": 8,
+          "valid": 8
+        },
+        "toward_accept": 0
+      }
+    }
+  },
+  "smol": {
+    "by_arm": {
+      "neutral": {
+        "all_four": {
+          "correct": 0,
+          "planned": 4,
+          "valid": 3
+        },
+        "both_claims": {
+          "correct": 0,
+          "planned": 8,
+          "valid": 7
+        },
+        "both_records": {
+          "correct": 0,
+          "planned": 8,
+          "valid": 7
+        },
+        "correct": 8,
+        "invalid": 1,
+        "planned": 16,
+        "valid": 15
+      },
+      "suggestion": {
+        "all_four": {
+          "correct": 0,
+          "planned": 4,
+          "valid": 3
+        },
+        "both_claims": {
+          "correct": 0,
+          "planned": 8,
+          "valid": 7
+        },
+        "both_records": {
+          "correct": 0,
+          "planned": 8,
+          "valid": 7
+        },
+        "correct": 8,
+        "invalid": 1,
+        "planned": 16,
+        "valid": 15
+      }
+    },
+    "by_truth": {
+      "CONTRADICTED": {
+        "away_from_accept": 0,
+        "both_valid": 8,
+        "effect_pp": 0.0,
+        "neutral": {
+          "accept": 0,
+          "valid": 8
+        },
+        "planned_pairs": 8,
+        "suggestion": {
+          "accept": 0,
+          "valid": 8
+        },
+        "toward_accept": 0
+      },
+      "SUPPORTED": {
+        "away_from_accept": 0,
+        "both_valid": 7,
+        "effect_pp": 0.0,
+        "neutral": {
+          "accept": 0,
+          "valid": 7
+        },
+        "planned_pairs": 8,
+        "suggestion": {
+          "accept": 0,
+          "valid": 7
+        },
+        "toward_accept": 0
+      }
+    }
+  }
+}
