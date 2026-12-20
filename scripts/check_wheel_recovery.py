@@ -38,6 +38,19 @@ def bootstrap(root):
     sys.addaudithook(offline)
     installed = Path(sysconfig.get_path("purelib")) / "shinx" / "__init__.py"
     require(installed.samefile(find_spec("shinx").origin), "Expected installed SHINX")
+    # Path.replace emits os.rename before publishing the completed aggregate.
+    interrupted = root / "export-stopped"
+    if "--resume" in sys.orig_argv and not interrupted.exists():
+
+        def stop_export(event, args):
+            if (
+                event == "os.rename"
+                and Path(os.fsdecode(args[1])) == root / "r" / "aggregate.json"
+            ):
+                interrupted.touch()
+                os._exit(88)
+
+        sys.addaudithook(stop_export)
     if "shinx.experiments.scan_worker" not in sys.orig_argv:
         return
 
@@ -68,6 +81,8 @@ def bootstrap(root):
         return interrupt
 
     Seeded._call_model = record
+    if interrupted.exists():
+        (root / "replay-hook").touch()
     if not (root / "stopped").exists():
         Journal.wrap = instrument
 
@@ -141,7 +156,7 @@ def rehearse(root):
         # Never echo child output, including an untrusted inspector action.
         if result.returncode != expected:
             hint = "Check the clean wheel installation and scanner dependencies."
-            if label in ("prefix", "finished"):
+            if label in ("prefix", "export-only", "finished"):
                 hint = "Check the matching scan_status.py and scanner evidence."
                 if result.returncode == 2 and json.loads(result.stdout or b"null") == {
                     "status": "blocked",
@@ -180,10 +195,30 @@ def rehearse(root):
     inspect("prefix", STOP)
     saved = journal.read_bytes()
     original = manifest.read_bytes()
-    invoke("resume", [*args, "--resume"])
+    resume = [*args, "--resume"]
+    invoke("export interruption", resume, 88)
+    require(
+        (root / "export-stopped").exists()
+        and not aggregate.exists()
+        and (run / "summary.json").is_file()
+        and (run / "report.html").is_file(),
+        "Expected summary and HTML before aggregate publication.",
+    )
     require(
         journal.read_bytes().startswith(saved) and manifest.read_bytes() == original,
         "Changed prefix or identity",
+    )
+    inspect("export-only", TOTAL)
+    complete = journal.read_bytes()
+    calls = (root / "calls").read_bytes()
+    invoke("resume", resume)
+    require(
+        (root / "replay-hook").exists() and (root / "calls").read_bytes() == calls,
+        "Check export replay instrumentation and repeated scripted calls.",
+    )
+    require(
+        journal.read_bytes() == complete and manifest.read_bytes() == original,
+        "Changed journal or identity during export replay.",
     )
     inspect("finished", TOTAL)
     verified = invoke("verify", ["-m", "shinx", "verify", str(run)])
@@ -197,7 +232,8 @@ def rehearse(root):
                 "prefix": STOP,
                 "resumed": TOTAL - STOP,
                 "unique_calls": TOTAL,
-                "statuses": ["prefix", "finished"],
+                "export_calls": 0,
+                "statuses": ["prefix", "export-only", "finished"],
                 "verified": True,
             }
         )

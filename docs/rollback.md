@@ -173,6 +173,14 @@ matched journal order. Both inspections preserved evidence bytes and
 modification times. Verification matched the aggregate. This tests a
 worker exit after a saved reply. It cannot simulate power loss.
 
+The expanded check also stops the coordinator just before it publishes
+`aggregate.json`. It uses CPython's `os.rename` audit event. In a Linux
+run, the summary and HTML survived and the inspector returned
+`export-only`. The last worker finished with zero new calls. The journal,
+manifest and call log stayed byte-identical. The test requires the call
+recorder to be present in the last worker. Adding a duplicate log entry
+caused the check to fail.
+
 ### Resume before switching builds
 
 For a matched scan, the top-level `summary.json` and `report.html` are
