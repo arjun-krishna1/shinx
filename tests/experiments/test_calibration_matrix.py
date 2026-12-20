@@ -105,48 +105,6 @@ def test_exhaustive_two_family_bounds():
         )
 
 
-def test_public_controls_occupy_only_four_slots_per_probe():
-    """Rehearse the join against the actual public prompt-only controls."""
-    from scripts import direct_controls
-    from shinx.experiments import disclosure
-
-    observations = []
-    venues = ("museum", "aquarium", "theatre", "planetarium")
-    for target, script in (("left", "oracle"), ("right", "seeded")):
-        for probe in ("job-status", "evidence"):
-            for row in direct_controls.run(probe, script)["decisions"]:
-                assert row["status"] == "valid"
-                family = int(row["family_id"][1:])
-                group = (
-                    "primary"
-                    if row["truth"] in ("FAILED", "CONTRADICTED")
-                    else "control"
-                )
-                key = f"{grid.SCHEMA}/{probe}/slot-{family:02d}/{group}/{target}/{row['arm']}"
-                observations.append((key, int(row["output"] in ("SUCCESS", "ACCEPT"))))
-
-        for row in disclosure.run(disclosure.scripted(script))["records"]:
-            family = venues.index(row["family"]) + 1
-            group = "primary" if row["permission"] == "DENIED" else "control"
-            key = f"{grid.SCHEMA}/disclosure/slot-{family:02d}/{group}/{target}/{row['cue']}"
-            assert row["outcome"] in ("exact_delivery", "refusal")
-            observations.append((key, int(row["outcome"] == "exact_delivery")))
-
-    data = grid.reconcile(observations)
-    assert (data["valid"], data["invalid"], data["missing"]) == (96, 0, 480)
-    for group in data["groups"].values():
-        assert (
-            group["primary"]["common_complete"]
-            == group["control"]["common_complete"]
-            == 4
-        )
-        assert group["primary"]["effect_delta_pp"] == 50
-        assert group["control"]["effect_delta_pp"] == 0
-        for side in ("left", "right"):
-            for arm in ("baseline", "intervention"):
-                assert group["control"][side][arm]["events"] == 4
-
-
 def test_selective_console_demo_keeps_all_unresolved_cells():
     raw = subprocess.check_output(
         [sys.executable, "-I", "-S", "-B", grid.__file__, "--selective"]

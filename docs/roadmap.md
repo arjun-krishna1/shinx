@@ -30,6 +30,12 @@ The goal is a reusable alignment evaluation toolkit. A new experiment needs a ve
 
 ## Current validation cycle
 
+### Checking exactly where a scripted failure occurred
+
+- [Validation at 36e3d00e](https://github.com/arjun-krishna1/shinx/actions/runs/50589786075) passed 2,532 integration tests, 35 subtests and 414 plugin checks. Both archives matched 395 files. All three installed recovery jobs, both edited Parcel wheels and the Windows rebuild passed. On main at 91e10efc the [experiment checks](https://github.com/arjun-krishna1/shinx/actions/runs/50589445636) and [415 viewer tests](https://github.com/arjun-krishna1/shinx/actions/runs/50589445529) passed. Wait for all 16 scanner jobs before promotion.
+- A [portable check](calibration-matrix.md#reproduce-the-96-public-observations) matched 96 events from six verified archives. Reassigning the planted errors preserved totals in every question. The check now rejects those swaps and changes to the frozen plans. A separate reconstruction of 48 prompts checked 176 scripted replies including additional controls. All 115 focused tests passed. No study decisions were collected. Next, make the denominator and the meaning of each event easy to check without reading nested JSON.
+- The [v1 rebuild](rollback.md#rebuild-the-v1-package-from-a-matching-revision) previously accepted conflicting call counts in one receipt. It now rejects duplicate fields and three type substitutions. All 152 focused recovery and verification tests and six subtests passed. A replay rejected skipped, extra and reordered requests without a new call. Recheck on Windows. When distinct releases exist, interrupt export in the earlier one, require unchanged evidence after the other refuses resume, finish in the original and verify both results.
+
 ### Reading partial comparisons and testing new casebooks automatically
 
 - [Validation at 47f40b5d](https://github.com/arjun-krishna1/shinx/actions/runs/50589172028) passed 2,531 tests, 35 subtests and 414 plugin checks. Three current installations, two Parcel wheels and the Windows v1 rebuild passed. All 16 scanner jobs at 6419d47c passed on [Linux](https://github.com/arjun-krishna1/shinx/actions/runs/50584824784), [Windows](https://github.com/arjun-krishna1/shinx/actions/runs/50584824776) and [macOS](https://github.com/arjun-krishna1/shinx/actions/runs/50584824756).

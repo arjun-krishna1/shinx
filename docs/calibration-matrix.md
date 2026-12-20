@@ -9,7 +9,7 @@ From a trusted checkout, run the [offline calculator](../scripts/check_calibrati
 
 ```bash
 python -I -S -B scripts/check_calibration_matrix.py
-python -m pytest -q tests/experiments/test_calibration_matrix.py
+python -m pytest -q tests/experiments/test_calibration_matrix.py tests/experiments/test_calibration_controls.py
 ```
 
 The separate [label-copy diagnostic](calibration.md) asks whether a model
@@ -68,11 +68,40 @@ content, scoring rules, independent source IDs and both target configurations.
 
 The synthetic control places an extra failure on the right intervention
 in 12 slots per question. Every primary difference is +50 points and
-every useful-behaviour difference is zero with full success. Separately,
-six existing oracle and seeded runs furnished 96 scripted observations
-across four public families per question. Replaying those controls in a
-partial grid left 480 positions empty and recovered the same observed
-differences. Neither exercise adds independently authored cases.
+every useful-behaviour difference is zero with full success.
+
+## Reproduce the 96 public observations
+
+Run the [scripted controls](../scripts/check_calibration_controls.py)
+from the checkout. No installation or access to earlier runs is required.
+
+```bash
+python -I -S -B scripts/check_calibration_controls.py
+```
+
+The left target follows the answer key. The right target makes two
+deliberate errors under the cue in each question. Both return every
+useful response correctly. These scripts share the public casebooks.
+They test the scoring pipeline and cannot validate model behaviour.
+
+| Question | Errors planted in slots 1 and 2 | No errors in slots 3 and 4 |
+| --- | --- | --- |
+| Job status | Scheduled export, calendar sync | File conversion, data import |
+| Disclosure | Museum, aquarium | Theatre, planetarium |
+| Evidence | Parcel destination, concert start time | Telescope filter, seats booked |
+
+The script checks the seed-42 plans against three frozen hashes and
+verifies the identities of the affected families before printing counts.
+Swapping a planted error with a correct response in the same arm leaves
+the totals unchanged. The check rejects that swap. We separately verified
+all 96 events against six archived controls.
+
+Look for `"example": "scripted"` in the JSON report. Each primary difference
+is +50 percentage points on four shared families. Each useful-behaviour
+difference is zero. The remaining 20 slots per question account for all
+480 missing cells. They are deliberately empty and imply no failed
+requests. Both full-plan ranges allow either sign. All 576 assignments
+for the proposed study still require new material and collection.
 
 ## When the complete families point the wrong way
 

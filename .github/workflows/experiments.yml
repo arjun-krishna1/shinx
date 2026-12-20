@@ -35,6 +35,7 @@ jobs:
         shell: bash
         run: |
           python -I -S -B scripts/check_experiments.py
+          python -I -S -B scripts/check_calibration_controls.py > "$RUNNER_TEMP/calibration-controls.json"
           python -E -S -B -m unittest discover -s tests/experiments -p test_family_roster.py
           python -I -S -B scripts/check_family_workflow.py
           python -I -S -B scripts/check_family_workflow.py --judgements

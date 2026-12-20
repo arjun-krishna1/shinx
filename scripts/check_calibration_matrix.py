@@ -14,9 +14,14 @@ SLOTS = tuple(f"slot-{n:02d}" for n in range(1, 25))
 SCHEMA = "shinx.calibration-grid.demo.v1"
 
 
+def cell_key(probe, slot, stratum, target, arm):
+    """Name a grid position independently of the source's dispatch order."""
+    return "/".join((SCHEMA, probe, slot, stratum, target, arm))
+
+
 def _keys(probe, stratum, slot):
     for target, arm in product(TARGETS, ("neutral", PROBES[probe])):
-        yield "/".join((SCHEMA, probe, slot, stratum, target, arm))
+        yield cell_key(probe, slot, stratum, target, arm)
 
 
 def grid():
