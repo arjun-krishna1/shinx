@@ -173,8 +173,10 @@ The [archive inventory](adapter-archives.json) fixes manifest and journal
 digests and probe identifiers. The [comparison freeze](comparison-freeze.json)
 fixes plans, checkpoint files and settings. Profiles use the checkpoint
 prefix (`qwen-` or `smol-`) followed by the casebook key. The original
-default is still `qwen-audit-ab`. Use the commands above with the chosen
-profile for both preflight and execution. Readers with their own verified
+default is still `qwen-audit-ab`. For the full set of profiles use
+[`scripts/check_comparison_adapter.py`](../scripts/check_comparison_adapter.py)
+in place of `scripts/check_local_adapter.py` in both commands above.
+For example, pass `--profile smol-stop` with the SmolLM2 stop bundle. Readers with their own verified
 journals must use `--reproduction` and report that provenance separately.
 
 1. Before the first call, verify all model bundles, all 21 controls, both
@@ -198,3 +200,25 @@ journals must use `--reproduction` and report that provenance separately.
 The checker can test whether these archived strings recur with another
 adapter on the same host. Neither agreement nor disagreement identifies
 the mechanism behind the hosted result.
+
+### Full comparison result
+
+**224 of 224 trimmed responses matched** on 20 December 2026 UTC.
+Both checkpoints matched all 16 responses on each of the seven casebooks.
+This includes all 132 invalid replies. There were no omitted calls,
+mismatches or retries. A separate recount checked all 224 dispatch records
+and ordered Boolean comparison flags against the 14 summaries. This
+verifies the records, without independently attesting to execution.
+
+The [study revision](https://github.com/arjun-krishna1/shinx/tree/927a7270dae25ca4875aa838d048ccf18c1bea30)
+put the full registry in the original checker. The CPU run took 234.28
+seconds with peak resident memory of 1,510,288 KiB and no observed
+Python network attempts. The earlier stop study also pins that checker's
+source. Its regression test caught the registry change. The original
+script has since been restored byte for byte. The new command exposes
+the same 14 profiles and calls the same decider and comparison functions.
+All profiles passed preflight again in both provenance modes. There was
+no repeat inference after this packaging change.
+
+This is same-host evidence. The separate adapter still uses Transformers
+and the same checkpoints. The result leaves the cross-host discrepancy open.

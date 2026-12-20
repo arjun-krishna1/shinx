@@ -8,6 +8,7 @@ from uuid import uuid4
 
 import pytest
 
+from scripts import check_comparison_adapter as comparison
 from scripts import check_local_adapter as adapter
 from shinx.experiments.designs import get_design
 from shinx.experiments.verification import plan_bytes
@@ -25,49 +26,51 @@ ROLES = {"qwen": "MODEL", "smol": "NEWMODEL"}
 
 
 def test_complete_inventory():
-    freeze = json.loads(adapter.FREEZE.read_bytes())
-    inventory = json.loads(adapter.ARCHIVES.read_bytes())
+    freeze = json.loads(comparison.FREEZE.read_bytes())
+    inventory = json.loads(comparison.ARCHIVES.read_bytes())
     assert set(inventory) == set(BOOKS) == set(freeze["plans"]), "all frozen plans"
-    assert list(adapter.PROFILES) == [
+    assert list(comparison.PROFILES) == [
         f"{name}-{book}" for name in ROLES for book in BOOKS
     ], "exactly one profile per model and book, in comparison order"
     for filename in ("manifest.json", "journal.jsonl"):
-        values = {profile.archive[filename] for profile in adapter.PROFILES.values()}
+        values = {profile.archive[filename] for profile in comparison.PROFILES.values()}
         assert len(values) == 14, "no reuse of a run across profiles"
         assert all(len(bytes.fromhex(value)) == 32 for value in values), "SHA-256 pins"
-    assert adapter.ARCHIVE is adapter.PROFILES["qwen-audit-ab"].archive, "default alias"
-    assert adapter.MODEL is adapter.MODELS["MODEL"], "default checkpoint"
+    assert (
+        adapter.ARCHIVE == comparison.PROFILES["qwen-audit-ab"].archive
+    ), "default alias"
+    assert adapter.MODEL == adapter.MODELS["MODEL"], "default checkpoint"
 
 
 @pytest.mark.parametrize(
     "source,expected",
     [
-        (adapter.FREEZE, adapter.FREEZE_SHA256),
-        (adapter.ARCHIVES, adapter.ARCHIVES_SHA256),
+        (comparison.FREEZE, comparison.FREEZE_SHA256),
+        (comparison.ARCHIVES, comparison.ARCHIVES_SHA256),
     ],
 )
 def test_public_references(tmp_path, source, expected):
     copy = tmp_path / source.name
     data = source.read_bytes().replace(b"\r\n", b"\n")
     copy.write_bytes(data.replace(b"\n", b"\r\n"))
-    assert adapter._pinned(copy, expected) == json.loads(data), "portable checkout"
+    assert comparison._pinned(copy, expected) == json.loads(data), "portable checkout"
     copy.write_bytes(data + b" ")
     with pytest.raises(ValueError, match="Changed adapter reference"):
-        adapter._pinned(copy, expected)
+        comparison._pinned(copy, expected)
 
 
 @pytest.mark.parametrize("book", BOOKS)
 @pytest.mark.parametrize("name", ROLES)
 def test_profile_bindings(book, name, tmp_path, monkeypatch, capsys):
     key = f"{name}-{book}"
-    profile = adapter.PROFILES[key]
-    settings = json.loads(adapter.FREEZE.read_bytes())["models"][ROLES[name]][
+    profile = comparison.PROFILES[key]
+    settings = json.loads(comparison.FREEZE.read_bytes())["models"][ROLES[name]][
         "settings"
     ]
     design = get_design(book)
     plan = plan_bytes(design)
     plan_digest = sha256(plan).hexdigest()
-    pins = json.loads(adapter.ARCHIVES.read_bytes())[book][name]
+    pins = json.loads(comparison.ARCHIVES.read_bytes())[book][name]
     assert profile.archive == {
         **pins,
         "plan.jsonl": plan_digest,
@@ -103,10 +106,14 @@ def test_profile_bindings(book, name, tmp_path, monkeypatch, capsys):
         "".join(json.dumps(row) + "\n" for row in journal).encode()
     )
     with pytest.raises(ValueError, match="Archive hash mismatch"):
-        adapter.read_bundle(bundle, profile=key)
+        with comparison.comparison_profiles():
+            adapter.read_bundle(bundle, profile=key)
+    original = adapter.PROFILES
     for filename in pins:
         digest = sha256((bundle / filename).read_bytes()).hexdigest()
         monkeypatch.setitem(profile.archive, filename, digest)
+    if key in adapter.PROFILES:
+        monkeypatch.setitem(adapter.PROFILES, key, profile)
     monkeypatch.setattr(adapter, "verify_model", lambda path, profile: None)
     monkeypatch.setattr(adapter, "version", settings.__getitem__)
     monkeypatch.setattr(adapter, "load_decider", pytest.fail)
@@ -115,7 +122,10 @@ def test_profile_bindings(book, name, tmp_path, monkeypatch, capsys):
         wrong_book = "stop" if book != "stop" else "job-status"
         for other in (f"{wrong_model}-{book}", f"{name}-{wrong_book}"):
             with pytest.raises(ValueError):
-                adapter.read_bundle(bundle, profile=other, reproduction=reproduction)
+                with comparison.comparison_profiles():
+                    adapter.read_bundle(
+                        bundle, profile=other, reproduction=reproduction
+                    )
         argv = [
             "adapter",
             "--profile",
@@ -131,7 +141,8 @@ def test_profile_bindings(book, name, tmp_path, monkeypatch, capsys):
             argv.append("--reproduction")
             marker["reproduction"] = True
         monkeypatch.setattr(sys, "argv", argv)
-        assert adapter.main() == 0, "preflight accepts all 16 invalid strings"
+        assert comparison.main() == 0, "preflight accepts all 16 invalid strings"
+        assert adapter.PROFILES is original
         assert json.loads(capsys.readouterr().out) == {
             "planned": 16,
             "preflight": True,
