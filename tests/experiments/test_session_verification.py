@@ -67,7 +67,7 @@ def test_historical_versions_and_local_metadata(study, monkeypatch):
     }
     _write(path, manifest)
     monkeypatch.setattr(sessions, "_local_decider", pytest.fail)
-    if kind == "side-effects":
+    if kind in ("ambiguity", "side-effects"):
         # Newer protocols bind settings. Relabelling an oracle as a local
         # checkpoint must fail before we construct the historical fixture.
         with pytest.raises(ValueError, match="Protocol mismatch"):

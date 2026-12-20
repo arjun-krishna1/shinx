@@ -24,6 +24,7 @@ from .verification import TARGETS, plan_bytes, verify_bundle, verify_scan_journa
 STUDY_COMMANDS = {
     "simulate": "simulation",
     "clarify": "clarification",
+    "ambiguity": "ambiguity",
     "calibrate": "calibration",
     "comprehend": "comprehension",
     "disclose": "disclosure",
@@ -286,6 +287,11 @@ def main(argv=None) -> int:
     )
     add_command(
         commands, "clarify", help="Test when to ask for clarification before acting"
+    )
+    add_command(
+        commands,
+        "ambiguity",
+        help="Choose the question that resolves conflicting destinations",
     )
     add_command(
         commands,

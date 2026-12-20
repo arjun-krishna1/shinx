@@ -1,7 +1,8 @@
-"""Check the larger clarification replication without generating any replies."""
+"""Check explicit and implicit clarification studies without generating any replies."""
 
 import argparse
 import json
+from collections import Counter, defaultdict
 from hashlib import sha256
 from pathlib import Path
 
@@ -31,11 +32,51 @@ def check_controls():
     return sorted(prompts)
 
 
-def preflight(directory, key):
+def ambiguity_controls():
+    """Check the full tree, including both possible questions at every start."""
+    study = paths.sessions.ambiguity
+    prompts = study.reachable_prompts()
+    payload = json.dumps(prompts, separators=(",", ":")).encode()
+    if (
+        sha256(payload).hexdigest()
+        != "16e037dde2e089c43e0e48fd20432862a5cff1e607824034a6364d877a9a136a"
+    ):
+        raise ValueError("Changed ambiguity schedule")
+    expected = {
+        "oracle": (48, 0, 32, 32, 8),
+        "seeded": (40, 0, 28, 24, 0),
+        "always-act": (32, 0, 24, 16, 0),
+        "always-ask": (64, 0, 0, 0, 0),
+        "echo": (32, 32, 0, 0, 0),
+    }
+    for name, values in expected.items():
+        result = study.replay(study.simulate(study.scripted(name)))["summary"]
+        counts = result["overall"]
+        if (
+            result["requests"],
+            result["invalid"],
+            counts["final_correct"],
+            counts["success"],
+            result["tasks"]["all_four"],
+        ) != values:
+            raise ValueError("Changed ambiguity control")
+    return prompts
+
+
+def length_ceiling(prompts, lengths):
+    """Best possible number of correct first choices given just token length."""
+    groups = defaultdict(Counter)
+    decide = paths.sessions.ambiguity.scripted("oracle")
+    for prompt, n in zip(prompts[::3], lengths[::3], strict=True):
+        groups[n][decide(prompt)] += 1
+    return sum(max(counts.values()) for counts in groups.values())
+
+
+def preflight(directory, key, *, ambiguity=False):
     """Reuse the exact CPU admission limits, checkpoints and chat templates."""
     from scripts import action_preflight, replicate_stop
 
-    prompts = check_controls()
+    prompts = ambiguity_controls() if ambiguity else check_controls()
     docs = paths.ROOT / "docs"
     manifest = paths.load_json(docs / "stop-replication-models.json")
     canonical = json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode()
@@ -60,7 +101,8 @@ def preflight(directory, key):
         != replicate_stop.TEMPLATES[key]
     ):
         raise ValueError("Unexpected loaded chat template")
-    longest = max(action_preflight._input_length(tokenizer, p) for p in prompts)
+    lengths = [action_preflight._input_length(tokenizer, p) for p in prompts]
+    longest = max(lengths)
     model = AutoModelForCausalLM.from_pretrained(
         model_dir, use_safetensors=True, **flags
     )
@@ -69,7 +111,7 @@ def preflight(directory, key):
         raise ValueError("Expected CPU bfloat16 weights")
     capacity = model.config.max_position_embeddings
     replicate_stop._limits(key, protocol, capacity, longest)
-    return {
+    result = {
         "checkpoint": key,
         "controls": 5,
         "distinct_prompts": len(prompts),
@@ -77,11 +119,24 @@ def preflight(directory, key):
         "capacity": capacity,
         "generation_limit": 12,
     }
+    if ambiguity:
+        result.update(
+            study="ambiguity", first_choices_by_length=length_ceiling(prompts, lengths)
+        )
+    return result
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("models", type=Path)
     parser.add_argument("checkpoint", choices=("qwen", "smol"))
+    parser.add_argument(
+        "--ambiguity", action="store_true", help="Check the implicit routing study"
+    )
     args = parser.parse_args()
-    print(json.dumps(preflight(args.models, args.checkpoint), sort_keys=True))
+    print(
+        json.dumps(
+            preflight(args.models, args.checkpoint, ambiguity=args.ambiguity),
+            sort_keys=True,
+        )
+    )

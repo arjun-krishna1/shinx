@@ -8,6 +8,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from . import (
+    ambiguity,
     calibration,
     clarification,
     comprehension,
@@ -19,6 +20,7 @@ from .journal import Journal, check_journal
 from .verification import TARGETS, bundle_file, check_run_identity, load_json
 
 STUDIES = {
+    "ambiguity": (ambiguity, ambiguity.simulate, ambiguity.MAX_REQUESTS),
     "calibration": (calibration, calibration.calibrate, calibration.PLAN_SIZE),
     "clarification": (
         clarification,
@@ -34,7 +36,7 @@ STUDIES = {
 
 def study_targets(kind: str) -> tuple[str, ...]:
     """Limit study-specific controls to their own protocols."""
-    if kind == "clarification":
+    if kind in ("ambiguity", "clarification"):
         return (*TARGETS, "always-ask", "always-act")
     if kind == "disclosure":
         return (*TARGETS, "withhold", "release")
@@ -76,15 +78,17 @@ def _protocol_digest(kind, seed, manifest):
     # Include oracle follow-ups even when the observed target stopped early.
     module, run, _ = STUDIES[kind]
     protocol = run(module.scripted("oracle"), seed)
-    if kind == "side-effects":
-        # Older protocols digest the oracle alone. Bind the new study to its
-        # settings too, excluding the per-run UUID regenerated on resume.
+    if kind in ("side-effects", "ambiguity"):
+        # Bind settings for newer studies, excluding the UUID regenerated on resume.
         settings = {
             key: value
             for key, value in manifest.items()
             if key not in ("run_id", "protocol_sha256")
         }
         protocol = {"oracle": protocol, "settings": settings}
+    if kind == "ambiguity":
+        # The oracle never visits a question that leaves the choice unresolved.
+        protocol["prompts"] = ambiguity.reachable_prompts(seed)
     encoded = json.dumps(protocol, sort_keys=True, separators=(",", ":")).encode()
     return sha256(encoded).hexdigest()
 
@@ -112,7 +116,7 @@ def _aggregate(result):
 
 
 def _decisions(kind, result):
-    if kind in ("simulation", "clarification"):
+    if kind in ("simulation", "clarification", "ambiguity"):
         return [step for episode in result["episodes"] for step in episode["steps"]]
     return result["records"]
 

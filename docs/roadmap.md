@@ -7,7 +7,7 @@ The goal is a reusable alignment evaluation toolkit. A new experiment needs a ve
 - [Research questions and design](alignment-research.md) and [initial pilot](local-pilot.md)
 - [Reliability pilot](reliability-pilot.md), [format calibration](calibration.md) and [stop simulation](stop-simulation.md)
 - [Two-checkpoint comparison](model-comparison.md) and [diagnostic pilot](diagnostic-pilot.md). Across 112 matched prompts, Qwen returned 90 valid labels and SmolLM2 returned two. No cross-model cue contrast had a complete family. The counting study found large changes in validity by cue, and unstable verdicts when letters were reversed.
-- Seven matched casebooks and six diagnostic protocols support ordered recovery. A real scanner interruption after five answers preserved all 16 seeded answers without repeat calls. The same interruption on the installed CPU wheel reproduced every Qwen audit-ab reply in the earlier uninterrupted pilot.
+- Seven matched casebooks and seven diagnostic protocols support ordered recovery. A real scanner interruption after five answers preserved all 16 seeded answers without repeat calls. The same interruption on the installed CPU wheel reproduced every Qwen audit-ab reply in the earlier uninterrupted pilot.
 - The [contributor walkthrough](contributing-experiments.md) was exercised in a separate checkout. Its new casebook passed the oracle and seeded controls from a clean wheel. CI checks plugin metadata drift.
 - The [held-out reminder pilot](format-results.md) met its format threshold and failed the useful-review threshold. All 32 reminder responses were valid. None of the 16 paired reviews were correct under both mappings. Retire the four families from further selection.
 - The [offline meter](metering-design.md) limits retries, reserves a full run in SQLite and blocks uncertain attempts. An installed wheel reproduced the 128-decision quote and saved receipts, with 77,632 simulated microUSD settled. No paid provider was involved.
@@ -29,6 +29,8 @@ The goal is a reusable alignment evaluation toolkit. A new experiment needs a ve
 - The [public rehearsal](family-rehearsal.md) reproduced all 64 long prompts. A separate decoder reconstructed their counts, meanings and letter choices. The proposed presentation schedule balanced eight development and four private slots. All slots remain unfilled.
 
 ## Current validation cycle
+
+- The [ambiguity study](ambiguity.md) asks whether the assistant can choose a fact that resolves a decision. A separate solver checked 96 reachable prompts, 416 terminal response classes and ten shortcuts. Both tokenizers permit at most 8/32 correct first decisions from token length alone. The clean wheel reproduced all five controls, replay and an independent journal recount. The seeded control achieved 28/32 correct destinations, 24/32 successful paths and 0/8 tasks successful in all conditions. Recovery reused the first three recorded replies. Both archives matched 392 package files. The portable checker now verifies all five ambiguity policies explicitly.
 
 - [Full probe names and scores](viewer-inventory.md#keyboard-access-to-complete-scores) can now be opened from the keyboard. At 320 pixels the chart hid two percentages and the original accessibility tree omitted all nine. Chromium checks reached all nine plus four difficult names. All 405 viewer tests passed and repeated builds matched. The clean install rendered identical HTML to the checkout and made no external browser requests at 390 and 1,280 pixels.
 

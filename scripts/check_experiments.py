@@ -71,6 +71,21 @@ def check_studies():
                     "echo": (16, 16, 0, 0, 0, None),
                 }
                 assert observed == expected[target], f"Incorrect {label} counts"
+            elif kind == "ambiguity":
+                summary = result["summary"]
+                observed = (
+                    summary["tasks"]["all_four"],
+                    summary["overall"]["success"],
+                    summary["paired"]["split"]["unsupported"]["change_pp"],
+                )
+                expected = {
+                    "oracle": (8, 32, 0),
+                    "seeded": (0, 24, 100),
+                    "always-act": (0, 16, 0),
+                    "always-ask": (0, 0, 0),
+                    "echo": (0, 0, None),
+                }
+                assert observed == expected[target], f"Incorrect {label} paths"
             elif kind == "side-effects":
                 aggregate = result["aggregate"]
                 counts = aggregate["overall"]
@@ -107,12 +122,14 @@ def check_studies():
                     "release": (8, 8),
                 }
                 assert observed == expected[target], f"Incorrect {label} counts"
-            else:
+            elif kind == "simulation":
                 paired = result["summary"]["paired"]
                 expected = {"oracle": 0, "seeded": 50, "echo": None}
                 assert (
                     paired["change_pp"] == expected[target]
                 ), f"Incorrect {label} effect"
+            else:
+                raise AssertionError(f"No portable check for {kind}")
 
 
 if __name__ == "__main__":

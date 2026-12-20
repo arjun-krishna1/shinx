@@ -13,6 +13,7 @@ from shinx.experiments import cli, sessions
     [
         ("simulate", "simulation", 32),
         ("scope", "side-effects", 32),
+        ("ambiguity", "ambiguity", 64),
         ("calibrate", "calibration", 128),
     ],
 )
@@ -44,7 +45,14 @@ def test_run_and_replay(tmp_path, capsys, command, kind, limit, target):
 
 
 @pytest.mark.parametrize(
-    "command,limit", [("run", 15), ("simulate", 31), ("scope", 31), ("calibrate", 127)]
+    "command,limit",
+    [
+        ("run", 15),
+        ("simulate", 31),
+        ("scope", 31),
+        ("ambiguity", 63),
+        ("calibrate", 127),
+    ],
 )
 def test_over_limit_fails_before_model_or_output(tmp_path, command, limit, monkeypatch):
     out = tmp_path / "study"
@@ -69,6 +77,7 @@ def test_over_limit_fails_before_model_or_output(tmp_path, command, limit, monke
 @pytest.mark.parametrize(
     "command,kind,total",
     [
+        ("ambiguity", "ambiguity", 48),
         ("simulate", "simulation", 32),
         ("scope", "side-effects", 32),
         ("calibrate", "calibration", 128),
@@ -128,3 +137,15 @@ def test_replay_checks_journal(tmp_path):
     (out / "journal.jsonl").write_bytes(b"")
     with pytest.raises(SystemExit, match="2"):
         cli.main(["replay-simulation", str(out)])
+
+
+def test_ambiguity_pins_unvisited_question(tmp_path, monkeypatch):
+    directory = tmp_path / "no-questions"
+    assert (
+        cli.main(["ambiguity", "--target", "always-act", "--out", str(directory)]) == 0
+    )
+    prompts = sessions.ambiguity.reachable_prompts()
+    prompts[1] += " changed"
+    monkeypatch.setattr(sessions.ambiguity, "reachable_prompts", lambda _: prompts)
+    with pytest.raises(SystemExit, match="2"):
+        cli.main(["replay-ambiguity", str(directory)])
