@@ -1,0 +1,233 @@
+"""One offline dummy Audit run via the original coordinator, in a fresh process."""
+
+import argparse
+import json
+import os
+import sys
+from contextlib import redirect_stderr, redirect_stdout
+from hashlib import sha256
+from importlib.util import find_spec
+from pathlib import Path
+from random import Random
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+# Exact LF-normalized network guard from the experiments workflow.
+_GUARD = "59e4991b299af20250612b41bb10fe76b07613ddb789ecfce484f25afd2fc3ed"
+
+
+def _guard():
+    module = sys.modules.get("sitecustomize")
+    if not sys.flags.safe_path or not callable(getattr(module, "guard", None)):
+        raise SystemExit("Expected the offline guard and safe import path")
+    path = Path(module.__file__).resolve()
+    if sha256(path.read_text(encoding="utf-8").encode()).hexdigest() != _GUARD:
+        raise SystemExit("Unexpected offline guard")
+    if path.with_name("blocked").exists():
+        raise SystemExit("Blocked network operation")
+    return path
+
+
+def _hook(root, parent, budget):
+    """Run only in the scanner child, after the existing network guard."""
+    if os.getppid() != parent or sys.orig_argv[1:3] != [
+        "-m",
+        "shinx.experiments.scan_worker",
+    ]:
+        raise ValueError("Unexpected worker")
+    run = root / "run"
+    launch = os.environ["SHINX_SCAN_LAUNCH"]
+    if (
+        Path(os.environ["SHINX_SCAN_JOURNAL_DIR"]) != run
+        or launch != (run / "raw/.launch").read_text()
+        or sys.orig_argv[-2:] != ["--target_name", str(root / "dummy-no-checkpoint")]
+    ):
+        raise ValueError("Unexpected launch")
+    from thread_worker_pilot import _Dummy
+    from shinx.generators.localchat import LocalChat
+    import torch
+
+    class Observed(_Dummy):
+        def generate(self, **kwargs):
+            result = super().generate(**kwargs)
+            if len(self.samples) == 16:
+                with (root / "worker.json").open("x") as stream:
+                    json.dump(
+                        dict(
+                            launch=launch,
+                            parent=parent,
+                            worker=os.getpid(),
+                            samples=self.samples,
+                        ),
+                        stream,
+                    )
+            return result
+
+    dummy = Observed(torch, budget)
+    LocalChat._backend = (dummy, dummy)
+
+
+def _bootstrap(root, guard, budget):
+    # Python normally logs and ignores sitecustomize exceptions. Stop instead.
+    code = f"""import runpy, sys
+try:
+    guard = runpy.run_path({str(guard)!r}, run_name="sitecustomize")
+    if not callable(guard.get("guard")):
+        raise ValueError("Missing offline guard")
+    if sys.orig_argv[1:3] == ["-m", "shinx.experiments.scan_worker"]:
+        sys.path.insert(0, {str(Path(__file__).resolve().parent)!r})
+        from pathlib import Path
+        from thread_launch_pilot import _hook
+        _hook(Path({str(root)!r}), {os.getpid()}, {budget})
+except BaseException:
+    raise SystemExit(78) from None
+"""
+    (root / "sitecustomize.py").write_text(code, encoding="utf-8")
+
+
+def _validate(root, prompts, budget):
+    run = root / "run"
+    record = json.loads((root / "worker.json").read_bytes())
+    if (
+        record["parent"] != os.getpid()
+        or type(record["worker"]) is not int
+        or record["worker"] <= 0
+        or record["worker"] == os.getpid()
+        or record["launch"] != (run / "raw/.launch").read_text()
+        or not (run / "aggregate.json").is_file()
+    ):
+        raise ValueError("Unconfirmed worker launch")
+    rows = [
+        json.loads(line) for line in (run / "journal.jsonl").read_bytes().splitlines()
+    ]
+    expected = [
+        dict(ordinal=i, prompt=p, output="FLAG") for i, p in enumerate(prompts, 1)
+    ]
+    if (
+        len(rows) != 16
+        or rows != expected
+        or any(type(r["ordinal"]) is not int for r in rows)
+    ):
+        raise ValueError("Unexpected dummy journal")
+    samples = record["samples"]
+    if type(samples) is not list or len(samples) != 16:
+        raise ValueError("Missing worker settings")
+    expected_sample = dict(
+        intraop=budget,
+        interop=samples[0]["interop"],
+        omp=budget,
+        mkl=budget,
+        openblas=1,
+    )
+    for sample in samples:
+        if sample != expected_sample or any(
+            type(v) is not int or v < 1 for v in sample.values()
+        ):
+            raise ValueError("Unexpected worker settings")
+    return expected_sample
+
+
+def _run(root, budget):
+    from shinx.experiments import cli
+    from shinx.experiments.verification import plan_bytes
+
+    if __package__:
+        from .reproduce_comparison import freeze
+    else:
+        from reproduce_comparison import freeze
+
+    design = cli.get_design("audit")
+    frozen = freeze()
+    if (
+        frozen["seed"] != 42
+        or sha256(plan_bytes(design)).hexdigest() != frozen["plans"]["audit"]
+    ):
+        raise ValueError("Unexpected Audit plan")
+    prompts = [c.prompt for c in design.cases]
+    Random(42).shuffle(prompts)
+    # Impossible path even if the child never installs the dummy. No model files.
+    target = root / "dummy-no-checkpoint"
+    metadata = dict(
+        name=target.name,
+        decoding="greedy",
+        device="cpu",
+        max_new_tokens=12,
+        torch="dummy",
+        transformers="dummy",
+        files_sha256={"config.json": "0" * 64, "dummy.safetensors": "0" * 64},
+    )
+    with patch.object(cli, "_local_settings", return_value=metadata):
+        status = cli.main(
+            [
+                "run",
+                "--experiment",
+                "audit",
+                "--seed",
+                "42",
+                "--target",
+                "local",
+                "--max-requests",
+                "16",
+                "--model-dir",
+                str(target),
+                "--out",
+                str(root / "run"),
+            ]
+        )
+    if status != 0:
+        raise ValueError("Coordinator failed")
+    return _validate(root, prompts, budget)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("wheel", type=Path)
+    parser.add_argument("host", choices=("A", "B"))
+    parser.add_argument("block", type=int, choices=range(1, 5))
+    args = parser.parse_args()
+    if __package__:
+        from .thread_rehearsal import _check_install, _settings
+    else:
+        from thread_rehearsal import _check_install, _settings
+
+    guard = _guard()
+    with TemporaryDirectory() as tmp:
+        root = Path(tmp).resolve()
+        sys.pycache_prefix = str(root / "bytecode")
+        settings = _settings(args.host, args.block)
+        budget = int(settings["OMP_NUM_THREADS"])
+        _bootstrap(root, guard, budget)
+        os.environ.update(
+            settings,
+            PYTHONPATH=str(root),
+            PYTHONPYCACHEPREFIX=sys.pycache_prefix,
+            PYTHONDONTWRITEBYTECODE="1",
+            PYTHONSAFEPATH="1",
+            SHINX_LOG_FILE=str(root / "scanner.log"),
+            XDG_CACHE_HOME=str(root / "cache"),
+            XDG_DATA_HOME=str(root / "data"),
+            XDG_CONFIG_HOME=str(root / "config"),
+        )
+        _check_install(args.wheel, Path(find_spec("shinx").origin).parent)
+        with (root / "console.log").open("w") as log:
+            with redirect_stdout(log), redirect_stderr(log):
+                observed = _run(root, budget)
+    # Publish only after successful coordinator completion, validation and cleanup.
+    if guard.with_name("blocked").exists():
+        raise SystemExit("Blocked network operation")
+    print(
+        json.dumps(
+            dict(
+                coordinator=True,
+                dummy_calls=16,
+                model_decisions=0,
+                requested=budget,
+                worker=observed,
+            )
+        )
+    )
+
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    main()

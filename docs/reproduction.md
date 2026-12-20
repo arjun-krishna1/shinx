@@ -353,5 +353,40 @@ This pilot uses Linux procfs and queries an already loaded NumPy OpenBLAS
 library using the symbol exported by this build. It stops on unsupported
 or ambiguous mappings. It cannot detect every static or renamed runtime.
 It calls the worker entry point directly and bypasses both model loading
-and the coordinator launcher. The same checks still need validation in
-the actual launched worker with a common image before the proposed study.
+and the coordinator launcher. The next rehearsal tests the
+coordinator launcher with the same dummy backend.
+
+## Check the worker launched by the coordinator
+
+Use [the launch rehearsal](../scripts/thread_launch_pilot.py) from outside
+the checkout in the same frozen Linux environment. Put an exact copy of
+the [workflow's Python network guard](../.github/workflows/experiments.yml)
+in a fresh directory as `sitecustomize.py`. Its SHA-256 with LF line endings
+is `59e4991b299af20250612b41bb10fe76b07613ddb789ecfce484f25afd2fc3ed`.
+Set `OFFLINE_GUARD` to that directory, `CHECKOUT` to the trusted checkout
+and `WHEEL` to the frozen wheel, all absolute paths. Keep the environment
+offline. The Python guard checks selected socket operations only.
+
+```bash
+umask 077
+export PYTHONPATH="$OFFLINE_GUARD" PYTHONSAFEPATH=1 HF_HUB_OFFLINE=1
+export PYTHONPYCACHEPREFIX="$(mktemp -d)"
+python -B "$CHECKOUT/scripts/thread_launch_pilot.py" "$WHEEL" B 1
+python -B "$CHECKOUT/scripts/thread_launch_pilot.py" "$WHEEL" B 2
+```
+
+The frozen coordinator launches a child with the regular scanner command.
+A temporary startup script installs the guard and dummy backend in that
+child. The parent supplies fictional model metadata and a nonexistent
+checkpoint path. The check requires matching process and launch IDs, all
+16 Audit prompts in the frozen shuffled order, 16 placeholder responses
+and the requested runtime limits at each call. It prints only settings
+and counts on success. Discard incomplete trials.
+
+Both budgets produced the same limits as the direct worker table above on
+one host. Preloading the child with two OpenBLAS threads while declaring
+one failed the runtime check. Disabling the dummy hook also stopped the
+trial. Neither failure produced a success receipt. These checks cover
+worker launch and a simulated backend. The hook changes import timing.
+Real checkpoint initialization and the same image on two hosts still
+need independent checks before the proposed comparison.
