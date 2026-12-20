@@ -249,6 +249,13 @@ under both conditions from 16 to zero. The two commands now read each
 of those inputs once. For disclosure runs, `compare-disclosure` uses the
 verified session records directly.
 
+The [two-model exporter](reproduction.md#reusable-commands) reuses verified
+scans across its tables, including the two audit mappings. On the legacy
+fixture it reads 175 evidence files once each for 35 bundles. Replacing a
+summary after verification used to put unchecked text into the exported
+JSON. The report now uses the verified decision counts. A later replay
+rejects that altered summary.
+
 Keep all evidence files stable while verifying or comparing them. The
 commands do not create an atomic snapshot across files and cannot
 authenticate the source of an unsigned bundle. Historical reproduction

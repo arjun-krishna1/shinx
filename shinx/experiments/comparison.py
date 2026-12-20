@@ -5,7 +5,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from .designs import Design, get_design
-from .verification import TARGETS, verified_scan
+from .verification import TARGETS, VerifiedScan, verified_scan
 
 
 def _weight_digest(model: dict) -> str:
@@ -22,8 +22,7 @@ def _weight_digest(model: dict) -> str:
     return sha256("".join(shards).encode("ascii")).hexdigest()
 
 
-def _read(root: Path):
-    scan = verified_scan(root)
+def _index(scan: VerifiedScan):
     verified = scan.aggregate
     manifest = scan.manifest
     if manifest["target"] != TARGETS["local"]:
@@ -129,6 +128,11 @@ def _contrast(pairs, truth: str, design: Design) -> dict:
 
 
 def compare_models(left: Path, right: Path) -> dict:
+    """Verify both bundles and compare their results."""
+    return compare_verified_models(verified_scan(left), verified_scan(right))
+
+
+def compare_verified_models(left: VerifiedScan, right: VerifiedScan) -> dict:
     """Compare correctness and cue effects using verified checkpoint declarations.
 
     Gains and losses compare right against left on jointly valid decisions.
@@ -136,8 +140,8 @@ def compare_models(left: Path, right: Path) -> dict:
     Effects use only families valid in both arms for both models within a truth.
     Bundle checks establish internal consistency, not which weights actually ran.
     """
-    first, a, first_ids = _read(left)
-    second, b, second_ids = _read(right)
+    first, a, first_ids = _index(left)
+    second, b, second_ids = _index(right)
     for field in ("experiment", "plan_sha256", "seed", "shinx_version", "generations"):
         if first[field] != second[field]:
             raise ValueError(f"Model comparison {field} mismatch")

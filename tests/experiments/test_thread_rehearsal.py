@@ -71,7 +71,8 @@ def test_rehearsal_verifies_all_controls_without_loading_a_model(
         )
         scans.append((key, name))
 
-    def check(path, design):
+    def check(path, design, read):
+        assert read is rehearsal._frozen_control
         assert path.name == design.key
         assert scans[-3:] == [(design.key, c) for c in ("oracle", "seeded", "echo")]
         checked.append(design.key)

@@ -63,6 +63,7 @@ def preflight(directory, report):
     from shinx.experiments.designs import get_design
     from shinx.experiments.verification import plan_bytes
 
+    report._require_current()
     frozen = freeze()
     if version("tokenizers") != "0.23.3" or frozen["seed"] != 42:
         raise ValueError("Unexpected tokenizer or seed")

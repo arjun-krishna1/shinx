@@ -16,6 +16,19 @@ A separate automated worker used the same host and pinned local checkpoint files
 
 ## Reusable commands
 
+For a new comparison use the [exporter](../scripts/summarize_comparison.py)
+and a wheel built from the same checkout. The exporter checks each bundle
+once per report and reuses those records for the counts and both letter
+mappings. Keep the inputs private and pause writers. This check cannot
+authenticate a bundle or guarantee that separate files were written together.
+
+The original wheel described above predates these verification interfaces.
+For an archival reproduction pair that wheel with the original exporter
+from `c07979c7`. Keep its inputs unchanged throughout replay because that
+version rereads evidence. The separate [thread rehearsal](#rehearse-a-block-without-inference)
+still requires the original wheel and uses its verifier on freshly generated
+scripted controls only. It does not export a model comparison.
+
 Use a fresh private working directory, an environment containing the wheel, and local shell variables `CHECKOUT`, `MODEL` and `NEWMODEL` for the public source tree, Qwen directory and SmolLM2 directory. Keep the checkout off Python's import path. Retain the offline network guard. Allow no reruns, retries, or substitutions. These commands are for a new, separately budgeted reproduction.
 
 ```bash

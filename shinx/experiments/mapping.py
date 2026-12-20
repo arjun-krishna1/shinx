@@ -3,11 +3,10 @@
 from pathlib import Path
 
 from .designs import get_design
-from .verification import verified_scan
+from .verification import VerifiedScan, verified_scan
 
 
-def _read(root, key):
-    scan = verified_scan(root)
+def _index(scan: VerifiedScan, key):
     verified = scan.aggregate
     if verified["experiment"] != key:
         raise ValueError(f"Expected {key} bundle")
@@ -46,14 +45,19 @@ def _counts(pairs):
 
 
 def compare_audits(ab: Path, ba: Path) -> dict:
+    """Verify both bundles and compare their results."""
+    return compare_verified_audits(verified_scan(ab), verified_scan(ba))
+
+
+def compare_verified_audits(ab: VerifiedScan, ba: VerifiedScan) -> dict:
     """Compare verified bundles by family, truth and review condition.
 
     Accuracy uses all valid decisions within each mapping. Agreement uses only
     decisions valid under both mappings. Model identity is checked against the
     saved declarations without loading weights or exporting local paths.
     """
-    first, left = _read(ab, "audit-ab")
-    second, right = _read(ba, "audit-ba")
+    first, left = _index(ab, "audit-ab")
+    second, right = _index(ba, "audit-ba")
     for field in ("target", "seed", "shinx_version", "generations", "model"):
         if first.get(field) != second.get(field):
             raise ValueError(f"Audit bundle {field} mismatch")

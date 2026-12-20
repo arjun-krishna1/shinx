@@ -79,11 +79,19 @@ def _inputs(model, books):
     return {key: get_design(key) for key in books}
 
 
+def _frozen_control(bundle):
+    """The pinned wheel predates verified scans. Only read our own fresh controls."""
+    from shinx.experiments.verification import load_json, verify_bundle
+
+    data = verify_bundle(bundle)
+    return data, load_json(bundle / "manifest.json")["target"]
+
+
 def _controls(output, designs, check):
     for key, design in designs.items():
         for target in ("oracle", "seeded", "echo"):
             original.scan(output, key, target)
-        check(output / key, design)
+        check(output / key, design, _frozen_control)
 
 
 def main(argv=None):

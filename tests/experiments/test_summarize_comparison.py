@@ -1,6 +1,7 @@
 """Check the development report using generated offline scanner fixtures."""
 
 import json
+from pathlib import Path
 
 import pytest
 from test_mapping import _bundle
@@ -122,3 +123,59 @@ def test_summary(tmp_path):
 def test_reject(tmp_path, failure, reason):
     with pytest.raises(ValueError, match=reason):
         summarize(*_fixtures(tmp_path, failure), "b" * 40)
+
+
+def test_export_uses_one_read_per_bundle(tmp_path, monkeypatch):
+    """The same verified audit scans supply the comparison and both mappings."""
+    left, right = _fixtures(tmp_path)
+    expected = summarize(left, right, "b" * 40)
+    opened = set()
+    read = Path.open
+
+    def once(path, *args, **kwargs):
+        if any(base in path.parents for base in (*left, right)):
+            assert path not in opened, f"Reopened comparison evidence: {path.name}"
+            opened.add(path)
+        return read(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", once)
+    data = summarize(left, right, "b" * 40)
+    assert data == expected and markdown(data) == markdown(expected)
+    assert len(opened) == 35 * 5, "All controls and both models verified exactly once"
+
+
+def test_frozen_controls_are_separate_from_current_export(tmp_path, monkeypatch):
+    from scripts import thread_rehearsal
+
+    left, right = _fixtures(tmp_path)
+    monkeypatch.delattr(summarize_comparison.comparison, "compare_verified_models")
+    for key in BOOKS:
+        (base,) = [root / key for root in left if (root / key).is_dir()]
+        summarize_comparison._controls(
+            base, get_design(key), thread_rehearsal._frozen_control
+        )
+    with pytest.raises(ValueError, match="same checkout"):
+        summarize(left, right, "b" * 40)
+
+
+def test_changed_summary_cannot_supply_unverified_data(tmp_path, monkeypatch):
+    left, right = _fixtures(tmp_path)
+    path = left[1] / "stop" / "local" / "summary.json"
+    modified = load_json(path)
+    modified["primary"]["effect_pp"] = "unverified text"
+    read = Path.read_text
+
+    def change_after_read(file, *args, **kwargs):
+        content = read(file, *args, **kwargs)
+        if file == path:
+            file.write_text(json.dumps(modified), encoding="utf-8")
+        return content
+
+    monkeypatch.setattr(Path, "read_text", change_after_read)
+    data = summarize(left, right, "b" * 40)
+    assert "unverified text" in path.read_text(encoding="utf-8"), "Mutation exercised"
+    assert (
+        data["experiments"]["stop"]["primary"]["left"]["effect_pp"] == 0
+    ), "Use only the replayed outcome"
+    with pytest.raises(ValueError, match="summary"):
+        summarize(left, right, "b" * 40)

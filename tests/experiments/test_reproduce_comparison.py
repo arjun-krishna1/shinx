@@ -22,6 +22,14 @@ def test_frozen_preflight(tmp_path, monkeypatch):
         runner.preflight(tmp_path, report)
 
 
+def test_old_install_stops_before_scanning(tmp_path, monkeypatch):
+    monkeypatch.delattr(report.mapping, "compare_verified_audits")
+    output = tmp_path / "runs"
+    with pytest.raises(ValueError, match="same checkout"):
+        runner.reproduce(tmp_path, output, controls_only=False)
+    assert not output.exists()
+
+
 def test_freeze_drift_prevents_download(tmp_path, monkeypatch):
     monkeypatch.setattr(runner, "DOCS", tmp_path)
     (tmp_path / "comparison-freeze.json").write_text("{}")

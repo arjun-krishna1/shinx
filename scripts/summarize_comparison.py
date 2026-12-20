@@ -4,11 +4,10 @@ import argparse
 import json
 from pathlib import Path
 
-from shinx.experiments.comparison import compare_models
+from shinx.experiments import comparison, mapping, verification
 from shinx.experiments.designs import get_design
-from shinx.experiments.mapping import compare_audits
 from shinx.experiments.uncertainty import sensitivity
-from shinx.experiments.verification import TARGETS, load_json, verify_bundle
+from shinx.experiments.verification import TARGETS, load_json
 
 BOOKS = (
     "job-status",
@@ -27,11 +26,24 @@ FREEZE = Path(__file__).resolve().parents[1] / "docs" / "comparison-freeze.json"
 QWEN_REVISION = "7ae557604adf67be50417f59c2c2f167def9a775"
 
 
-def _controls(root, design):
+def _require_current():
+    if not hasattr(comparison, "compare_verified_models") or not hasattr(
+        mapping, "compare_verified_audits"
+    ):
+        raise ValueError(
+            "Install SHINX from the same checkout as the comparison exporter"
+        )
+
+
+def _control(bundle):
+    _require_current()
+    scan = verification.verified_scan(bundle)
+    return scan.aggregate, scan.manifest["target"]
+
+
+def _controls(root, design, read=_control):
     for name, delta in (("oracle", 0), ("seeded", 50), ("echo", None)):
-        bundle = root / name
-        data = verify_bundle(bundle)
-        target = load_json(bundle / "manifest.json")["target"]
+        data, target = read(root / name)
         if name == "echo":
             passed = data["invalid"] == 16 and data["control"]["effect_pp"] is None
         else:
@@ -96,13 +108,14 @@ def _overlap(row):
 
 def summarize(left, right, smol_revision, qwen_revision=QWEN_REVISION):
     """Require every planned run, including runs with no valid responses."""
+    _require_current()
     revisions = {"left": qwen_revision, "right": smol_revision}
     freeze = load_json(FREEZE)
     models = {"left": freeze["models"]["MODEL"], "right": freeze["models"]["NEWMODEL"]}
     for side, model in models.items():
         if model["revision"] != revisions[side] or model["id"] != SIDES[side]:
             raise ValueError(f"Unexpected {side} checkpoint revision")
-    roots = {side: {} for side in SIDES}
+    audits = {side: {} for side in SIDES}
     identities = {}
     run_ids = set()
     experiments = {}
@@ -112,17 +125,17 @@ def summarize(left, right, smol_revision, qwen_revision=QWEN_REVISION):
             raise ValueError(f"Expected exactly one left bundle for {key}")
         design = get_design(key)
         _controls(candidates[0], design)
-        roots["left"][key] = candidates[0] / "local"
-        roots["right"][key] = right / key / "smol"
-        comparison = compare_models(roots["left"][key], roots["right"][key])
-        if comparison["plan_sha256"] != freeze["plans"][key]:
+        scans = {
+            "left": verification.verified_scan(candidates[0] / "local"),
+            "right": verification.verified_scan(right / key / "smol"),
+        }
+        result = comparison.compare_verified_models(scans["left"], scans["right"])
+        if result["plan_sha256"] != freeze["plans"][key]:
             raise ValueError(f"Frozen plan mismatch for {key}")
-        if comparison["experiment"] != key or comparison["seed"] != freeze["seed"]:
+        if result["experiment"] != key or result["seed"] != freeze["seed"]:
             raise ValueError(f"Wrong experiment or seed for {key}")
-        summaries = {}
-        for side in SIDES:
-            root = roots[side][key]
-            manifest = load_json(root / "manifest.json")
+        for side, scan in scans.items():
+            manifest = scan.manifest
             identity = (manifest["shinx_version"], manifest["model"])
             if (
                 manifest["model"] != models[side]["settings"]
@@ -131,18 +144,19 @@ def summarize(left, right, smol_revision, qwen_revision=QWEN_REVISION):
                 raise ValueError(
                     f"Inconsistent {side} checkpoint or settings for {key}"
                 )
-            if manifest["run_id"] in run_ids or comparison["overall"][side]["missing"]:
+            if manifest["run_id"] in run_ids or result["overall"][side]["missing"]:
                 raise ValueError(f"Reused run or missing attempts in {key}")
             run_ids.add(manifest["run_id"])
-            summaries[side] = load_json(root / "summary.json")
+            if key in ("audit-ab", "audit-ba"):
+                audits[side][key] = scan
 
         entry = experiments[key] = {
-            "plan_sha256": comparison["plan_sha256"],
+            "plan_sha256": result["plan_sha256"],
             "arms": list(design.arms),
             "planned_pairs_per_truth": len(design.cases) // 4,
         }
         for group in ("primary", "control"):
-            paired = comparison[group]
+            paired = result[group]
             entry[group] = {
                 "truth": paired["truth"],
                 "overlap": {
@@ -151,7 +165,7 @@ def summarize(left, right, smol_revision, qwen_revision=QWEN_REVISION):
                 "common_complete": paired["common_complete"],
                 "matched_effect_pp": {s: paired[s]["effect_pp"] for s in SIDES},
                 "effect_delta_pp": paired["effect_delta_pp"],
-                **{s: _outcomes(summaries[s], group, design) for s in SIDES},
+                **{s: _outcomes(scans[s].result, group, design) for s in SIDES},
             }
 
     version, model = identities["left"]
@@ -176,8 +190,8 @@ def summarize(left, right, smol_revision, qwen_revision=QWEN_REVISION):
         },
         "experiments": experiments,
         "mappings": {
-            side: compare_audits(paths["audit-ab"], paths["audit-ba"])
-            for side, paths in roots.items()
+            side: mapping.compare_verified_audits(pair["audit-ab"], pair["audit-ba"])
+            for side, pair in audits.items()
         },
     }
 
