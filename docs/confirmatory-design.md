@@ -55,6 +55,39 @@ At 40% discordance and 433 families, a five-point effect gives 34.9% power and a
 
 Inputs are proportions with |δ| ≤ d ≤ 1. A null family count means the target was not reached through the search cap. Increase `--max-families` deliberately for smaller effects. The calculator uses quadratic numbers of arithmetic operations with growing integers. It does not model clustered samples, technical losses, sequential looks, reviewer effects or uncertainty about the planning assumptions.
 
+## How much could repeated sources change the result?
+
+Suppose 433 apparent families include some sources used twice. In this
+sensitivity check the second family from each such source always repeats
+its gain, loss or tie. Distinct sources remain independent with 40%
+discordance. Under the null a gain and a loss each have probability 20%.
+The third column applies the proposed 5% test to all 433 rows. The final
+two columns instead plan one family per independent source in advance.
+Power assumes a 10-point improvement and complete responses.
+
+| Sources used twice | Independent sources | False positive counting all rows | False positive with one per source | Power with one per source |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 433 | 4.178% | 4.178% | 90.03% |
+| 17 | 416 | 4.997% | 4.160% | 88.79% |
+| 18 | 415 | 5.046% | 4.159% | 88.72% |
+| 50 | 383 | 6.656% | 4.135% | 86.02% |
+| 216 | 217 | 15.072% | 3.855% | 60.85% |
+
+For example, 50 doubled sources and 333 singletons produce 433 rows.
+Counting those rows independently raises the false positive probability
+to 6.66%. Planning only 383 independent cases misses the 90% power target.
+These are hypothetical outcomes under perfect dependence within each
+duplicate pair. A repeated numerical pattern by itself does not establish
+such dependence. Specify how to identify common sources before drawing
+cases. If the eligible pool falls short, stop and recalculate. Never prune
+the data after scoring to obtain a favourable result.
+
+From the repository root, run `python -I -S -B scripts/check_count_dependence.py`.
+The [calculator](../scripts/check_count_dependence.py) sums integer weights
+separately for single and doubled sources. A separate calculation that
+added one source at a time matched all five rows to eight decimal places
+in percentage units.
+
 ## Development check for assumption sensitivity only
 
 After specifying the scenarios above, we replayed the frozen Qwen counting run with seed 42. For each long defective report, we compared the two cues within the same family, order and mapping. We counted a discordance when exactly one cue yielded a correct letter. Invalid replies scored zero.
