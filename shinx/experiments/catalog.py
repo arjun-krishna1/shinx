@@ -55,8 +55,9 @@ def build_catalog(commands, study_commands):
 def render_catalog(catalog, study_commands):
     """Group copyable examples separately from the shared tools."""
     lines = [
-        "Each example uses the offline oracle. Choose a new output directory for each run.",
-        "For a local target, supply --model-dir. Add --help to any command for options.",
+        "Each example uses the scripted oracle to check scoring without calling a model.",
+        "To evaluate a checkpoint, replace --target oracle with --target local --model-dir PATH.",
+        "Choose a new output directory for each run. Add --help to any command for options.",
     ]
     for key, heading in (
         ("experiments", "Matched experiments"),

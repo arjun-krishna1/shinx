@@ -35,6 +35,7 @@ def test_end_to_end(tmp_path, target, expected, code, capsys):
     assert result.returncode == code, f"SHINX run failed: {result.stderr}"
     manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["synthetic"], "no provider calls"
+    assert f"Scripted control · {target} · No model was evaluated." in result.stdout
     assert (
         manifest["plan_sha256"]
         == sha256((root / "plan.jsonl").read_bytes()).hexdigest()
@@ -54,6 +55,8 @@ def test_end_to_end(tmp_path, target, expected, code, capsys):
     html = (root / "report.html").read_text(encoding="utf-8")
     assert html.count("<details>") == 8, "one drill-down per pair"
     capsys.readouterr()
+    assert main(["report", str(root / "raw" / "shinx.report.jsonl")]) == code
+    assert "Target unverified" in capsys.readouterr().out
     assert (
         main(["report", str(root / "raw" / "shinx.report.jsonl"), "--format", "json"])
         == code
@@ -81,4 +84,5 @@ def test_invalid_text_stays_out_of_html(tmp_path, capsys):
     report.write_text(json.dumps(record), encoding="utf-8")
     assert main(["report", str(report), "--format", "html"]) == 1, "incomplete"
     html = capsys.readouterr().out
+    assert "Target unverified" in html
     assert "untrusted" not in html and "1 invalid" in html, "do not embed raw output"

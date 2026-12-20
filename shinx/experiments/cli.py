@@ -207,6 +207,10 @@ def _scan(args, design, root, manifest, launch):
     )
     # Publish the completion marker only after every other export succeeds.
     _save(root / "aggregate.json", aggregate(result, design))
+    if manifest["synthetic"]:
+        print(f"Scripted control · {args.target} · No model was evaluated.")
+    else:
+        print("Local model evaluation")
     print(summary(result, design))
     print(root / "report.html")
     return result
@@ -351,7 +355,12 @@ def main(argv=None) -> int:
         choices = (
             study_targets(diagnostics[command]) if command in diagnostics else TARGETS
         )
-        command.add_argument("--target", choices=choices, required=command is not plan)
+        command.add_argument(
+            "--target",
+            choices=choices,
+            required=command is not plan,
+            help="local selects a model checkpoint. All other targets are scripted controls.",
+        )
         command.add_argument(
             "--model-dir",
             type=Path,
@@ -472,6 +481,9 @@ def main(argv=None) -> int:
             elif args.format == "html":
                 print(render_html(result, "Saved run", design))
             else:
+                print(
+                    "Saved report · Target unverified. Check the original manifest.json for a scripted or local target."
+                )
                 print(summary(result, design))
     except (OSError, ValueError) as exc:
         parser.error(str(exc))

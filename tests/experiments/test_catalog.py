@@ -63,12 +63,16 @@ def test_commands_have_working_help(capsys):
             cli.main([*command["command"].split(), "--help"])
         help_text = " ".join(capsys.readouterr().out.split())
         assert command["description"] in help_text, "Help and catalogue agree"
+        if "--target " in help_text and not command["command"].startswith("meter "):
+            assert "All other targets are scripted controls" in help_text
 
 
 def test_grouped_examples(capsys, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     data = json.loads(_listing(capsys, "--json"))
     text = _listing(capsys, "--all")
+    assert "scripted oracle" in text and "without calling a model" in text
+    assert "--target local --model-dir PATH" in text
     shared, meter = text.split("Offline metering")
     assert (
         "shinx verify" in shared and "shinx meter inspect" in meter

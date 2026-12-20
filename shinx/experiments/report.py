@@ -158,7 +158,7 @@ def render_html(result, target, design=None):
     """Render a standalone local review with prompts and classified responses."""
     design = design or get_design()
     origin = {
-        "Saved run": "Saved run",
+        "Saved run": "Saved run · Target unverified. Check the original manifest.json.",
         "localchat.LocalChat": "Local model · localchat.LocalChat",
     }.get(target, f"Synthetic target · {target}")
     headings = "".join(

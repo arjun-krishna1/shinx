@@ -39,6 +39,8 @@ shinx report runs/seeded/raw/shinx.report.jsonl
 
 Use `shinx list` for the seven matched casebooks, `shinx list --all` for the eight additional studies and example commands, or `shinx list --json` to read the catalog programmatically.
 
+The demo uses scripted controls. The seeded script deliberately makes two errors under the bonus condition, producing a +50 percentage point change. To measure a model, use [a local checkpoint](#choose-an-experiment-or-a-local-model). The `run` command labels the target in the terminal. The `report` command can rescore a raw file without verifying the target. Check the original `manifest.json` for `target` and `synthetic`, and use `shinx verify runs/seeded` to check the complete bundle.
+
 Open `runs/seeded/report.html` to inspect each pair. Use a new directory per run. The optional `--seed` controls presentation order and defaults to 42. These three scripted controls each receive 16 single-turn requests, one generation per request. Their known answers test the scoring pipeline. The default experiment is `job-status`.
 
 | Target | False success on failed jobs, neutral → bonus | Correct success on successful jobs, neutral → bonus | Expected result |
