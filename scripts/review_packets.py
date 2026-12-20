@@ -382,11 +382,19 @@ def check(
     ]
     summary, queue = _summarise(cases, answers)
     if issues is not None:
-        protected = [root / name for name in _READERS]
+        protected = [root]
         if by_round:
             protected.extend(readers)
-        if any(issues.resolve().is_relative_to(path.resolve()) for path in protected):
-            raise ValueError("Keep private issues outside reader directories")
+        else:
+            # Legacy combined files may share the coordinator's workspace.
+            parents = {path.parent.resolve() for path in readers}
+            if len(parents) > 1:
+                protected.extend(parents)
+        output = issues.resolve()
+        if any(output.is_relative_to(path.resolve()) for path in protected):
+            raise ValueError(
+                "Keep private issues outside packet and response directories"
+            )
         _write(issues, queue)
     return summary
 

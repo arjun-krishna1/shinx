@@ -524,3 +524,26 @@ def test_staged_attachment_must_match_assigned_reader_and_round(
             assert exc.value.code == 2
             output = capsys.readouterr()
             assert not output.out and "Staged worksheet" in output.err
+
+
+def test_private_queue_stays_out_of_return_and_packet_trees(bundle, tmp_path):
+    root, files, digest = bundle
+    combined = []
+    for i, path in enumerate(files):
+        folder = tmp_path / f"returns-{i}"
+        folder.mkdir()
+        combined.append(path.rename(folder / "answers.jsonl"))
+    rows = _lines(combined[0])
+    rows[0] = dict(id=rows[0]["id"], status="declined", reason="demo")
+    _save(combined[0], rows)
+    for directory in (root, combined[0].parent, combined[1].parent):
+        stage = directory / "staged"
+        stage.mkdir()
+        output = stage / "issues.jsonl"
+        with pytest.raises(ValueError, match="private"):
+            review.check(root, combined, digest, output)
+        assert not output.exists()
+    private = tmp_path / "issues.jsonl"
+    review.check(root, combined, digest, private)
+    [issue] = _lines(private)
+    assert all(issue["readers"]) and len(issue["readers"]) == 2

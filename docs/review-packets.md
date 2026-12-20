@@ -97,7 +97,7 @@ With `--by-round`, the checker matches each response ID to that reader and round
 | 1 | Missing evidence or a concern | Inspect the private issues and resolve every open item |
 | 2 | Invalid input or file error | Stop and verify the source files, IDs and pinned reference |
 
-Use a new issues path outside the packet and response directories for every check. The checker rejects repeated or unknown IDs, duplicate JSON keys and altered packet content. Keep issues private because they connect both readers' IDs to the source decisions.
+Use a new issues path outside the packet and response directories for every check. The checker blocks the packet tree, both locked response directories and distinct parent directories of combined files. When both combined files share one directory, the checker treats it as a private coordinator workspace. Never use a shared reader folder for this purpose. Check access permissions separately. The checker rejects repeated or unknown IDs, duplicate JSON keys and altered packet content. Keep issues private because they connect both readers' IDs to the source decisions.
 
 ## Interpret and adjudicate
 
