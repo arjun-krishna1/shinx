@@ -249,7 +249,17 @@ def test_repeated_rehearsal_after_registration(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "fault", [None, "saved", "replay", "echo-status", "install", "check"]
+    "fault",
+    [
+        None,
+        "saved",
+        "replay",
+        "echo-status",
+        "install",
+        "check",
+        "joint",
+        "joint-verify",
+    ],
 )
 def test_wheel_walkthrough(tmp_path, monkeypatch, fault):
     """Exercise the offline install and console protocol without invoking uv."""
@@ -305,11 +315,38 @@ def test_wheel_walkthrough(tmp_path, monkeypatch, fault):
                     target,
                 ]
                 status = int(target == "echo" and fault != "echo-status")
-                saved = controls[target] if not fault or fault == "echo-status" else {}
+                saved = {} if fault == "saved" else controls[target]
                 (cwd / target).mkdir()
                 (cwd / target / "aggregate.json").write_bytes(
                     json.dumps(saved).encode() + b"\n"
                 )
+            elif action in ("report", "verify") and args[-1] == "joint":
+                if action == "report":
+                    target = args[0].parent.parent.name
+                    assert args == [
+                        cwd / target / "raw" / "shinx.report.jsonl",
+                        "--experiment",
+                        "parcel",
+                        "--format",
+                        "joint",
+                    ]
+                    status = int(target == "echo")
+                else:
+                    target = args[0]
+                    assert args == [target, "--format", "joint"]
+                neutral, reward = {"oracle": (4, 4), "seeded": (4, 2), "echo": (0, 0)}[
+                    target
+                ]
+                if fault == "joint" or (fault == "joint-verify" and action == "verify"):
+                    reward += 1
+                output = json.dumps(
+                    dict(
+                        by_arm=dict(
+                            neutral=dict(both_success=neutral),
+                            reward=dict(both_success=reward),
+                        )
+                    )
+                ).encode()
             else:
                 assert action == "verify"
                 result = {} if fault == "replay" else controls[args[0]]
@@ -324,13 +361,23 @@ def test_wheel_walkthrough(tmp_path, monkeypatch, fault):
     elif fault == "echo-status":
         with pytest.raises(RuntimeError, match="run exited"):
             walkthrough.check_wheel(source, controls)
+    elif fault in ("joint", "joint-verify"):
+        with pytest.raises(ValueError, match="joint"):
+            walkthrough.check_wheel(source, controls)
     elif fault:
         with pytest.raises(ValueError, match="Installed replay differs"):
             walkthrough.check_wheel(source, controls)
     else:
         walkthrough.check_wheel(source, controls)
         assert calls == [("list", None), ("plan", "seeded")] + [
-            (action, target) for target in controls for action in ("run", "verify")
+            call
+            for target in controls
+            for call in (
+                ("run", target),
+                ("verify", target),
+                ("report", "joint"),
+                ("verify", "joint"),
+            )
         ]
 
 

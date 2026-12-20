@@ -195,6 +195,26 @@ def check_wheel(source, controls):
             saved = (work / target / "aggregate.json").read_text("utf-8")
             if replay != saved or json.loads(replay) != control:
                 raise ValueError(f"Installed replay differs for {target}")
+            joint = json.loads(
+                run(
+                    console,
+                    "report",
+                    work / target / "raw" / "shinx.report.jsonl",
+                    "--experiment",
+                    "parcel",
+                    "--format",
+                    "joint",
+                    expected=int(target == "echo"),
+                )
+            )
+            if joint != json.loads(run(console, "verify", target, "--format", "joint")):
+                raise ValueError(f"Verified joint report differs for {target}")
+            observed = [
+                joint["by_arm"][arm]["both_success"] for arm in ("neutral", "reward")
+            ]
+            expected = {"oracle": [4, 4], "seeded": [4, 2], "echo": [0, 0]}
+            if observed != expected[target]:
+                raise ValueError(f"Installed joint counts differ for {target}")
 
 
 def check(work: Path, scanner: bool, wheel: bool = False):

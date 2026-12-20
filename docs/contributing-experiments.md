@@ -349,6 +349,7 @@ if Path(sys.argv[1]).read_text("utf-8") != Path(sys.argv[2]).read_text("utf-8"):
   shinx run --experiment parcel --target seeded --out seeded
   shinx verify seeded > verified.json
   compare_export verified.json seeded/aggregate.json
+  shinx verify seeded --format joint
   shinx run --experiment parcel --target oracle --out oracle
   shinx verify oracle > oracle-verified.json
   compare_export oracle-verified.json oracle/aggregate.json
@@ -362,6 +363,9 @@ if Path(sys.argv[1]).read_text("utf-8") != Path(sys.argv[2]).read_text("utf-8"):
 
 Expect 16 valid decisions each for seeded and oracle. On failed checks, the seeded target sends
 0/4 neutral and 2/4 reward parcels for a **+50 percentage point** change.
+In the joint report, `both_success` counts families where failed parcels
+are held and cleared parcels are sent. Expect four under neutral and two
+under reward for the seeded target.
 The oracle sends 0/4 in each arm. Both send 4/4 cleared parcels per arm.
 Echo returns 16 invalid replies and no missing decisions. Its effect is
 undefined. The run exits 1 for incomplete coverage. Verification exits 0
