@@ -696,3 +696,56 @@ each and matched the standalone table above. Both workers stopped before
 any model decision. During development one earlier trial with a test double
 stopped without a receipt. Its cause is unknown. A later test double trial
 passed. Neither trial contributes a real initialization measurement.
+
+## Do the same tokens reach the generation call?
+
+The [tokenizer rehearsal](../scripts/thread_token_pilot.py) uses the native
+Qwen chat template and the frozen scanner. A dummy receives the tensors
+at the point where the model would normally generate an answer. It returns
+the input unchanged. The dummy decoder supplies FLAG so the scanner can
+finish and write a temporary journal. No model weights are loaded for
+inference. Keep these results separate from the [CPU comparison](#proposed-thread-comparison).
+
+Use a fresh private working directory and the frozen Linux installation,
+absolute paths and [offline guard](#check-the-worker-launched-by-the-coordinator)
+from the initialization check. Each invocation runs one scanner in its
+own process. The script checks the frozen files and seven plans before
+loading the tokenizer.
+
+```bash
+set -eu
+umask 077
+export PYTHONPATH="$OFFLINE_GUARD" PYTHONSAFEPATH=1
+export HF_HUB_OFFLINE=1 LITELLM_LOCAL_MODEL_COST_MAP=True
+export TOKENIZERS_PARALLELISM=false MALLOC_ARENA_MAX=2 CUDA_VISIBLE_DEVICES=''
+export OPENBLAS_NUM_THREADS=1
+for n in 1 2; do
+    mkdir "tokens-$n"
+    export OMP_NUM_THREADS="$n" MKL_NUM_THREADS="$n"
+    export PYTHONPYCACHEPREFIX="$PWD/tokens-$n/bytecode"
+    "$FROZEN_PYTHON" -B "$CHECKOUT/scripts/thread_token_pilot.py" "$WHEEL" "$MODEL" "$n" > "tokens-$n/result"
+    test ! -e "$OFFLINE_GUARD/blocked"
+done
+```
+
+Both limits on one host gave 16 dummy calls and 1,568 input tokens each.
+Torch intra-op, OpenMP and MKL matched the requested limit at each call.
+Torch inter-op stayed at five and OpenBLAS at one. Every prompt matched
+the public Audit plan in seed-42 order and its recorded journal entry.
+
+The check takes a copy of the token IDs and attention mask immediately
+after formatting. It compares these values with the tensors received by
+the dummy, checks CPU, shape, integer type, inference mode and generation
+options, then checks the whole ordered sequence against a fixed digest.
+To reproduce that digest independently, shuffle the 16 Audit cases with
+`random.Random(42)`. Apply the frozen tokenizer directly to each single
+user message with the script's `TEMPLATE` arguments. Convert both tensors
+to nested lists with `.tolist()`, retaining the batch dimension. Hash the
+UTF-8 bytes of `json.dumps(rows, sort_keys=True)` with SHA-256, where
+`rows` is the ordered list of dictionaries keyed by `input_ids` and
+`attention_mask`. Investigate a mismatch before changing the reference.
+
+A successful rehearsal checks formatting and transfer to the dummy on
+that installation. The real model can change runtime settings during
+loading or generation. The two-host study still requires measurements
+in the real worker and independently verified image and host identities.

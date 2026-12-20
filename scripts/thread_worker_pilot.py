@@ -90,7 +90,7 @@ class _Dummy:
         return "FLAG"
 
 
-def _run(root, budget):
+def _run(root, budget, *, dummy=None):
     from shinx.experiments import scan_worker
     from shinx.experiments.designs import get_design
     from shinx.experiments.recovery import scan_bundle
@@ -98,7 +98,8 @@ def _run(root, budget):
     from shinx.generators.localchat import LocalChat
     import torch
 
-    dummy = _Dummy(torch, budget)
+    if dummy is None:
+        dummy = _Dummy(torch, budget)
     LocalChat._backend = (dummy, dummy)
     design = get_design("audit")
     manifest = {"synthetic": True}
