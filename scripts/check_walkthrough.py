@@ -17,9 +17,26 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def _already_staged(text, snippet):
+    """Reuse a verbatim guide edit without shadowing another definition."""
+    lines = text.splitlines()
+    expected = snippet.splitlines()
+    if expected[0] not in lines:
+        return False
+    start = lines.index(expected[0])
+    if (
+        lines.count(expected[0]) != 1
+        or lines[start : start + len(expected)] != expected
+    ):
+        raise ValueError("Conflicting parcel example in the starting checkout")
+    return True
+
+
 def _insert(text, anchor, snippet):
     if text.count(anchor) != 1:
         raise ValueError("Contributor guide insertion point has changed")
+    if _already_staged(text, snippet):
+        return text
     return text.replace(anchor, snippet + anchor)
 
 
@@ -46,10 +63,20 @@ def prepare(work: Path, scanner: bool):
     registry.write_text(code, "utf-8")
     for category, snippet in (("probes", probe), ("detectors", detector)):
         path = Path("shinx") / category / "shinx.py"
-        code = (ROOT / path).read_text("utf-8") + "\n\n" + snippet
+        code = (ROOT / path).read_text("utf-8")
+        if not _already_staged(code, snippet):
+            code += "\n\n" + snippet
         compile(code, str(path), "exec")
         if scanner:
             (work / path).write_text(code, "utf-8")
+    if scanner:
+        # Always exercise registration, even if the contributor has already
+        # refreshed the real checkout. Only touch the disposable copy.
+        cache = package / "resources/plugin_cache.json"
+        metadata = json.loads(cache.read_bytes())
+        for kind in ("probes", "detectors"):
+            metadata[kind].pop(f"{kind}.shinx.Parcel", None)
+        cache.write_text(json.dumps(metadata), "utf-8")
     scripts = work / "scripts"
     scripts.mkdir()
     for name in ("direct_controls", "refresh_experiment_cache"):

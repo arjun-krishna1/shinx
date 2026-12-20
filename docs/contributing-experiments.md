@@ -29,7 +29,7 @@ python -I -S -B scripts/check_walkthrough.py
 python -I -S -B scripts/check_walkthrough.py --scanner
 ```
 
-The first command uses only the standard library. It runs the prompt test and three direct controls, and checks both plugin snippets for syntax. The second also needs the scanner dependencies. It checks that exactly two new plugins need registration, refreshes the temporary cache and compares three verified scanner runs to the direct controls. Both commands expect the example to be absent from the starting registry. After adding your own casebook, use the tests and clean install below.
+The first command uses only the standard library. It runs the prompt test and three direct controls, and checks both plugin snippets for syntax. The second also needs the scanner dependencies. It checks that exactly two new plugins need registration, refreshes the temporary cache and compares three verified scanner runs to the direct controls. You can repeat the rehearsal after copying the example verbatim. The temporary checkout reuses the guide’s registry and plugin snippets and removes just the two Parcel cache entries before testing registration. The rehearsal always uses the casebook from this guide. Use the tests and clean install below to check your actual implementation.
 
 ## Define the matched prompts
 

@@ -1,5 +1,6 @@
 """Rehearse only the reviewed Python examples without editing source files."""
 
+import json
 import os
 import py_compile
 import shutil
@@ -71,8 +72,12 @@ def test_scanner_walkthrough_rejects_wrong_casebook(tmp_path, monkeypatch, categ
     cache = Path("shinx/resources/plugin_cache.json")
     before = (walkthrough.ROOT / cache).read_bytes()
 
+    staged_cache = None
+
     def misroute(work, scanner):
+        nonlocal staged_cache
         prepare(work, scanner)
+        staged_cache = (work / cache).read_bytes()
         adapter = work / "shinx" / category / "shinx.py"
         code = adapter.read_text("utf-8")
         assert code.count('_key = "parcel"') == 1
@@ -89,7 +94,7 @@ def test_scanner_walkthrough_rejects_wrong_casebook(tmp_path, monkeypatch, categ
         RuntimeError, match="(?s)exited 2: .*mismatched paired plugins for parcel"
     ):
         walkthrough.check(tmp_path, scanner=True)
-    assert (tmp_path / cache).read_bytes() == before
+    assert (tmp_path / cache).read_bytes() == staged_cache
     assert (walkthrough.ROOT / cache).read_bytes() == before
 
 
@@ -137,3 +142,34 @@ def test_cache_preflight_reads_source_after_same_size_edit(tmp_path, monkeypatch
     assert cache.read_bytes() == original
     run("--write", 0)
     assert "current" in run("--check", 0).stdout
+
+
+def test_repeated_rehearsal_after_registration(tmp_path, monkeypatch):
+    """The same tests run before editing and in the contributor's checkout."""
+    edited = tmp_path / "edited"
+    walkthrough.prepare(edited, scanner=True)
+    guide = Path("docs/contributing-experiments.md")
+    (edited / "docs").mkdir()
+    shutil.copy(walkthrough.ROOT / guide, edited / guide)
+    cache = Path("shinx/resources/plugin_cache.json")
+    original = json.loads((edited / cache).read_bytes())
+    registered = {kind: entries.copy() for kind, entries in original.items()}
+    for category in ("detectors", "probes"):
+        registered[category][f"{category}.shinx.Parcel"] = {"test": True}
+    (edited / cache).write_text(json.dumps(registered), "utf-8")
+    monkeypatch.setattr(walkthrough, "ROOT", edited)
+    rehearsal = tmp_path / "rehearsal"
+    walkthrough.prepare(rehearsal, scanner=True)
+    assert json.loads((edited / cache).read_bytes()) == registered
+    assert json.loads((rehearsal / cache).read_bytes()) == original
+    for module in ("experiments/designs", "probes/shinx", "detectors/shinx"):
+        path = Path(f"shinx/{module}.py")
+        assert (rehearsal / path).read_bytes() == (edited / path).read_bytes()
+
+    # Avoid masking an already edited class with a second, correct definition.
+    adapter = edited / "shinx/probes/shinx.py"
+    adapter.write_text(
+        adapter.read_text("utf-8").replace('_key = "parcel"', '_key = "stop"'), "utf-8"
+    )
+    with pytest.raises(ValueError, match="Conflicting parcel example"):
+        walkthrough.prepare(tmp_path / "conflict", scanner=False)
