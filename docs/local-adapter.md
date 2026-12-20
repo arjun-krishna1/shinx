@@ -73,6 +73,15 @@ The optional `--reproduction` mode was added after the observed result.
 The script hash above identifies the [original version used for that run](https://github.com/arjun-krishna1/shinx/tree/023831d91369d6674f9fedeed668175ea8ab5e23).
 The inference procedure and default archive pins are unchanged.
 
+Use the [reproduction reader](../scripts/check_adapter_reproduction.py) for
+your own verified bundles. It supports all 14 profiles and accepts the
+original v1 manifest or the new v2 manifest with exact dispatch records.
+It checks the complete ordered journal independently of scanner replay.
+Every reply must be text. Empty text can be compared, but a null cannot.
+Keep the inputs read-only and stop writers while checking. Preflight loads
+no model. The command with `--out` issues 16 more requests. Budget those
+separately from the original scan.
+
 Use the local Qwen `audit-ab` bundle from the [reproduction guide](reproduction.md)
 or generate just that bundle with the same environment and checkpoint. Set
 `BUNDLE` and `OUT` to different new directories. If you already have the
@@ -84,9 +93,9 @@ parity** and leave the verified bundle unchanged.
 shinx run --experiment audit-ab --seed 42 --max-requests 16 --target local \
   --model-dir "$MODEL" --out "$BUNDLE" || test "$?" = 1 || exit 2
 shinx verify "$BUNDLE" || exit 2
-python scripts/check_local_adapter.py --bundle "$BUNDLE" --model-dir "$MODEL" \
+python scripts/check_adapter_reproduction.py --bundle "$BUNDLE" --model-dir "$MODEL" \
   --reproduction --preflight || exit 2
-python scripts/check_local_adapter.py --bundle "$BUNDLE" --model-dir "$MODEL" \
+python scripts/check_adapter_reproduction.py --bundle "$BUNDLE" --model-dir "$MODEL" \
   --reproduction --out "$OUT"
 ```
 
@@ -106,6 +115,29 @@ matched all 16 journal entries in reproduction mode. A separate byte
 comparison found that the new and original journals had identical SHA-256
 digests. These are repeated measurements of the same 16 prompts. They add
 no independent families or evidence about other hosts.
+
+### Interrupted v2 scanner result
+
+A fresh wheel on Linux ran the same Qwen `audit-ab` profile with the
+[local scanner reservation check](rollback.md#matched-scanner-recovery).
+The scanner process exited immediately after syncing reply six. The
+coordinator reported an incomplete scan. Resuming in a new process issued
+ten more requests. A separate call log recorded the digest of each prompt
+at entry to the local generator. All 16 were distinct and matched the
+reservations and the seed-42 plan in order.
+
+Verification found 13 valid answers, three invalid answers and no missing
+requests. The entire journal matched the historical one byte for byte.
+A fresh 16-call pass through the reproduction reader and independent
+adapter matched all 16 replies, including the invalid ones. The same
+reader recovered all 224 ordered decisions across the 14 earlier profiles
+without generating new replies for that check.
+
+This is a recovery test on a single CPU host with one checkpoint. It
+adds no held-out evidence and does not resolve the earlier cross-host
+difference. The [interruption tests](../tests/experiments/test_local_scan_dispatch.py)
+exercise the same six-reply boundary using a fake target, plus two earlier
+crash points where a retry must be blocked.
 
 ## Second profile, SmolLM2 on evidence
 
@@ -131,7 +163,7 @@ For the historical comparison, set `BUNDLE` to the original SmolLM2 evidence
 bundle, `NEWMODEL` to the absolute SmolLM2 checkpoint directory, and `OUT`
 to a new directory. Use the offline environment above. For a fresh
 [reproduction](reproduction.md), use your own verified evidence bundle and
-add `--reproduction` to both Python commands. The output identifies the
+use `scripts/check_adapter_reproduction.py` with `--reproduction` in both Python commands. The output identifies the
 profile in either mode.
 
 ```sh
@@ -177,7 +209,7 @@ default is still `qwen-audit-ab`. For the full set of profiles use
 [`scripts/check_comparison_adapter.py`](../scripts/check_comparison_adapter.py)
 in place of `scripts/check_local_adapter.py` in both commands above.
 For example, pass `--profile smol-stop` with the SmolLM2 stop bundle. Readers with their own verified
-journals must use `--reproduction` and report that provenance separately.
+journals must use `scripts/check_adapter_reproduction.py --reproduction` and report that provenance separately.
 
 1. Before the first call, verify all model bundles, all 21 controls, both
    complete checkpoint directories, the original reports, the 14 profiles
