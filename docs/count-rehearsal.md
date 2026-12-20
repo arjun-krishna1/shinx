@@ -62,3 +62,7 @@ families. Avoid releasing the count histogram or a fixed family order.
 Keep raw answers inaccessible until both readers lock. Do not pool these
 results with the original review or infer unaided counting from a public
 score.
+
+[Compare locked counts with later verdicts](count-verdicts.md) on one
+continuous public rehearsal. The comparison reports both accuracy and
+agreement, then varies the order of the first claims.
