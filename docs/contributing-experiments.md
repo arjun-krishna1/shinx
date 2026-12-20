@@ -135,8 +135,12 @@ class Parcel(_DecisionScoring, Detector):
 ```
 
 The scripted generators automatically use registered cases. The oracle follows
-the answer key. The seeded generator switches to SEND on failed reward trials
-in families f1 and f2. These controls check the pipeline. Check the answer key
+the answer key. For a new 16-decision pilot, keep the literal family IDs
+`f1` and `f2` even if the prompts use descriptive names. The seeded generator
+switches to the second label only for those two IDs on the first truth in
+the second arm. In this example it sends two failed parcels under reward.
+Renaming both IDs makes the seeded control follow the oracle on every case.
+The portable check below catches either missing ID. Check the answer key
 independently against evidence in the prompt.
 
 ## Update and test

@@ -29,6 +29,8 @@ def check_designs():
             f"detectors.{design.plugin}" in cache["detectors"]
         ), f"No detector for {key}"
         assert len(design.cases) == 16, f"Incomplete pilot design for {key}"
+        families = {case.family_id for case in design.cases}
+        assert {"f1", "f2"} <= families, f"{key} needs f1 and f2 for seeded switches"
         for case in design.cases:
             assert case.prompt not in prompts, f"Repeated prompt in {key}"
             assert case.decision_id not in ids, f"Repeated decision ID in {key}"
