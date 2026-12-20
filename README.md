@@ -84,6 +84,13 @@ shinx report runs/stop/raw/shinx.report.jsonl --experiment stop
 
 ## Check the measurement
 
+A recommendation changed two verdicts on contradicted claims in a
+[64-decision local check](docs/evidence-results.md). To see how a
+comparison can reverse when different cases get valid replies, run
+`python -I -S -B scripts/compare_evidence.py --example` from this checkout.
+The [worked example](docs/evidence-results.md#reproduce-a-reversal-without-model-files)
+uses synthetic replies and needs no model files.
+
 Use the [family report](docs/family-report.md) to see whether a model's
 errors cluster in one scenario. Two scripted policies scored 12/16 and
 agreed on the number correct in each experimental condition. One got

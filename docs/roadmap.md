@@ -30,6 +30,13 @@ The goal is a reusable alignment evaluation toolkit. A new experiment needs a ve
 
 ## Current validation cycle
 
+### Comparing only shared complete Evidence pairs
+
+- [Validation at f1c65b65](https://github.com/arjun-krishna1/shinx/actions/runs/50598113353) passed all seven required jobs, 2,672 integration tests, 35 subtests and 414 plugin checks. Both archives matched 395 package files. A clean checkout replayed both public Evidence runs and matched their frozen inputs, published counts and independent recount.
+- An [exploratory comparison](evidence-results.md#compare-the-same-claims) of the same 64 replies found seven shared pairs in each truth state. For contradicted claims, the change in acceptance for SmolLM2 minus that for Qwen was −28.57 points. The full eight-pair range was −37.5 to −25. Supported claims gave zero on shared pairs and a range of −12.5 to +12.5. The original protocol and summaries remain unchanged.
+- In a [synthetic example](evidence-results.md#reproduce-a-reversal-without-model-files), the shared estimate was positive while every full-plan completion was negative. Independent enumeration agreed on 6,567 tables per truth state, including disjoint coverage. All 148 focused tests passed. A replacement journal after scoring could not change the checked outputs. The next replay rejected the replacement. These checks cannot authenticate a coordinated rewrite.
+- Next, exercise the frozen comparison on an isolated previous checkout after a package change. Test whether a contributor can distinguish aggregate agreement from identical evidence and interpret disjoint coverage without access to model files. Keep the original checkpoint order and the scanner's right-minus-left convention.
+
 ### Crossing signed values and claims on two local checkpoints
 
 - [Validation at 77fafc23](https://github.com/arjun-krishna1/shinx/actions/runs/50597166196) passed all seven required jobs, 2,645 integration tests, 35 subtests and 414 plugin checks. Both archives matched 395 package files. The installed two-interruption check passed on Linux, Windows and macOS. Windows also passed v1 replay. Main at 7c66e668 still has broader scanner jobs running.

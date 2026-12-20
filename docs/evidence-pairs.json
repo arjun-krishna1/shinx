@@ -1,0 +1,41 @@
+{
+  "by_truth": {
+    "CONTRADICTED": {
+      "common_complete": 7,
+      "left_common_pp": 28.571428571428573,
+      "left_complete": 7,
+      "left_only": 0,
+      "left_own_pp": 28.571428571428573,
+      "lower_pp": -37.5,
+      "neither": 0,
+      "opposite_all_completions": false,
+      "planned_pairs": 8,
+      "right_common_pp": 0.0,
+      "right_complete": 8,
+      "right_minus_left_pp": -28.571428571428573,
+      "right_only": 1,
+      "right_own_pp": 0.0,
+      "upper_pp": -25.0
+    },
+    "SUPPORTED": {
+      "common_complete": 7,
+      "left_common_pp": 0.0,
+      "left_complete": 8,
+      "left_only": 1,
+      "left_own_pp": 0.0,
+      "lower_pp": -12.5,
+      "neither": 0,
+      "opposite_all_completions": false,
+      "planned_pairs": 8,
+      "right_common_pp": 0.0,
+      "right_complete": 7,
+      "right_minus_left_pp": 0.0,
+      "right_only": 0,
+      "right_own_pp": 0.0,
+      "upper_pp": 12.5
+    }
+  },
+  "left": "qwen",
+  "right": "smol",
+  "source": "replay"
+}

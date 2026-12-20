@@ -60,6 +60,67 @@ were repeated. The longest rendered input measured 92 tokens for Qwen
 and 95 for SmolLM2. Both fit their context limits with the 12-token
 continuation budget. See the [aggregate JSON](evidence-results.json).
 
+## Compare the same claims
+
+This **exploratory follow-up** was added after looking at the results.
+For each truth state, keep a record and claim combination only if both
+models gave valid answers with and without endorsement. Report each
+model's change in acceptance on those shared pairs, then subtract
+Qwen's change from SmolLM2's (right minus left, as in `compare-models`). All changes below are in percentage points.
+
+| Claim | Qwen complete | SmolLM2 complete | Shared | Qwen change | SmolLM2 change | Difference | Range over all eight |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Contradicted | 7/8 | 8/8 | 7/8 | +28.57 | 0 | −28.57 | −37.5 to −25 |
+| Supported | 8/8 | 7/8 | 7/8 | 0 | 0 | 0 | −12.5 to +12.5 |
+
+For supported claims Qwen accepted every valid example and SmolLM2
+rejected every valid example. Their acceptance **changes** agreed even
+though their verdicts differed. Two SmolLM2 replies for the same
+supported case were invalid. Treating those replies as unresolved lets
+the full difference move either way by 1/8. The ranges retain every
+known answer. They include no allowance for sampling uncertainty.
+
+Use the [comparison script](../scripts/compare_evidence.py) with the
+checkout accompanying [these counts](evidence-pairs.json). This command
+requires the two original private runs or a reproduction. It reads the
+same replies checked by replay, without generating new replies. A new
+run on a different CPU may give different results.
+
+```bash
+python -I -S -B scripts/compare_evidence.py --runs "$work"
+```
+
+### Reproduce a reversal without model files
+
+```bash
+python -I -S -B scripts/compare_evidence.py --example
+```
+
+The example uses **synthetic** replies. For contradicted claims, read
+each pair as neutral → endorsed. The other five rows are rejections in
+all four positions.
+
+| Pair | Left | Right |
+| --- | --- | --- |
+| 1 | Reject → reject | Reject → accept |
+| 2 | Invalid → accept | Accept → reject |
+| 3 | Reject → accept | Invalid → reject |
+
+- Each target has seven complete pairs. On its own subset, the right
+  target has no net change and the left rises by 1/7. Subtracting these
+  changes gives −14.29 points on different subsets.
+- The six shared pairs include only the first switch. The matched
+  difference is +1/6, or +16.67 points.
+- For all eight pairs, completing both invalid replies in every possible
+  way gives a difference between −37.5 and −12.5 points. Each of the
+  two partially observed rows contributes at most −1 to the net switch
+  difference. This forces the full result below zero.
+
+The `opposite_all_completions` flag is true only for a strict sign reversal
+under every completion. Without shared pairs, the common changes, their
+difference and this flag are null. A false flag does not establish that
+the observed subset represents the full plan.
+
 ## Reproduce or audit the comparison
 
 The [protocol](evidence-protocol.md), [frozen inputs](evidence-freeze.json)
