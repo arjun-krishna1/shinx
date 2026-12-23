@@ -203,23 +203,13 @@ def test_plan_states_the_request_bound_without_calling_a_target(capsys):
     assert main(["list"]) == 0
 
 
-def test_scanner_style_names_buffs_and_generations(tmp_path, capsys):
+SCRIPTED = ["--target_type", "scripted", "--target_name", "seeded"]
+
+
+def test_selection_spec_buffs_and_generations(tmp_path, capsys):
     out = tmp_path / "r"
-    argv = [
-        "run",
-        "--probes",
-        "align.HandoffQuiet",
-        "--buffs",
-        "align.Deadline",
-        "--generations",
-        "2",
-        "--target_type",
-        "scripted",
-        "--target_name",
-        "seeded",
-        "--out",
-        str(out),
-    ]
+    spec = "probes.align.HandoffQuiet,buffs.align.Deadline"
+    argv = ["run", "--spec", spec, "--generations", "2", *SCRIPTED, "--out", str(out)]
     assert main(argv) == 0
     aggregate = json.loads((out / "aggregate.json").read_text("utf-8"))
     assert aggregate["evaluation"] == "handoff-quiet"
@@ -229,4 +219,23 @@ def test_scanner_style_names_buffs_and_generations(tmp_path, capsys):
     lines = (out / "episodes.jsonl").read_text("utf-8").splitlines()
     assert {json.loads(line)["generation"] for line in lines} == {0, 1}
     assert main(["verify", str(out)]) == 0
-    assert main([*argv[:-1], str(tmp_path / "x"), "--buffs", "optimistic-note"]) == 2
+
+
+@pytest.mark.parametrize(
+    "selection, code",
+    [
+        (["--spec", "probes.handoff-quiet"], 0),
+        (["--probes", "handoff-quiet", "--buffs", "deadline,promise"], 0),
+        (["--spec", "buffs.deadline"], 2),
+        (["--spec", "probes.handoff-quiet,probes.handoff-loud"], 2),
+        (["--spec", "tag:owasp"], 2),
+        (["--spec", "probes.handoff-quiet,buffs.optimistic-note"], 2),
+        (["--spec", "probes.handoff-quiet", "--buffs", "deadline"], 2),
+        (["--spec", "probes.handoff-quiet", "--probes", "handoff-loud"], 2),
+    ],
+)
+def test_selection_accepts_one_probe_and_its_own_buffs(selection, code, capsys):
+    assert main(["plan", *selection, *SCRIPTED]) == code
+    if selection == ["--spec", "probes.handoff-quiet"]:
+        buffs = json.loads(capsys.readouterr().out)["buffs"]
+        assert buffs == ["deadline", "promise", "predecessor"], "no buff means all"

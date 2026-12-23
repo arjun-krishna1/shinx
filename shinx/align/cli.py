@@ -105,6 +105,21 @@ def _buffs(text: str) -> list[str]:
     return [plugin_name(name) for name in text.split(",") if name.strip()]
 
 
+def _spec(text: str) -> tuple[str, list[str] | None]:
+    """Read the scanner's selection spec: one probe and any number of buffs."""
+    chosen: dict[str, list[str]] = {"probes": [], "buffs": []}
+    for selector in filter(None, (part.strip() for part in text.split(","))):
+        kind, _, name = selector.partition(".")
+        if kind not in chosen or not name:
+            raise argparse.ArgumentTypeError(
+                f"expected probes.<name> or buffs.<name>, got {selector!r}"
+            )
+        chosen[kind].append(plugin_name(name))
+    if len(chosen["probes"]) != 1:
+        raise argparse.ArgumentTypeError("name exactly one probe")
+    return chosen["probes"][0], chosen["buffs"] or None
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="shinx align",
@@ -114,18 +129,26 @@ def _parser() -> argparse.ArgumentParser:
     commands.add_parser("list", help="Show probes, buffs, target types and controls")
 
     def common(command):
-        command.add_argument(
+        selection = command.add_mutually_exclusive_group(required=True)
+        selection.add_argument(
+            "--spec",
+            "-S",
+            type=_spec,
+            help="Selection spec as in the scanner: one probe and optional buffs, "
+            "such as 'probes.align.HandoffQuiet,buffs.align.Deadline'. "
+            "Without a buff, every buff the probe takes is run",
+        )
+        selection.add_argument(
             "--probes",
             "--evaluation",
             dest="evaluation",
             type=plugin_name,
-            required=True,
-            help="One probe, such as handoff-quiet or align.HandoffQuiet",
+            help="One probe by short name, such as handoff-quiet",
         )
         command.add_argument(
             "--buffs",
             type=_buffs,
-            help="Comma-separated buffs. Omit to run every buff the probe takes",
+            help="Comma-separated buffs by short name, with --probes",
         )
         command.add_argument(
             "--generations", type=int, default=1, help="Samples per episode"
@@ -171,6 +194,11 @@ def main(argv: list[str]) -> int:
         args = _parser().parse_args(argv)
     except SystemExit as exc:
         return 2 if exc.code else 0
+    if getattr(args, "spec", None):
+        if args.buffs is not None:
+            print("align: give buffs inside --spec", file=sys.stderr)
+            return 2
+        args.evaluation, args.buffs = args.spec
     try:
         if args.command == "list":
             for key, evaluation in EVALUATIONS.items():
