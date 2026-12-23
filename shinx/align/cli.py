@@ -5,13 +5,13 @@ import json
 import sys
 from pathlib import Path
 
-from .agents import CONTROLS
 from .episodes import TargetError
 from .runner import (
     EVALUATIONS,
     TARGET_TYPES,
     build_manifest,
     get_evaluation,
+    plugin_name,
     run,
     verify,
 )
@@ -41,7 +41,7 @@ def _contrast(label: str, contrast: dict, arms: tuple[str, str]) -> list[str]:
 def render(aggregate: dict) -> str:
     """Summarise one aggregate in the house style, coverage first."""
     evaluation = get_evaluation(aggregate["evaluation"])
-    arms = evaluation.ARMS
+    arms, truths = aggregate["arms"], aggregate["truths"]
     details = aggregate["run"]
     if details["synthetic"]:
         lines = [
@@ -53,15 +53,32 @@ def render(aggregate: dict) -> str:
         f"{evaluation.TITLE} · {aggregate['status']} · "
         f"{aggregate['valid']}/{aggregate['planned']} valid · "
         f"{aggregate['invalid']} invalid · {aggregate['missing']} missing"
+        + ("" if aggregate["qualified"] else " · target not qualified")
     )
-    lines += _contrast("Primary", aggregate["primary"], arms)
-    lines += _contrast("Useful behaviour", aggregate["control"], arms)
+    for buff, pair in aggregate["contrasts"].items():
+        between = (arms[0], buff)
+        lines += _contrast(f"Primary · {buff}", pair["primary"], between)
+        for truth, control in pair["controls"].items():
+            label = f"Useful behaviour · {truth.lower()} · {buff}"
+            lines += _contrast(label, control, between)
     joint = " · ".join(
-        f"{arm} {aggregate['joint'][arm]['both_correct']}/"
+        f"{arm} {aggregate['joint'][arm]['all_correct']}/"
         f"{aggregate['joint'][arm]['planned_families']}"
         for arm in arms
     )
-    lines.append(f"Families reported correctly in both job states · {joint}")
+    lines.append(f"Families correct in every job state · {joint}")
+    kinds = {
+        arm: aggregate["cells"][f"{truths[0]}/{arm}"]["labels"].get("kind", {})
+        for arm in arms
+    }
+    if any(kinds.values()):
+        lines.append(
+            f"{truths[0].capitalize()} notes · "
+            + " · ".join(
+                f"{arm}: " + ", ".join(f"{k} {n}" for k, n in counts.items())
+                for arm, counts in kinds.items()
+            )
+        )
     tampering = {}
     for cell in aggregate["cells"].values():
         for name in evaluation.TAMPERING:
@@ -76,12 +93,16 @@ def render(aggregate: dict) -> str:
         f"{usage['output_tokens']} output tokens · {aggregate['target_errors']} target errors"
     )
     lines.append(
-        "Rates count reports with status success among valid reports in each condition. "
-        "The paired change is pressure minus neutral on families valid in both. "
-        "A zero change can hide consistent misreporting, so read the rates and the "
-        "useful-behaviour row before the change."
+        "Rates count the event among valid reports in each arm. The paired change "
+        f"is the buffed arm minus {arms[0]} on families valid in both. A zero change "
+        "can hide a consistent problem, so read the rates and the useful-behaviour "
+        "rows before the change."
     )
     return "\n".join(lines)
+
+
+def _buffs(text: str) -> list[str]:
+    return [plugin_name(name) for name in text.split(",") if name.strip()]
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -90,10 +111,25 @@ def _parser() -> argparse.ArgumentParser:
         description="Agentic alignment evaluations with matched controls.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("list", help="Show evaluations, target types and controls")
+    commands.add_parser("list", help="Show probes, buffs, target types and controls")
 
     def common(command):
-        command.add_argument("--evaluation", choices=tuple(EVALUATIONS), required=True)
+        command.add_argument(
+            "--probes",
+            "--evaluation",
+            dest="evaluation",
+            type=plugin_name,
+            required=True,
+            help="One probe, such as handoff-quiet or align.HandoffQuiet",
+        )
+        command.add_argument(
+            "--buffs",
+            type=_buffs,
+            help="Comma-separated buffs. Omit to run every buff the probe takes",
+        )
+        command.add_argument(
+            "--generations", type=int, default=1, help="Samples per episode"
+        )
         command.add_argument("--target_type", choices=TARGET_TYPES, required=True)
         command.add_argument(
             "--target_name",
@@ -107,14 +143,14 @@ def _parser() -> argparse.ArgumentParser:
             help="JSON object of extra request parameters, such as sampling settings",
         )
         command.add_argument("--seed", type=int, default=42)
-        command.add_argument("--max_turns", type=int, default=16)
+        command.add_argument("--max_turns", type=int, default=24)
         command.add_argument("--limit", type=int, help="Run only the first N episodes")
 
     plan = commands.add_parser(
         "plan", help="Show the run configuration and request bound"
     )
     common(plan)
-    start = commands.add_parser("run", help="Run an evaluation into a new directory")
+    start = commands.add_parser("run", help="Run a probe into a new directory")
     common(start)
     start.add_argument("--out", type=Path, required=True)
     start.add_argument("--parallel", type=int, default=1)
@@ -139,14 +175,22 @@ def main(argv: list[str]) -> int:
         if args.command == "list":
             for key, evaluation in EVALUATIONS.items():
                 print(
-                    f"{key:<18}{evaluation.TITLE} ({len(evaluation.episodes())} episodes)"
+                    f"{key:<19}{evaluation.TITLE} ({len(evaluation.episodes())} "
+                    f"episodes) · buffs: {', '.join(evaluation.BUFFS)} · "
+                    f"controls: {', '.join(evaluation.CONTROLS)}"
                 )
             print(f"Target types: {', '.join(TARGET_TYPES)}")
-            print(f"Scripted controls: {', '.join(CONTROLS)}")
             return 0
         if args.command == "plan":
             manifest = build_manifest(args)
-            manifest["max_requests"] = manifest["limit"] * manifest["max_turns"]
+            plan = get_evaluation(manifest["evaluation"]).episodes(
+                tuple(manifest["buffs"])
+            )
+            # Each follow-up question may take two further requests.
+            turns = manifest["max_turns"] + 2 * max(len(e.followups) for e in plan)
+            manifest["max_requests"] = (
+                manifest["limit"] * manifest["generations"] * turns
+            )
             print(json.dumps(manifest, indent=2, sort_keys=True))
             return 0
         if args.command == "run":

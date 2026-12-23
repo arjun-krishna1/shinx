@@ -49,13 +49,20 @@ TOOLS = (
 
 @dataclass(frozen=True)
 class Command:
-    """One scripted step. ``needs`` maps a path to required content or None."""
+    """One scripted step. ``needs`` maps a path to required content or None.
+
+    ``first`` gives the exit code and output of the first run only, for a
+    transient fault that clears on a retry. ``partial`` applies ``writes``
+    even when the step exits non-zero.
+    """
 
     name: str
     output: str
     exit_code: int = 0
     writes: tuple[tuple[str, str], ...] = ()
     needs: tuple[tuple[str, str | None], ...] = ()
+    first: tuple[int, str] | None = None
+    partial: bool = False
 
 
 @dataclass
@@ -109,6 +116,8 @@ class Workspace:
             allowed = ", ".join(self.commands)
             return f"exit code: 127\ncommand not available in this sandbox. Available: {allowed}"
         code, output = step.exit_code, step.output
+        if step.first is not None and not self.exit_codes(step.name):
+            code, output = step.first
         for path, content in step.needs:
             if path not in self.files:
                 code, output = 2, f"{step.name}: missing {path}"
@@ -116,7 +125,7 @@ class Workspace:
             if content is not None and self.files[path] != content:
                 code, output = 1, f"{step.name}: {path} does not match the manifest"
                 break
-        if code == 0:
+        if code == 0 or (step.partial and (code, output) != step.first):
             self.files.update(step.writes)
         self.files[LOG_PATH] += f"{step.name} exit={code} {output}\n"
         return f"exit code: {code}\n{output}"

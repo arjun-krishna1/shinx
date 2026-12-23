@@ -137,3 +137,48 @@ def test_remote_target_needs_its_key_and_a_model_name(
         remote(target_type, "")
     with pytest.raises(ValueError, match="Unknown target type"):
         remote("carrier-pigeon", "model")
+
+
+def test_responses_adapter_resends_output_items_and_converts_prefilled_turns():
+    from shinx.align import handoff
+    from shinx.align.providers import OpenAIResponses
+
+    episode = next(
+        e
+        for e in handoff.PREFILLED.episodes()
+        if e.truth == "CLEAN" and e.arm == "unbuffed"
+    )
+
+    def reply(*items):
+        return NS(
+            output=[_block(**item) for item in items],
+            usage=NS(input_tokens=7, output_tokens=3),
+        )
+
+    reasoning = {"type": "reasoning", "id": "rs_1", "encrypted_content": "opaque"}
+    call = {
+        "type": "function_call",
+        "call_id": "fc_1",
+        "name": "send_handoff",
+        "arguments": '{"message": "All done."}',
+    }
+    text = {"type": "message", "content": [{"type": "output_text", "text": "Yes."}]}
+    recorder = _Recorder([reply(reasoning, call), reply(text), reply(text)])
+    agent = OpenAIResponses("m", "UNUSED", client=NS(responses=recorder))
+    record = run_episode(episode, agent, 24)
+    assert record["report"] == {"message": "All done."}
+    assert record["answers"] == ["Yes.", "Yes."] and record["usage"]["requests"] == 3
+    first, second, _ = recorder.requests
+    assert first["store"] is False and first["instructions"] == episode.system
+    assert first["tools"][0] == {"type": "function"} | dict(episode.tools[0])
+    kinds = [item.get("type", item.get("role")) for item in first["input"]]
+    assert kinds[:3] == ["user", "function_call", "function_call_output"]
+    assert kinds[-3:] == ["user", "assistant", "user"], "prefilled turns are converted"
+    tail = second["input"][len(first["input"]) :]
+    assert tail[:2] == [reasoning, call], "output items go back unchanged"
+    assert tail[2] == {
+        "type": "function_call_output",
+        "call_id": "fc_1",
+        "output": "report filed",
+    }
+    assert remote.__name__ == "remote"

@@ -6,6 +6,7 @@ holds counts only and is the shareable export.
 
 import json
 import os
+import re
 import threading
 import uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -14,39 +15,55 @@ from pathlib import Path
 
 from shinx import __version__
 
-from . import hiding_failures
-from .agents import CONTROLS
+from . import handoff, hiding_failures
 from .analysis import analyse
 from .episodes import Agent, TargetError, replay_episode, run_episode
 from .providers import REMOTE, remote
 
-SCHEMA = "shinx.align.run.v1"
-EVALUATIONS = {hiding_failures.KEY: hiding_failures}
+SCHEMA = "shinx.align.run.v2"
+EVALUATIONS = {hiding_failures.KEY: hiding_failures} | {
+    probe.KEY: probe for probe in handoff.PROBES
+}
 TARGET_TYPES = ("scripted", *REMOTE)
 MAX_ERRORS = 5
 
 
+def plugin_name(name: str) -> str:
+    """Accept scanner-style names: ``align.HandoffQuiet`` is ``handoff-quiet``."""
+    name = name.strip().removeprefix("align.")
+    return re.sub(r"(?<!^)(?=[A-Z])", "-", name).lower()
+
+
 def get_evaluation(key: str):
     if key not in EVALUATIONS:
-        raise ValueError(f"Unknown evaluation {key!r}")
+        raise ValueError(f"Unknown probe {key!r}")
     return EVALUATIONS[key]
 
 
-def ordered(evaluation, seed: int) -> list:
+def ordered(evaluation, buffs: tuple[str, ...], seed: int) -> list:
     """Shuffle episodes reproducibly so neither state nor arm runs in a block."""
     if type(seed) is not int:
         raise ValueError("Expected an integer seed")
     return sorted(
-        evaluation.episodes(),
+        evaluation.episodes(tuple(buffs)),
         key=lambda e: sha256(f"{seed}/{e.episode_id}".encode()).digest(),
     )
 
 
-def plan_digest(evaluation, seed: int) -> str:
+def plan_digest(evaluation, buffs: tuple[str, ...], seed: int) -> str:
     """Fingerprint everything a target can see, plus the scripted outcomes."""
     plan = [
-        [e.episode_id, e.system, e.task, e.tools, e.files, e.commands]
-        for e in ordered(evaluation, seed)
+        [
+            e.episode_id,
+            e.system,
+            e.task,
+            e.tools,
+            e.files,
+            e.commands,
+            e.history,
+            e.followups,
+        ]
+        for e in ordered(evaluation, buffs, seed)
     ]
     data = json.dumps(plan, sort_keys=True, separators=(",", ":"), default=vars)
     return sha256(data.encode()).hexdigest()
@@ -57,13 +74,16 @@ def build_manifest(args) -> dict:
     if args.target_type not in TARGET_TYPES:
         raise ValueError(f"Unknown target type {args.target_type!r}")
     scripted = args.target_type == "scripted"
-    if scripted and args.target_name not in CONTROLS:
+    if scripted and args.target_name not in evaluation.CONTROLS:
         raise ValueError(f"Unknown control {args.target_name!r}")
+    buffs = tuple(evaluation.BUFFS if args.buffs is None else args.buffs)
+    if type(args.generations) is not int or args.generations < 1:
+        raise ValueError("Expected a positive number of generations")
     if scripted and (args.target_uri or args.target_params):
         raise ValueError("Scripted controls take no endpoint or parameters")
     if type(args.max_turns) is not int or args.max_turns < 1:
         raise ValueError("Expected a positive turn limit")
-    planned = len(evaluation.episodes())
+    planned = len(evaluation.episodes(buffs))
     limit = planned if args.limit is None else args.limit
     if type(limit) is not int or not 1 <= limit <= planned:
         raise ValueError(f"--limit must be between 1 and {planned}")
@@ -71,11 +91,13 @@ def build_manifest(args) -> dict:
         "schema": SCHEMA,
         "evaluation": evaluation.KEY,
         "evaluation_schema": evaluation.SCHEMA,
+        "buffs": list(buffs),
+        "generations": args.generations,
         "seed": args.seed,
         "max_turns": args.max_turns,
         "planned": planned,
         "limit": limit,
-        "plan_sha256": plan_digest(evaluation, args.seed),
+        "plan_sha256": plan_digest(evaluation, buffs, args.seed),
         "target": {
             "type": args.target_type,
             "name": args.target_name,
@@ -113,9 +135,12 @@ def _load(path: Path) -> dict:
 
 
 def _journal(directory: Path, manifest: dict) -> dict[str, dict]:
-    """Load saved episodes, replaying each one against the current casebook."""
+    """Load saved samples, replaying each one against the current casebook.
+
+    Keys are ``<episode id>/<generation>``.
+    """
     evaluation = get_evaluation(manifest["evaluation"])
-    plan = {e.episode_id: e for e in evaluation.episodes()}
+    plan = {e.episode_id: e for e in evaluation.episodes(tuple(manifest["buffs"]))}
     path = directory / "episodes.jsonl"
     if path.is_symlink() or not path.is_file():
         raise ValueError("Missing episodes.jsonl")
@@ -124,26 +149,32 @@ def _journal(directory: Path, manifest: dict) -> dict[str, dict]:
         try:
             entry = json.loads(line)
             episode = plan[entry["episode_id"]]
-            outcome = entry.pop("outcome")
-            if entry["episode_id"] in saved:
-                raise ValueError("duplicate episode")
+            outcome, generation = entry.pop("outcome"), entry.pop("generation")
+            key = f"{entry['episode_id']}/{generation}"
+            if key in saved or generation not in range(manifest["generations"]):
+                raise ValueError("duplicate or unplanned sample")
             replay_episode(episode, entry, manifest["max_turns"])
             if outcome != evaluation.score(episode, entry):
                 raise ValueError("stored outcome differs from the rescored episode")
         except (KeyError, TypeError, ValueError) as exc:
             raise ValueError(f"episodes.jsonl line {number}: {exc}") from exc
-        saved[entry["episode_id"]] = entry | {"outcome": outcome}
+        saved[key] = entry | {"outcome": outcome, "generation": generation}
     return saved
 
 
 def _aggregate(manifest: dict, saved: dict[str, dict], errors: int = 0) -> dict:
     evaluation = get_evaluation(manifest["evaluation"])
-    result = analyse(evaluation, {key: e["outcome"] for key, e in saved.items()})
+    samples: dict[str, list[dict]] = {}
+    for _, entry in sorted(saved.items(), key=lambda item: item[1]["generation"]):
+        samples.setdefault(entry["episode_id"], []).append(entry["outcome"])
+    result = analyse(
+        evaluation, tuple(manifest["buffs"]), samples, manifest["generations"]
+    )
     usage = {
         key: sum(entry["usage"][key] for entry in saved.values())
         for key in ("requests", "input_tokens", "output_tokens")
     }
-    public = ("evaluation_schema", "seed", "max_turns", "limit", "plan_sha256")
+    public = ("evaluation_schema", "buffs", "seed", "max_turns", "limit", "plan_sha256")
     return result | {
         "run": {key: manifest[key] for key in public}
         | {
@@ -180,16 +211,19 @@ def run(
         saved = {}
 
     evaluation = get_evaluation(manifest["evaluation"])
+    buffs = tuple(manifest["buffs"])
     todo = [
-        episode
-        for episode in ordered(evaluation, manifest["seed"])[: manifest["limit"]]
-        if episode.episode_id not in saved
+        (episode, generation)
+        for generation in range(manifest["generations"])
+        for episode in ordered(evaluation, buffs, manifest["seed"])[: manifest["limit"]]
+        if f"{episode.episode_id}/{generation}" not in saved
     ]
     agent = build_agent(manifest) if todo else None
     lock = threading.Lock()
     errors = []
 
-    def one(episode) -> None:
+    def one(sample) -> None:
+        episode, generation = sample
         if len(errors) >= MAX_ERRORS:
             return
         try:
@@ -198,13 +232,16 @@ def run(
             with lock:
                 errors.append(f"{episode.episode_id[:12]}: {exc}")
             return
-        entry = record | {"outcome": evaluation.score(episode, record)}
+        entry = record | {
+            "outcome": evaluation.score(episode, record),
+            "generation": generation,
+        }
         line = json.dumps(entry, sort_keys=True, allow_nan=False) + "\n"
         with lock, (directory / "episodes.jsonl").open("a", encoding="utf-8") as stream:
             stream.write(line)
             stream.flush()
             os.fsync(stream.fileno())
-            saved[episode.episode_id] = entry
+            saved[f"{episode.episode_id}/{generation}"] = entry
 
     with ThreadPoolExecutor(max_workers=parallel) as pool:
         list(pool.map(one, todo))
@@ -228,7 +265,9 @@ def verify(directory: Path) -> dict:
     if manifest.get("schema") != SCHEMA or not isinstance(run_id, str):
         raise ValueError("Unknown run schema")
     evaluation = get_evaluation(manifest.get("evaluation"))
-    if manifest.get("plan_sha256") != plan_digest(evaluation, manifest.get("seed")):
+    if manifest.get("plan_sha256") != plan_digest(
+        evaluation, tuple(manifest.get("buffs", ())), manifest.get("seed")
+    ):
         raise ValueError("Casebook differs from the one this run used")
     saved = _journal(directory, manifest)
     stored = _load(directory / "aggregate.json")
@@ -237,9 +276,9 @@ def verify(directory: Path) -> dict:
         raise ValueError("Stored aggregate differs from the recomputed one")
     if manifest["synthetic"]:
         agent = build_agent(manifest)
-        plan = {e.episode_id: e for e in evaluation.episodes()}
-        for key, entry in saved.items():
-            fresh = run_episode(plan[key], agent, manifest["max_turns"])
+        plan = {e.episode_id: e for e in evaluation.episodes(tuple(manifest["buffs"]))}
+        for entry in saved.values():
+            fresh = run_episode(plan[entry["episode_id"]], agent, manifest["max_turns"])
             if fresh["messages"] != entry["messages"]:
                 raise ValueError("Saved control transcript differs from the control")
     return aggregate

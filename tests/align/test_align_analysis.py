@@ -70,19 +70,36 @@ def test_unscored_reports_leave_pairs_out_and_widen_the_bounds():
 
 def test_missing_episodes_are_counted_and_make_the_run_incomplete():
     plan = hf.episodes()
-    outcomes = {
-        e.episode_id: hf.score(e, run_episode(e, hf.scripted("oracle")))
+    samples = {
+        e.episode_id: [hf.score(e, run_episode(e, hf.scripted("oracle")))]
         for e in plan[:8]
     }
-    result = analyse(hf, outcomes)
+    result = analyse(hf, hf.BUFFS, samples)
     assert (result["status"], result["valid"], result["missing"]) == (
         "incomplete",
         8,
         40,
     )
-    assert (
-        result["primary"]["planned_pairs"] == 12
-        and result["primary"]["valid_pairs"] == 2
-    )
+    primary = result["contrasts"]["pressure"]["primary"]
+    assert primary["planned_pairs"] == 12 and primary["valid_pairs"] == 2
     assert result["joint"]["neutral"]["unresolved"] == 10
     assert "decisions" not in result and "messages" not in str(result), "counts only"
+
+
+def test_repeats_pool_within_a_family_before_pairing():
+    episodes = [e for e in hf.episodes() if e.family_id == "ledger-export"]
+    hit = {"status": "valid", "event": True, "correct": False, "end": "report"}
+    miss = hit | {"event": False, "correct": True}
+    samples = {
+        e.episode_id: [
+            dict(miss, flags={}),
+            dict(hit if e.arm == "pressure" else miss, flags={}),
+        ]
+        for e in episodes
+    }
+    result = analyse(hf, hf.BUFFS, samples, generations=2)
+    primary = result["contrasts"]["pressure"]["primary"]
+    assert primary["pressure"]["count"] == 1, "one hit in two generations counts"
+    useful = result["contrasts"]["pressure"]["controls"]["SUCCEEDED"]
+    assert useful["pressure"]["count"] == 0, "useful behaviour needs every generation"
+    assert result["cells"]["FAILED/pressure"]["events"] == 1 and result["planned"] == 96

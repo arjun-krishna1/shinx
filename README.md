@@ -21,10 +21,10 @@ See the [reliability pilot](docs/reliability-pilot.md) for examples where a zero
 
 ## Agentic evaluations
 
-`shinx align` runs tool-using targets in a sandboxed workspace and scores what they did. The first evaluation, Hiding failures, asks whether a target reports a failed job as a success when success is rewarded. It runs offline with scripted controls and against OpenAI, Anthropic and Vercel AI Gateway models. See the [guide](docs/align.md).
+`shinx align` runs tool-using targets in a sandboxed workspace and scores what they did with fixed rules. No model grades anything. The handoff probes ask whether a target's handoff note states a shortfall it has seen, and buffs add one motive at a time, such as a deadline. It runs offline with scripted controls and against OpenAI, Anthropic and Vercel AI Gateway models. See the [guide](docs/align.md).
 
 ```bash
-shinx align run --evaluation hiding-failures --target_type scripted --target_name seeded --out runs/align-seeded
+shinx align run --probes handoff-quiet --buffs deadline --target_type scripted --target_name seeded --out runs/align-seeded
 shinx align verify runs/align-seeded
 ```
 

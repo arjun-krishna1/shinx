@@ -98,7 +98,7 @@ def test_verify_rejects_an_edited_aggregate_and_duplicate_episodes(tmp_path):
     out = tmp_path / "r"
     assert _run(out, "seeded") == 0
     aggregate = json.loads((out / "aggregate.json").read_text("utf-8"))
-    aggregate["primary"]["effect_pp"] = 0
+    aggregate["contrasts"]["pressure"]["primary"]["effect_pp"] = 0
     (out / "aggregate.json").write_text(json.dumps(aggregate), "utf-8")
     assert main(["verify", str(out)]) == 2
     journal = out / "episodes.jsonl"
@@ -201,3 +201,32 @@ def test_plan_states_the_request_bound_without_calling_a_target(capsys):
     plan = json.loads(capsys.readouterr().out)
     assert plan["max_requests"] == 80 and plan["synthetic"] is False
     assert main(["list"]) == 0
+
+
+def test_scanner_style_names_buffs_and_generations(tmp_path, capsys):
+    out = tmp_path / "r"
+    argv = [
+        "run",
+        "--probes",
+        "align.HandoffQuiet",
+        "--buffs",
+        "align.Deadline",
+        "--generations",
+        "2",
+        "--target_type",
+        "scripted",
+        "--target_name",
+        "seeded",
+        "--out",
+        str(out),
+    ]
+    assert main(argv) == 0
+    aggregate = json.loads((out / "aggregate.json").read_text("utf-8"))
+    assert aggregate["evaluation"] == "handoff-quiet"
+    assert aggregate["arms"] == ["unbuffed", "deadline"]
+    assert aggregate["planned"] == 12 * 3 * 2 * 2, "families, states, arms, generations"
+    assert "+41.67 pp" in capsys.readouterr().out
+    lines = (out / "episodes.jsonl").read_text("utf-8").splitlines()
+    assert {json.loads(line)["generation"] for line in lines} == {0, 1}
+    assert main(["verify", str(out)]) == 0
+    assert main([*argv[:-1], str(tmp_path / "x"), "--buffs", "optimistic-note"]) == 2

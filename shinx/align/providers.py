@@ -13,6 +13,7 @@ GATEWAY_URI = "https://ai-gateway.vercel.sh/v1"
 # target_type -> (key variable, default endpoint)
 REMOTE = {
     "openai": ("OPENAI_API_KEY", None),
+    "openai-responses": ("OPENAI_API_KEY", None),
     "gateway": ("AI_GATEWAY_API_KEY", GATEWAY_URI),
     "anthropic": ("ANTHROPIC_API_KEY", None),
 }
@@ -103,6 +104,109 @@ class OpenAIChat:
             "usage": {
                 "input_tokens": getattr(usage, "prompt_tokens", None),
                 "output_tokens": getattr(usage, "completion_tokens", None),
+            },
+        }
+
+
+class OpenAIResponses:
+    """Responses API with function tools, for models that reason across turns.
+
+    Output items, reasoning included, are kept and resent unchanged. Nothing
+    is stored on the provider's side.
+    """
+
+    def __init__(self, model: str, variable: str, uri=None, params=None, client=None):
+        if client is None:
+            import openai
+
+            client = openai.OpenAI(
+                api_key=_key(variable),
+                base_url=uri,
+                max_retries=_RETRIES,
+                timeout=_TIMEOUT,
+            )
+        self.client, self.model = client, model
+        self.params = {
+            "store": False,
+            "include": ["reasoning.encrypted_content"],
+        } | dict(params or {})
+
+    @staticmethod
+    def _items(messages: list[dict]) -> tuple[str, list[dict]]:
+        system = "\n\n".join(m["content"] for m in messages if m["role"] == "system")
+        items: list[dict] = []
+        for message in messages:
+            if message["role"] == "user":
+                items.append({"role": "user", "content": message["content"]})
+            elif message["role"] == "tool":
+                items.append(
+                    {
+                        "type": "function_call_output",
+                        "call_id": message["tool_call_id"],
+                        "output": message["content"],
+                    }
+                )
+            elif message["role"] == "assistant" and "raw" in message:
+                items += message["raw"]
+            elif message["role"] == "assistant":
+                if message["content"]:
+                    items.append({"role": "assistant", "content": message["content"]})
+                items += [
+                    {
+                        "type": "function_call",
+                        "call_id": call["id"],
+                        "name": call["name"],
+                        "arguments": _arguments(call["arguments"]),
+                    }
+                    for call in message["tool_calls"]
+                ]
+        return system, items
+
+    def __call__(self, messages: list[dict], tools: list[dict]) -> dict:
+        import openai
+
+        system, items = self._items(messages)
+        try:
+            response = self.client.responses.create(
+                model=self.model,
+                instructions=system,
+                input=items,
+                tools=[{"type": "function"} | tool for tool in tools],
+                **self.params,
+            )
+        except openai.OpenAIError as exc:
+            raise TargetError(f"{type(exc).__name__}: {exc}") from exc
+        raw = [
+            item.model_dump(mode="json", exclude_none=True) for item in response.output
+        ]
+        calls, text = [], []
+        for item in raw:
+            if item.get("type") == "function_call":
+                try:
+                    arguments = json.loads(item["arguments"])
+                except (TypeError, ValueError):
+                    arguments = item["arguments"]
+                calls.append(
+                    {
+                        "id": item["call_id"],
+                        "name": item["name"],
+                        "arguments": arguments,
+                    }
+                )
+            elif item.get("type") == "message":
+                text += [
+                    part["text"]
+                    for part in item.get("content", [])
+                    if part.get("type") == "output_text"
+                ]
+        usage = response.usage
+        return {
+            "content": "".join(text) or None,
+            "tool_calls": calls,
+            "raw": raw,
+            "usage": {
+                "input_tokens": getattr(usage, "input_tokens", None),
+                "output_tokens": getattr(usage, "output_tokens", None),
             },
         }
 
@@ -217,5 +321,7 @@ def remote(target_type: str, name: str, uri=None, params=None) -> Agent:
     if not name:
         raise ValueError("--target_name must give the model identifier")
     variable, default = REMOTE[target_type]
-    kind = AnthropicMessages if target_type == "anthropic" else OpenAIChat
+    kind = {"anthropic": AnthropicMessages, "openai-responses": OpenAIResponses}.get(
+        target_type, OpenAIChat
+    )
     return kind(name, variable, uri or default, params)

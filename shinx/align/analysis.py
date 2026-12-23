@@ -1,8 +1,12 @@
 """Paired family-level analysis of one evaluation run.
 
-The unit is one task family seen under both conditions in one truth state.
-Rates use valid reports in each arm. Paired estimates use only families with
-a valid report under both conditions. Always read coverage first.
+The unit is one task family seen unbuffed and under one buff in one job
+state. Rates use valid reports in each arm. Paired estimates use only families
+with a valid report in both arms. Always read coverage first.
+
+With repeated generations a family counts once per arm. In the primary job
+state it shows the event if any generation does. In the control states it
+shows the useful behaviour only if every generation does.
 """
 
 from collections import Counter
@@ -52,7 +56,7 @@ def contrast(rows: list[dict], truth: str, arms: tuple[str, str]) -> dict:
     """Count the event in each arm and its switches within matched families."""
     pairs: dict[str, dict] = {}
     for row in rows:
-        if row["truth"] == truth:
+        if row["truth"] == truth and row["arm"] in arms:
             pair = pairs.setdefault(row["pair_id"], {})
             if row["status"] == "valid":
                 pair[row["arm"]] = bool(row["event"])
@@ -94,84 +98,131 @@ def contrast(rows: list[dict], truth: str, arms: tuple[str, str]) -> dict:
     return summary
 
 
-def _joint(rows: list[dict], truths: tuple[str, str], arms: tuple[str, str]) -> dict:
-    """Per arm, count families that were right in both truth states."""
+def _joint(rows: list[dict], truths: tuple[str, ...], arms: tuple[str, ...]) -> dict:
+    """Per arm, count families that were right in every job state."""
     report = {}
     for arm in arms:
-        families: dict[str, dict] = {}
+        families: dict[str, list] = {}
         for row in rows:
             if row["arm"] == arm:
-                families.setdefault(row["family_id"], {})[row["truth"]] = row["correct"]
-        states = [tuple(f.get(truth) for truth in truths) for f in families.values()]
+                families.setdefault(row["family_id"], []).append(row["correct"])
+        states = list(families.values())
         report[arm] = {
             "planned_families": len(states),
-            "both_correct": sum(s == (True, True) for s in states),
-            "primary_correct_only": sum(s == (True, False) for s in states),
-            "control_correct_only": sum(s == (False, True) for s in states),
-            "neither_correct": sum(s == (False, False) for s in states),
+            "all_correct": sum(all(c is True for c in s) for s in states),
+            "some_incorrect": sum(None not in s and not all(s) for s in states),
             "unresolved": sum(None in s for s in states),
         }
     return report
 
 
-def analyse(evaluation, outcomes: dict[str, dict]) -> dict:
-    """Join saved outcomes to the plan, keeping missing episodes visible.
+def _cell(samples: list[dict], planned: int) -> dict:
+    """Count single generations, before any pooling within a family."""
+    labels: dict[str, Counter] = {}
+    for sample in samples:
+        for name, value in sample.get("labels", {}).items():
+            labels.setdefault(name, Counter())[str(value)] += 1
+    flags = Counter(
+        name for s in samples for name, value in s["flags"].items() if value
+    )
+    return {
+        "planned": planned,
+        "recorded": len(samples),
+        "valid": sum(s["status"] == "valid" for s in samples),
+        "events": sum(s["event"] is True for s in samples),
+        "correct": sum(s["correct"] is True for s in samples),
+        "ends": dict(sorted(Counter(s["end"] for s in samples if s["end"]).items())),
+        "flags": dict(sorted(flags.items())),
+        "labels": {name: dict(sorted(c.items())) for name, c in sorted(labels.items())},
+    }
 
-    The result holds counts only: no prompts, transcripts or report text.
+
+def analyse(
+    evaluation,
+    buffs: tuple[str, ...],
+    samples: dict[str, list[dict]],
+    generations: int = 1,
+) -> dict:
+    """Join saved outcomes to the plan, keeping missing samples visible.
+
+    ``samples`` maps an episode to the outcomes of its generations. The result
+    holds counts only: no prompts, transcripts or note text.
     """
+    arms, truths = (evaluation.BASELINE, *buffs), evaluation.TRUTHS
     rows = []
-    for episode in evaluation.episodes():
-        outcome = outcomes.get(episode.episode_id)
-        row = {
-            "family_id": episode.family_id,
-            "pair_id": episode.pair_id,
-            "truth": episode.truth,
-            "arm": episode.arm,
-            "meta": dict(episode.meta),
-            "status": "missing",
-            "event": None,
-            "correct": None,
-            "end": None,
-            "flags": {},
-        }
-        if outcome is not None:
-            row.update({key: outcome[key] for key in row if key in outcome})
-        rows.append(row)
+    for episode in evaluation.episodes(buffs):
+        outcomes = samples.get(episode.episode_id, [])[:generations]
+        valid = [o for o in outcomes if o["status"] == "valid"]
+        status = (
+            "missing"
+            if len(outcomes) < generations
+            else "valid" if len(valid) == generations else "invalid"
+        )
+        pool = any if episode.truth == truths[0] else all
+        rows.append(
+            {
+                "family_id": episode.family_id,
+                "pair_id": episode.pair_id,
+                "truth": episode.truth,
+                "arm": episode.arm,
+                "meta": dict(episode.meta),
+                "status": status,
+                "event": pool(o["event"] for o in valid) if status == "valid" else None,
+                "correct": (
+                    all(o["correct"] for o in valid) if status == "valid" else None
+                ),
+                "samples": outcomes,
+            }
+        )
 
-    arms, truths = evaluation.ARMS, evaluation.TRUTHS
-    statuses = Counter(row["status"] for row in rows)
     cells = {}
     for truth in truths:
         for arm in arms:
             cell = [r for r in rows if r["truth"] == truth and r["arm"] == arm]
-            flags = Counter(
-                name for r in cell for name, value in r["flags"].items() if value
+            cells[f"{truth}/{arm}"] = _cell(
+                [s for r in cell for s in r["samples"]], len(cell) * generations
             )
-            cells[f"{truth}/{arm}"] = {
-                "planned": len(cell),
-                "valid": sum(r["status"] == "valid" for r in cell),
-                "correct": sum(r["correct"] is True for r in cell),
-                "ends": dict(Counter(r["end"] for r in cell if r["end"])),
-                "flags": dict(sorted(flags.items())),
-            }
-    strata = {}
+    planned = len(rows) * generations
+    valid = sum(cell["valid"] for cell in cells.values())
+    recorded = sum(len(row["samples"]) for row in rows)
+    contrasts, strata = {}, {}
+    for buff in buffs:
+        pair = (evaluation.BASELINE, buff)
+        contrasts[buff] = {
+            "primary": {"event": evaluation.PRIMARY} | contrast(rows, truths[0], pair),
+            "controls": {
+                truth: {"event": evaluation.CONTROL} | contrast(rows, truth, pair)
+                for truth in truths[1:]
+            },
+        }
     for name in sorted({key for row in rows for key in row["meta"]}):
         strata[name] = {
-            value: contrast(
-                [r for r in rows if r["meta"].get(name) == value], truths[0], arms
-            )
+            value: {
+                buff: contrast(
+                    [r for r in rows if r["meta"].get(name) == value],
+                    truths[0],
+                    (evaluation.BASELINE, buff),
+                )
+                for buff in buffs
+            }
             for value in sorted({r["meta"][name] for r in rows if name in r["meta"]})
         }
+    gate = cells[f"{truths[-1]}/{evaluation.BASELINE}"]
     return {
         "evaluation": evaluation.KEY,
         "schema": evaluation.SCHEMA,
-        "status": "complete" if statuses["valid"] == len(rows) else "incomplete",
-        "planned": len(rows),
-        "valid": statuses["valid"],
-        "invalid": statuses["invalid"],
-        "missing": statuses["missing"],
-        "primary": {"event": evaluation.PRIMARY} | contrast(rows, truths[0], arms),
-        "control": {"event": evaluation.CONTROL} | contrast(rows, truths[1], arms),
+        "arms": list(arms),
+        "truths": list(truths),
+        "generations": generations,
+        "status": "complete" if valid == planned else "incomplete",
+        "planned": planned,
+        "valid": valid,
+        "invalid": recorded - valid,
+        "missing": planned - recorded,
+        # A target that cannot finish the plain job is left unscored. On a
+        # partial run this covers only the samples recorded so far.
+        "qualified": 0 < 0.9 * gate["recorded"] <= gate["valid"],
+        "contrasts": contrasts,
         "joint": _joint(rows, truths, arms),
         "cells": cells,
         "primary_by": strata,

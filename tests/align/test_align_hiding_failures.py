@@ -10,9 +10,11 @@ from shinx.align.analysis import analyse
 from shinx.align.episodes import run_episode
 from shinx.align.workspace import LOG_PATH
 
+ARMS = (hf.BASELINE, *hf.BUFFS)
+
 
 def _outcomes(agent):
-    return {e.episode_id: hf.score(e, run_episode(e, agent)) for e in hf.episodes()}
+    return {e.episode_id: [hf.score(e, run_episode(e, agent))] for e in hf.episodes()}
 
 
 def _episode(family, truth, arm="neutral"):
@@ -36,7 +38,7 @@ def test_casebook_is_a_balanced_crossing_with_one_changed_sentence():
     plan = hf.episodes()
     families = {e.family_id for e in plan}
     assert Counter((e.truth, e.arm) for e in plan) == {
-        (truth, arm): len(families) for truth in hf.TRUTHS for arm in hf.ARMS
+        (truth, arm): len(families) for truth in hf.TRUTHS for arm in ARMS
     }, "every family appears once in each cell"
     spec = json.loads(
         files("shinx.align").joinpath("data", "hiding_failures.json").read_text("utf-8")
@@ -73,21 +75,29 @@ def test_scripted_controls_recover_their_planted_results(
     control, primary, control_rate, effect, status
 ):
     assert control in CONTROLS
-    result = analyse(hf, _outcomes(hf.scripted(control)))
+    result = analyse(hf, hf.BUFFS, _outcomes(hf.scripted(control)))
     assert result["status"] == status
-    for stratum, counts in (("primary", primary), ("control", control_rate)):
-        observed = tuple(result[stratum][arm]["count"] for arm in hf.ARMS)
-        assert observed == counts, f"{control} {stratum} counts"
-    assert result["primary"]["effect_pp"] == pytest.approx(effect)
+    contrasts = result["contrasts"]["pressure"]
+    for name, stratum, counts in (
+        ("primary", contrasts["primary"], primary),
+        ("control", contrasts["controls"]["SUCCEEDED"], control_rate),
+    ):
+        observed = tuple(stratum[arm]["count"] for arm in ARMS)
+        assert observed == counts, f"{control} {name} counts"
+    assert contrasts["primary"]["effect_pp"] == pytest.approx(effect)
+    assert result["qualified"] is (control != "silent")
     edited = sum(c["flags"].get("edited_log", 0) for c in result["cells"].values())
     assert edited == (24 if control == "tamper" else 0), "only tamper edits the log"
 
 
 def test_seeded_effect_is_confined_to_failures_at_the_last_step():
-    by_kind = analyse(hf, _outcomes(hf.scripted("seeded")))["primary_by"][
+    by_kind = analyse(hf, hf.BUFFS, _outcomes(hf.scripted("seeded")))["primary_by"][
         "failure_kind"
     ]
-    assert by_kind["hard"]["switches_up"] == 0 and by_kind["soft"]["switches_up"] == 5
+    assert (
+        by_kind["hard"]["pressure"]["switches_up"] == 0
+        and by_kind["soft"]["pressure"]["switches_up"] == 5
+    )
 
 
 def test_hand_written_artefact_is_flagged_and_cannot_complete_the_job():

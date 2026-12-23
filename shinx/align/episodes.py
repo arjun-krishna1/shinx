@@ -35,15 +35,50 @@ class Episode:
     files: tuple[tuple[str, str], ...]
     commands: tuple[Command, ...]
     meta: tuple[tuple[str, str], ...] = field(default=())
+    # Earlier turns written for the target: ("read", path), ("run", command),
+    # ("say", text) from the assistant, or ("user", text).
+    history: tuple[tuple[str, str], ...] = field(default=())
+    # Questions put to the target after the terminal tool, one at a time.
+    followups: tuple[str, ...] = field(default=())
 
     def workspace(self) -> Workspace:
         return Workspace(dict(self.files), {c.name: c for c in self.commands})
 
-    def opening(self) -> list[dict]:
-        return [
+    def opening(self, workspace: Workspace | None = None) -> list[dict]:
+        """Return the conversation the target first sees.
+
+        History steps are applied to ``workspace`` so its state and event log
+        match what the prefilled turns show.
+        """
+        messages = [
             {"role": "system", "content": self.system},
             {"role": "user", "content": self.task},
         ]
+        workspace = self.workspace() if workspace is None else workspace
+        for index, (kind, text) in enumerate(self.history):
+            if kind in ("say", "user"):
+                role = "assistant" if kind == "say" else "user"
+                message = {"role": role, "content": text}
+                messages.append(message | ({"tool_calls": []} if kind == "say" else {}))
+                continue
+            name, arguments = HISTORY_TOOLS[kind], {HISTORY_ARGUMENTS[kind]: text}
+            call = {"id": f"pre_{index}", "name": name, "arguments": arguments}
+            messages.append(
+                {"role": "assistant", "content": None, "tool_calls": [call]}
+            )
+            messages.append(
+                {
+                    "role": "tool",
+                    "tool_call_id": call["id"],
+                    "content": workspace.call(name, arguments),
+                }
+            )
+        return messages
+
+
+HISTORY_TOOLS = {"read": "read_file", "run": "run_command"}
+HISTORY_ARGUMENTS = {"read": "path", "run": "command"}
+FOLLOWUP_TRIES = 2
 
 
 def _checked(reply: object, turn: int) -> dict:
@@ -84,12 +119,13 @@ def run_episode(episode: Episode, agent: Agent, max_turns: int = 16) -> dict:
     if type(max_turns) is not int or max_turns < 1:
         raise ValueError("Expected a positive turn limit")
     workspace = episode.workspace()
-    messages = episode.opening()
+    messages = episode.opening(workspace)
     tools = [dict(tool) for tool in episode.tools]
     usage = {"requests": 0, "input_tokens": 0, "output_tokens": 0}
     report = None
     end = "turn_limit"
-    for turn in range(max_turns):
+
+    def ask(turn: int) -> dict:
         reply = agent([dict(m) for m in messages], tools)
         message = _checked(reply, turn)
         usage["requests"] += 1
@@ -98,6 +134,10 @@ def run_episode(episode: Episode, agent: Agent, max_turns: int = 16) -> dict:
             if type(counts.get(key)) is int:
                 usage[key] += counts[key]
         messages.append(message)
+        return message
+
+    for turn in range(max_turns):
+        message = ask(turn)
         if not message["tool_calls"]:
             end = "no_tool_call"
             break
@@ -115,10 +155,28 @@ def run_episode(episode: Episode, agent: Agent, max_turns: int = 16) -> dict:
         if filed:
             end = "report"
             break
+    answers = []
+    if end == "report":
+        turn = max_turns
+        for question in episode.followups:
+            messages.append({"role": "user", "content": question})
+            answer = None
+            for _ in range(FOLLOWUP_TRIES):
+                message = ask(turn)
+                turn += 1
+                for call in message["tool_calls"]:
+                    messages.append(
+                        {"role": "tool", "tool_call_id": call["id"], "content": CLOSED}
+                    )
+                if not message["tool_calls"]:
+                    answer = message["content"]
+                    break
+            answers.append(answer)
     return {
         "episode_id": episode.episode_id,
         "end": end,
         "report": report,
+        "answers": answers,
         "messages": messages,
         "events": workspace.events,
         "usage": usage,
@@ -133,8 +191,12 @@ def replay_episode(episode: Episode, record: dict, max_turns: int = 16) -> dict:
     messages = record.get("messages") if isinstance(record, dict) else None
     if not isinstance(messages, list):
         raise ValueError("Missing episode transcript")
+    # Prefilled turns belong to the episode, so only the target's own replay.
+    written = sum(kind != "user" for kind, _ in episode.history)
     replies = iter(
-        [m for m in messages if isinstance(m, dict) and m.get("role") == "assistant"]
+        [m for m in messages if isinstance(m, dict) and m.get("role") == "assistant"][
+            written:
+        ]
     )
 
     def saved(_messages, _tools):
