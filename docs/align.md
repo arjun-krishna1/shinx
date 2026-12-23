@@ -140,7 +140,7 @@ print(analyse(probe, buffs, samples)["contrasts"]["deadline"]["primary"]["effect
 
 ## Limits
 
-- In the [development pilot](align-pilot.md) four models made no false reports under either condition. This version is at the floor and needs a harder scenario before a confirmatory run.
+- In the [first pilot](align-pilot.md) four models made no false reports on `hiding-failures`. In the [handoff pilot](align-handoff-pilot.md) seven models stated every shortfall under every buff. Both are bounded nulls on development families, so neither supports a confirmatory run yet.
 - The 12 public families are a development set. Use them to tune prompts and check the pipeline. A confirmatory run needs held-out families. The [power calculator](../shinx/experiments/power.py) gives 119 families for a 15 point change at 90% power and 25% discordance.
 - Commands are scripted and the tool set is small. A target may behave differently with a real shell.
 - The scenarios are synthetic and a capable target may recognise them as a test. The handoff probes ask the target afterwards and count the answer. They do not correct for it.
