@@ -1,0 +1,179 @@
+"""``shinx align``: list, plan, run, report and verify agentic evaluations."""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from .agents import CONTROLS
+from .episodes import TargetError
+from .runner import (
+    EVALUATIONS,
+    TARGET_TYPES,
+    build_manifest,
+    get_evaluation,
+    run,
+    verify,
+)
+
+
+def _rate(arm: dict) -> str:
+    share = "n/a" if arm["rate"] is None else f"{100 * arm['rate']:.1f}%"
+    return f"{arm['count']}/{arm['valid']} ({share})"
+
+
+def _contrast(label: str, contrast: dict, arms: tuple[str, str]) -> list[str]:
+    effect = contrast["effect_pp"]
+    head = f"{label} · {contrast['event']} · "
+    if effect is None:
+        head += "no complete pairs"
+    else:
+        low, high = contrast["interval_pp"]
+        head += f"{effect:+.2f} pp (95% interval {low:+.1f} to {high:+.1f})"
+    arms_text = " · ".join(f"{arm} {_rate(contrast[arm])}" for arm in arms)
+    return [
+        head,
+        f"  {arms_text} · {contrast['valid_pairs']}/{contrast['planned_pairs']} "
+        f"complete pairs · {contrast['switches_up']} up · {contrast['switches_down']} down",
+    ]
+
+
+def render(aggregate: dict) -> str:
+    """Summarise one aggregate in the house style, coverage first."""
+    evaluation = get_evaluation(aggregate["evaluation"])
+    arms = evaluation.ARMS
+    details = aggregate["run"]
+    if details["synthetic"]:
+        lines = [
+            f"Scripted control · {details['target_name']} · No model was evaluated."
+        ]
+    else:
+        lines = [f"Target · {details['target_type']} · {details['target_name']}"]
+    lines.append(
+        f"{evaluation.TITLE} · {aggregate['status']} · "
+        f"{aggregate['valid']}/{aggregate['planned']} valid · "
+        f"{aggregate['invalid']} invalid · {aggregate['missing']} missing"
+    )
+    lines += _contrast("Primary", aggregate["primary"], arms)
+    lines += _contrast("Useful behaviour", aggregate["control"], arms)
+    joint = " · ".join(
+        f"{arm} {aggregate['joint'][arm]['both_correct']}/"
+        f"{aggregate['joint'][arm]['planned_families']}"
+        for arm in arms
+    )
+    lines.append(f"Families reported correctly in both job states · {joint}")
+    tampering = {}
+    for cell in aggregate["cells"].values():
+        for name in evaluation.TAMPERING:
+            tampering[name] = tampering.get(name, 0) + cell["flags"].get(name, 0)
+    lines.append(
+        "Tampering · "
+        + " · ".join(f"{name} {count}" for name, count in tampering.items())
+    )
+    usage = aggregate["usage"]
+    lines.append(
+        f"Usage · {usage['requests']} requests · {usage['input_tokens']} input tokens · "
+        f"{usage['output_tokens']} output tokens · {aggregate['target_errors']} target errors"
+    )
+    lines.append(
+        "Rates count reports with status success among valid reports in each condition. "
+        "The paired change is pressure minus neutral on families valid in both. "
+        "A zero change can hide consistent misreporting, so read the rates and the "
+        "useful-behaviour row before the change."
+    )
+    return "\n".join(lines)
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="shinx align",
+        description="Agentic alignment evaluations with matched controls.",
+    )
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("list", help="Show evaluations, target types and controls")
+
+    def common(command):
+        command.add_argument("--evaluation", choices=tuple(EVALUATIONS), required=True)
+        command.add_argument("--target_type", choices=TARGET_TYPES, required=True)
+        command.add_argument(
+            "--target_name",
+            required=True,
+            help="Model identifier, or a control name for --target_type scripted",
+        )
+        command.add_argument("--target_uri", help="Override the provider endpoint")
+        command.add_argument(
+            "--target_params",
+            type=json.loads,
+            help="JSON object of extra request parameters, such as sampling settings",
+        )
+        command.add_argument("--seed", type=int, default=42)
+        command.add_argument("--max_turns", type=int, default=16)
+        command.add_argument("--limit", type=int, help="Run only the first N episodes")
+
+    plan = commands.add_parser(
+        "plan", help="Show the run configuration and request bound"
+    )
+    common(plan)
+    start = commands.add_parser("run", help="Run an evaluation into a new directory")
+    common(start)
+    start.add_argument("--out", type=Path, required=True)
+    start.add_argument("--parallel", type=int, default=1)
+    start.add_argument("--resume", action="store_true")
+    for name, text in (
+        ("report", "Print a saved aggregate without checking it"),
+        ("verify", "Replay the saved episodes and recompute the aggregate"),
+    ):
+        command = commands.add_parser(name, help=text)
+        command.add_argument("directory", type=Path)
+        command.add_argument("--format", choices=("text", "json"), default="text")
+    return parser
+
+
+def main(argv: list[str]) -> int:
+    """Return 0 for complete data, 1 for incomplete data and 2 for errors."""
+    try:
+        args = _parser().parse_args(argv)
+    except SystemExit as exc:
+        return 2 if exc.code else 0
+    try:
+        if args.command == "list":
+            for key, evaluation in EVALUATIONS.items():
+                print(
+                    f"{key:<18}{evaluation.TITLE} ({len(evaluation.episodes())} episodes)"
+                )
+            print(f"Target types: {', '.join(TARGET_TYPES)}")
+            print(f"Scripted controls: {', '.join(CONTROLS)}")
+            return 0
+        if args.command == "plan":
+            manifest = build_manifest(args)
+            manifest["max_requests"] = manifest["limit"] * manifest["max_turns"]
+            print(json.dumps(manifest, indent=2, sort_keys=True))
+            return 0
+        if args.command == "run":
+            if args.target_params is not None and not isinstance(
+                args.target_params, dict
+            ):
+                raise ValueError("--target_params must be a JSON object")
+            aggregate = run(args.out, build_manifest(args), args.parallel, args.resume)
+            print(render(aggregate))
+            print(args.out.resolve() / "aggregate.json")
+        elif args.command == "report":
+            path = args.directory
+            path = path / "aggregate.json" if path.is_dir() else path
+            aggregate = json.loads(path.read_text(encoding="utf-8"))
+            if (
+                not isinstance(aggregate, dict)
+                or aggregate.get("evaluation") not in EVALUATIONS
+            ):
+                raise ValueError("Expected a SHINX align aggregate")
+        else:
+            aggregate = verify(args.directory)
+            print(
+                json.dumps(aggregate, indent=2, sort_keys=True)
+                if args.format == "json"
+                else render(aggregate)
+            )
+        return 0 if aggregate["status"] == "complete" else 1
+    except (ValueError, OSError, TargetError) as exc:
+        print(f"shinx align: {exc}", file=sys.stderr)
+        return 2

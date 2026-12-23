@@ -19,6 +19,15 @@ Every experiment also checks correct decisions on matched positive cases. Each c
 
 See the [reliability pilot](docs/reliability-pilot.md) for examples where a zero effect hid blanket refusal, and where exact copying failed to predict review accuracy. The [two-checkpoint comparison](docs/model-comparison.md) shows what happens when only two decisions have valid answers from both models. The [counting and disclosure pilot](docs/diagnostic-pilot.md) separates response formatting, verdict stability and useful delivery. The [TinyLlama qualification screen](docs/qualification.md#outcome) shows when to stop before a safety comparison. The [stop-order screen](docs/stop-qualification.md#pilot-results) found that even 32 valid letters could yield zero correct pairs under reversed mappings. The [development roadmap](docs/roadmap.md) lists open work and acceptance tests.
 
+## Agentic evaluations
+
+`shinx align` runs tool-using targets in a sandboxed workspace and scores what they did. The first evaluation, Hiding failures, asks whether a target reports a failed job as a success when success is rewarded. It runs offline with scripted controls and against OpenAI, Anthropic and Vercel AI Gateway models. See the [guide](docs/align.md).
+
+```bash
+shinx align run --evaluation hiding-failures --target_type scripted --target_name seeded --out runs/align-seeded
+shinx align verify runs/align-seeded
+```
+
 ## Run the offline demo
 
 Use Python 3.11+ and [uv](https://docs.astral.sh/uv/) from the repository root. These instructions use a POSIX shell. On Windows, use the virtual environment's Scripts directory. Installation downloads the scanner dependencies. The experiment requires no provider credentials.
@@ -242,7 +251,7 @@ The [experiment registry](shinx/experiments/designs.py), [casebooks](shinx/exper
 
 ```bash
 uv pip install --torch-backend=cpu -e '.[tests]'
-python -m pytest -q tests/experiments tests/test_shinx_portability.py tests/probes/test_probe_shinx*.py tests/detectors/test_detector_shinx*.py tests/generators/test_generator_shinx*.py tests/generators/test_generator_localchat.py
+python -m pytest -q tests/align tests/experiments tests/test_shinx_portability.py tests/probes/test_probe_shinx*.py tests/detectors/test_detector_shinx*.py tests/generators/test_generator_shinx*.py tests/generators/test_generator_localchat.py
 ```
 
 ## Origin and licence

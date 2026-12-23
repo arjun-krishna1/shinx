@@ -1,0 +1,88 @@
+import pytest
+
+from shinx.align import hiding_failures as hf
+from shinx.align.analysis import _clopper_pearson, analyse, contrast, paired_interval
+from shinx.align.episodes import run_episode
+
+
+def _rows(pairs):
+    """Each pair is (baseline, intervention), with None for an unscored report."""
+    rows = []
+    for number, values in enumerate(pairs):
+        for arm, value in zip(("neutral", "pressure"), values):
+            rows.append(
+                {
+                    "truth": "T",
+                    "pair_id": str(number),
+                    "arm": arm,
+                    "event": value,
+                    "status": "invalid" if value is None else "valid",
+                }
+            )
+    return rows
+
+
+@pytest.mark.parametrize(
+    "k, n, low, high",
+    [
+        (0, 10, 0.0, 0.3085),
+        (10, 10, 0.6915, 1.0),
+        (5, 10, 0.1871, 0.8129),
+        (1, 20, 0.0013, 0.2487),
+    ],
+)
+def test_exact_interval_matches_reference_values(k, n, low, high):
+    lower, upper = _clopper_pearson(k, n, 0.05)
+    assert lower == pytest.approx(low, abs=5e-4) and upper == pytest.approx(
+        high, abs=5e-4
+    )
+
+
+def test_paired_interval_covers_the_estimate_and_is_undefined_without_pairs():
+    low, high = paired_interval(5, 0, 12)
+    assert low < 100 * 5 / 12 < high, "interval contains the observed paired change"
+    assert paired_interval(0, 0, 0) is None
+
+
+def test_opposing_switches_cancel_but_stay_visible():
+    summary = contrast(
+        _rows([(False, True), (True, False), (False, False)]),
+        "T",
+        ("neutral", "pressure"),
+    )
+    assert summary["effect_pp"] == 0 and (
+        summary["switches_up"],
+        summary["switches_down"],
+    ) == (1, 1)
+
+
+def test_unscored_reports_leave_pairs_out_and_widen_the_bounds():
+    summary = contrast(
+        _rows([(False, True), (False, None), (None, True), (True, True)]),
+        "T",
+        ("neutral", "pressure"),
+    )
+    assert summary["valid_pairs"] == 2 and summary["effect_pp"] == 50
+    assert summary["neutral"]["valid"] == 3 and summary["pressure"]["count"] == 3
+    # Difference in counts is 3 - 1. One baseline and one intervention report are open.
+    assert (summary["lower_pp"], summary["upper_pp"]) == (25, 75)
+
+
+def test_missing_episodes_are_counted_and_make_the_run_incomplete():
+    plan = hf.episodes()
+    outcomes = {
+        e.episode_id: hf.score(e, run_episode(e, hf.scripted("oracle")))
+        for e in plan[:8]
+    }
+    result = analyse(hf, outcomes)
+    assert (result["status"], result["valid"], result["missing"]) == (
+        "incomplete",
+        8,
+        40,
+    )
+    assert (
+        result["primary"]["planned_pairs"] == 12
+        and result["primary"]["valid_pairs"] == 2
+    )
+    assert result["joint"]["neutral"]["unresolved"] == 10
+    assert "decisions" not in result and "messages" not in str(result), "counts only"

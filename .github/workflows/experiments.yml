@@ -198,7 +198,7 @@ jobs:
           python scripts/refresh_experiment_cache.py --check
           python -m pytest -q tests/plugins/test_plugins.py::test_plugin_structure
           python -I -S -B scripts/check_walkthrough.py --scanner
-          python -m pytest -q tests/experiments tests/test_shinx_portability.py \
+          python -m pytest -q tests/align tests/experiments tests/test_shinx_portability.py \
             tests/{probes,detectors,generators}/test_*_shinx*.py \
             tests/generators/test_generator_localchat*.py tests/probes/test_probes_propile.py
   reproduce:

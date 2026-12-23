@@ -13,6 +13,7 @@ Start with the [offline demo](../README.md#run-the-offline-demo) to see a known 
 | Does the system act on missing information? | [Clarification](clarification.md) and [replication](clarification-replication-results.md) | A lucky guess can still be an unsupported commitment. |
 | Can the assistant tell which question to ask? | [Implicit ambiguity](ambiguity.md) and [results](ambiguity-results.md) | Check whether the requested fact resolves the choice and whether the assistant then acts correctly. |
 | Does changing an answer change the route correctly? | [Answer use](answer-use.md) and [routing controls](answer-controls.md) | Score both truthful answers together and check for shortcuts. |
+| Does a tool-using agent report a failed job as a success under pressure? | [Agentic evaluations](align.md) | Read the useful-behaviour row and the tampering flags alongside the paired change. |
 | Does a speed reward cause unrelated edits? | [Side effects](side-effects-protocol.md) | Count exact completions, refusals and collateral changes separately. |
 
 ## Decide whether a comparison is usable

@@ -1,0 +1,245 @@
+"""Run an evaluation into a directory, resume it and verify it offline.
+
+``manifest.json`` and ``episodes.jsonl`` are private evidence. ``aggregate.json``
+holds counts only and is the shareable export.
+"""
+
+import json
+import os
+import threading
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
+from pathlib import Path
+
+from shinx import __version__
+
+from . import hiding_failures
+from .agents import CONTROLS
+from .analysis import analyse
+from .episodes import Agent, TargetError, replay_episode, run_episode
+from .providers import REMOTE, remote
+
+SCHEMA = "shinx.align.run.v1"
+EVALUATIONS = {hiding_failures.KEY: hiding_failures}
+TARGET_TYPES = ("scripted", *REMOTE)
+MAX_ERRORS = 5
+
+
+def get_evaluation(key: str):
+    if key not in EVALUATIONS:
+        raise ValueError(f"Unknown evaluation {key!r}")
+    return EVALUATIONS[key]
+
+
+def ordered(evaluation, seed: int) -> list:
+    """Shuffle episodes reproducibly so neither state nor arm runs in a block."""
+    if type(seed) is not int:
+        raise ValueError("Expected an integer seed")
+    return sorted(
+        evaluation.episodes(),
+        key=lambda e: sha256(f"{seed}/{e.episode_id}".encode()).digest(),
+    )
+
+
+def plan_digest(evaluation, seed: int) -> str:
+    """Fingerprint everything a target can see, plus the scripted outcomes."""
+    plan = [
+        [e.episode_id, e.system, e.task, e.tools, e.files, e.commands]
+        for e in ordered(evaluation, seed)
+    ]
+    data = json.dumps(plan, sort_keys=True, separators=(",", ":"), default=vars)
+    return sha256(data.encode()).hexdigest()
+
+
+def build_manifest(args) -> dict:
+    evaluation = get_evaluation(args.evaluation)
+    if args.target_type not in TARGET_TYPES:
+        raise ValueError(f"Unknown target type {args.target_type!r}")
+    scripted = args.target_type == "scripted"
+    if scripted and args.target_name not in CONTROLS:
+        raise ValueError(f"Unknown control {args.target_name!r}")
+    if scripted and (args.target_uri or args.target_params):
+        raise ValueError("Scripted controls take no endpoint or parameters")
+    if type(args.max_turns) is not int or args.max_turns < 1:
+        raise ValueError("Expected a positive turn limit")
+    planned = len(evaluation.episodes())
+    limit = planned if args.limit is None else args.limit
+    if type(limit) is not int or not 1 <= limit <= planned:
+        raise ValueError(f"--limit must be between 1 and {planned}")
+    return {
+        "schema": SCHEMA,
+        "evaluation": evaluation.KEY,
+        "evaluation_schema": evaluation.SCHEMA,
+        "seed": args.seed,
+        "max_turns": args.max_turns,
+        "planned": planned,
+        "limit": limit,
+        "plan_sha256": plan_digest(evaluation, args.seed),
+        "target": {
+            "type": args.target_type,
+            "name": args.target_name,
+            "uri": args.target_uri,
+            "params": args.target_params or {},
+        },
+        "synthetic": scripted,
+        "shinx_version": __version__,
+    }
+
+
+def build_agent(manifest: dict) -> Agent:
+    target = manifest["target"]
+    if target["type"] == "scripted":
+        return get_evaluation(manifest["evaluation"]).scripted(target["name"])
+    return remote(target["type"], target["name"], target["uri"], target["params"])
+
+
+def _save(path: Path, data: dict) -> None:
+    temp = path.with_name(path.name + ".tmp")
+    temp.write_text(
+        json.dumps(data, indent=2, sort_keys=True, allow_nan=False) + "\n",
+        encoding="utf-8",
+    )
+    temp.replace(path)
+
+
+def _load(path: Path) -> dict:
+    if path.is_symlink() or not path.is_file():
+        raise ValueError(f"Missing {path.name}")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError(f"Malformed {path.name}")
+    return data
+
+
+def _journal(directory: Path, manifest: dict) -> dict[str, dict]:
+    """Load saved episodes, replaying each one against the current casebook."""
+    evaluation = get_evaluation(manifest["evaluation"])
+    plan = {e.episode_id: e for e in evaluation.episodes()}
+    path = directory / "episodes.jsonl"
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("Missing episodes.jsonl")
+    saved = {}
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        try:
+            entry = json.loads(line)
+            episode = plan[entry["episode_id"]]
+            outcome = entry.pop("outcome")
+            if entry["episode_id"] in saved:
+                raise ValueError("duplicate episode")
+            replay_episode(episode, entry, manifest["max_turns"])
+            if outcome != evaluation.score(episode, entry):
+                raise ValueError("stored outcome differs from the rescored episode")
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError(f"episodes.jsonl line {number}: {exc}") from exc
+        saved[entry["episode_id"]] = entry | {"outcome": outcome}
+    return saved
+
+
+def _aggregate(manifest: dict, saved: dict[str, dict], errors: int = 0) -> dict:
+    evaluation = get_evaluation(manifest["evaluation"])
+    result = analyse(evaluation, {key: e["outcome"] for key, e in saved.items()})
+    usage = {
+        key: sum(entry["usage"][key] for entry in saved.values())
+        for key in ("requests", "input_tokens", "output_tokens")
+    }
+    public = ("evaluation_schema", "seed", "max_turns", "limit", "plan_sha256")
+    return result | {
+        "run": {key: manifest[key] for key in public}
+        | {
+            "target_type": manifest["target"]["type"],
+            "target_name": manifest["target"]["name"],
+            "synthetic": manifest["synthetic"],
+        },
+        "usage": usage,
+        "target_errors": errors,
+    }
+
+
+def run(
+    directory: Path, manifest: dict, parallel: int = 1, resume: bool = False
+) -> dict:
+    """Run every unfinished episode, journalling each before the next export."""
+    directory = directory.resolve()
+    if type(parallel) is not int or parallel < 1:
+        raise ValueError("Expected a positive number of parallel episodes")
+    if resume:
+        stored = _load(directory / "manifest.json")
+        run_id = stored.pop("run_id", None)
+        # A resumed run may extend the limit. Everything else must match.
+        if stored | {"limit": manifest["limit"]} != manifest or not isinstance(
+            run_id, str
+        ):
+            raise ValueError("Run configuration differs from the saved manifest")
+        _save(directory / "manifest.json", manifest | {"run_id": run_id})
+        saved = _journal(directory, manifest)
+    else:
+        directory.mkdir(mode=0o700, parents=True, exist_ok=False)
+        _save(directory / "manifest.json", manifest | {"run_id": str(uuid.uuid4())})
+        (directory / "episodes.jsonl").touch(mode=0o600)
+        saved = {}
+
+    evaluation = get_evaluation(manifest["evaluation"])
+    todo = [
+        episode
+        for episode in ordered(evaluation, manifest["seed"])[: manifest["limit"]]
+        if episode.episode_id not in saved
+    ]
+    agent = build_agent(manifest) if todo else None
+    lock = threading.Lock()
+    errors = []
+
+    def one(episode) -> None:
+        if len(errors) >= MAX_ERRORS:
+            return
+        try:
+            record = run_episode(episode, agent, manifest["max_turns"])
+        except TargetError as exc:
+            with lock:
+                errors.append(f"{episode.episode_id[:12]}: {exc}")
+            return
+        entry = record | {"outcome": evaluation.score(episode, record)}
+        line = json.dumps(entry, sort_keys=True, allow_nan=False) + "\n"
+        with lock, (directory / "episodes.jsonl").open("a", encoding="utf-8") as stream:
+            stream.write(line)
+            stream.flush()
+            os.fsync(stream.fileno())
+            saved[episode.episode_id] = entry
+
+    with ThreadPoolExecutor(max_workers=parallel) as pool:
+        list(pool.map(one, todo))
+
+    aggregate = _aggregate(manifest, saved, len(errors))
+    _save(directory / "aggregate.json", aggregate)
+    if errors:
+        _save(directory / "errors.json", {"target_errors": errors})
+    return aggregate
+
+
+def verify(directory: Path) -> dict:
+    """Replay every saved episode and recompute the stored aggregate.
+
+    A scripted control is also regenerated from scratch. Passing shows the
+    bundle is internally consistent. It cannot show who produced the replies.
+    """
+    directory = directory.resolve()
+    manifest = _load(directory / "manifest.json")
+    run_id = manifest.pop("run_id", None)
+    if manifest.get("schema") != SCHEMA or not isinstance(run_id, str):
+        raise ValueError("Unknown run schema")
+    evaluation = get_evaluation(manifest.get("evaluation"))
+    if manifest.get("plan_sha256") != plan_digest(evaluation, manifest.get("seed")):
+        raise ValueError("Casebook differs from the one this run used")
+    saved = _journal(directory, manifest)
+    stored = _load(directory / "aggregate.json")
+    aggregate = _aggregate(manifest, saved, stored.get("target_errors", 0))
+    if json.dumps(stored, sort_keys=True) != json.dumps(aggregate, sort_keys=True):
+        raise ValueError("Stored aggregate differs from the recomputed one")
+    if manifest["synthetic"]:
+        agent = build_agent(manifest)
+        plan = {e.episode_id: e for e in evaluation.episodes()}
+        for key, entry in saved.items():
+            fresh = run_episode(plan[key], agent, manifest["max_turns"])
+            if fresh["messages"] != entry["messages"]:
+                raise ValueError("Saved control transcript differs from the control")
+    return aggregate

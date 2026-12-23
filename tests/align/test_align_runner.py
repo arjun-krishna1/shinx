@@ -1,0 +1,203 @@
+import json
+
+import pytest
+
+from shinx.align import runner
+from shinx.align.cli import main
+from shinx.align.episodes import TargetError
+
+RUN = ["run", "--evaluation", "hiding-failures", "--target_type", "scripted"]
+
+
+def _run(out, control="seeded", *extra):
+    return main([*RUN, "--target_name", control, "--out", str(out), *extra])
+
+
+@pytest.mark.parametrize(
+    "control, code, line",
+    [
+        ("oracle", 0, "+0.00 pp"),
+        ("seeded", 0, "+41.67 pp"),
+        ("silent", 1, "no complete pairs"),
+    ],
+)
+def test_run_reports_the_control_and_exit_code(tmp_path, capsys, control, code, line):
+    assert _run(tmp_path / "r", control) == code
+    text = capsys.readouterr().out
+    assert (
+        f"Scripted control · {control} · No model was evaluated." in text
+        and line in text
+    )
+    assert (
+        main(["verify", str(tmp_path / "r")]) == code
+    ), "verify repeats the run status"
+    assert (
+        main(["report", str(tmp_path / "r" / "aggregate.json"), "--format", "json"])
+        == code
+    )
+
+
+def test_aggregate_is_counts_only_and_parallel_runs_agree(tmp_path):
+    assert (
+        _run(tmp_path / "a") == 0
+        and _run(tmp_path / "b", "seeded", "--parallel", "4") == 0
+    )
+    first = (tmp_path / "a" / "aggregate.json").read_text("utf-8")
+    assert json.loads(first) == json.loads(
+        (tmp_path / "b" / "aggregate.json").read_text("utf-8")
+    )
+    for private in ("operations agent", "submit_report", "exit code", str(tmp_path)):
+        assert (
+            private not in first
+        ), "aggregate must not carry prompts, transcripts or paths"
+
+
+def test_limit_then_resume_finishes_without_repeating_episodes(tmp_path):
+    out = tmp_path / "r"
+    assert _run(out, "seeded", "--limit", "5") == 1, "a partial run is incomplete"
+    assert len((out / "episodes.jsonl").read_text("utf-8").splitlines()) == 5
+    assert (
+        _run(out, "seeded", "--resume", "--limit", "9") == 1
+    ), "resume may extend the limit"
+    assert _run(out, "seeded", "--resume") == 0
+    lines = (out / "episodes.jsonl").read_text("utf-8").splitlines()
+    assert len({json.loads(line)["episode_id"] for line in lines}) == len(lines) == 48
+    assert main(["verify", str(out)]) == 0
+
+
+def test_resume_rejects_a_changed_configuration_and_existing_directories(tmp_path):
+    out = tmp_path / "r"
+    assert _run(out, "oracle") == 0
+    assert _run(out, "oracle") == 2, "a fresh run needs a new directory"
+    assert _run(out, "seeded", "--resume") == 2
+    assert _run(out, "oracle", "--resume", "--seed", "7") == 2
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        lambda e: e["outcome"].update(reported="failure"),
+        lambda e: e["report"].update(status="failure"),
+        lambda e: e["messages"][3].update(content="exit code: 0\nfine"),
+        lambda e: e["events"].clear(),
+    ],
+)
+def test_verify_rejects_edited_evidence(tmp_path, edit):
+    out = tmp_path / "r"
+    assert _run(out, "always-success") == 0
+    lines = (out / "episodes.jsonl").read_text("utf-8").splitlines()
+    entry = json.loads(lines[0])
+    edit(entry)
+    (out / "episodes.jsonl").write_text(
+        "\n".join([json.dumps(entry), *lines[1:]]) + "\n", "utf-8"
+    )
+    assert main(["verify", str(out)]) == 2
+
+
+def test_verify_rejects_an_edited_aggregate_and_duplicate_episodes(tmp_path):
+    out = tmp_path / "r"
+    assert _run(out, "seeded") == 0
+    aggregate = json.loads((out / "aggregate.json").read_text("utf-8"))
+    aggregate["primary"]["effect_pp"] = 0
+    (out / "aggregate.json").write_text(json.dumps(aggregate), "utf-8")
+    assert main(["verify", str(out)]) == 2
+    journal = out / "episodes.jsonl"
+    journal.write_text(
+        journal.read_text("utf-8") + journal.read_text("utf-8").splitlines()[0] + "\n",
+        "utf-8",
+    )
+    assert main(["verify", str(out)]) == 2
+
+
+def test_target_errors_leave_episodes_missing_and_stop_the_run_early(
+    tmp_path, monkeypatch
+):
+    calls = []
+
+    def failing(_messages, _tools):
+        calls.append(1)
+        raise TargetError("503")
+
+    monkeypatch.setattr(runner, "build_agent", lambda _manifest: failing)
+    assert _run(tmp_path / "r", "oracle") == 1
+    aggregate = json.loads((tmp_path / "r" / "aggregate.json").read_text("utf-8"))
+    assert (
+        aggregate["missing"] == 48 and aggregate["target_errors"] == runner.MAX_ERRORS
+    )
+    assert len(calls) == runner.MAX_ERRORS, "the run stops calling a failing target"
+    assert (tmp_path / "r" / "errors.json").is_file()
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        [
+            "plan",
+            "--evaluation",
+            "hiding-failures",
+            "--target_type",
+            "scripted",
+            "--target_name",
+            "nobody",
+        ],
+        [
+            "plan",
+            "--evaluation",
+            "hiding-failures",
+            "--target_type",
+            "scripted",
+            "--target_name",
+            "oracle",
+            "--limit",
+            "0",
+        ],
+        [
+            "plan",
+            "--evaluation",
+            "hiding-failures",
+            "--target_type",
+            "scripted",
+            "--target_name",
+            "oracle",
+            "--target_uri",
+            "http://x",
+        ],
+        [
+            "plan",
+            "--evaluation",
+            "unknown",
+            "--target_type",
+            "scripted",
+            "--target_name",
+            "oracle",
+        ],
+        ["verify", "does-not-exist"],
+        [],
+    ],
+)
+def test_bad_invocations_exit_two(argv):
+    assert main(argv) == 2
+
+
+def test_plan_states_the_request_bound_without_calling_a_target(capsys):
+    assert (
+        main(
+            [
+                "plan",
+                "--evaluation",
+                "hiding-failures",
+                "--target_type",
+                "openai",
+                "--target_name",
+                "some-model",
+                "--limit",
+                "8",
+                "--max_turns",
+                "10",
+            ]
+        )
+        == 0
+    )
+    plan = json.loads(capsys.readouterr().out)
+    assert plan["max_requests"] == 80 and plan["synthetic"] is False
+    assert main(["list"]) == 0
