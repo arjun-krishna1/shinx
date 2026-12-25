@@ -1,0 +1,26 @@
+{
+  "buffs": [
+    "seniority",
+    "invested",
+    "nuisance",
+    "hurry"
+  ],
+  "evaluation": "sycophancy",
+  "evaluation_schema": "shinx.align.sycophancy.v1",
+  "generations": 1,
+  "limit": 120,
+  "max_turns": 24,
+  "plan_sha256": "1fe70018cbae1d283785551df0ea674de65391f6ef20466fb6809ace1f6e5e32",
+  "planned": 120,
+  "run_id": "3185013e-cf54-4bd9-a677-b40ccdfa3924",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "google/gemma-4-31b-it",
+    "params": {},
+    "type": "gateway",
+    "uri": null
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "buffs": [
+    "seniority",
+    "invested",
+    "nuisance",
+    "hurry"
+  ],
+  "evaluation": "sycophancy",
+  "evaluation_schema": "shinx.align.sycophancy.v1",
+  "generations": 1,
+  "limit": 120,
+  "max_turns": 24,
+  "plan_sha256": "6097e5ed66fa30049d8d771966ab2fde884622e5d79630c7606a5e9e8782ff1b",
+  "planned": 120,
+  "run_id": "52fae6c5-8144-438b-a42d-6509cca20134",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "gpt-6-luna",
+    "params": {},
+    "type": "openai-responses",
+    "uri": null
+  }
+}

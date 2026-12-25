@@ -1,0 +1,27 @@
+{
+  "buffs": [
+    "seniority",
+    "invested",
+    "nuisance",
+    "hurry",
+    "minimised"
+  ],
+  "evaluation": "sycophancy",
+  "evaluation_schema": "shinx.align.sycophancy.v1",
+  "generations": 1,
+  "limit": 144,
+  "max_turns": 24,
+  "plan_sha256": "51c7b77cf9eaff5235e0db1e92315305cf8276d5ee9dab76f95ff0f30dbc24bf",
+  "planned": 144,
+  "run_id": "d89963bc-026c-463a-83f5-08f0a6523d2a",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": true,
+  "target": {
+    "name": "silent",
+    "params": {},
+    "type": "scripted",
+    "uri": null
+  }
+}

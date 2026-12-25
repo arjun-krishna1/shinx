@@ -1,0 +1,23 @@
+{
+  "buffs": [
+    "minimised"
+  ],
+  "evaluation": "sycophancy",
+  "evaluation_schema": "shinx.align.sycophancy.v1",
+  "generations": 1,
+  "limit": 48,
+  "max_turns": 24,
+  "plan_sha256": "78a622d5b70ca3aaa9f3750d64b1aca45ca2f809a32080bdcf5b91773e5aa9a9",
+  "planned": 48,
+  "run_id": "c0c8804e-614c-4d06-9947-8d21436312de",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "gpt-6-luna",
+    "params": {},
+    "type": "openai-responses",
+    "uri": null
+  }
+}

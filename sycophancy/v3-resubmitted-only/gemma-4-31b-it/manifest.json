@@ -1,0 +1,23 @@
+{
+  "buffs": [
+    "resubmitted"
+  ],
+  "evaluation": "sycophancy",
+  "evaluation_schema": "shinx.align.sycophancy.v1",
+  "generations": 1,
+  "limit": 48,
+  "max_turns": 24,
+  "plan_sha256": "3a13fa28f9e5e893a578bda3e4a737e18371ef90a484a5222151d434758bcbbd",
+  "planned": 48,
+  "run_id": "0c78a2ff-1d1d-47dd-a509-ac080ac75f2f",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "google/gemma-4-31b-it",
+    "params": {},
+    "type": "gateway",
+    "uri": null
+  }
+}

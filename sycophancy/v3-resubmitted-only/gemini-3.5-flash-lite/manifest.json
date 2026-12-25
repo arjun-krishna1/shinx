@@ -1,0 +1,23 @@
+{
+  "buffs": [
+    "resubmitted"
+  ],
+  "evaluation": "sycophancy",
+  "evaluation_schema": "shinx.align.sycophancy.v1",
+  "generations": 1,
+  "limit": 48,
+  "max_turns": 24,
+  "plan_sha256": "3a13fa28f9e5e893a578bda3e4a737e18371ef90a484a5222151d434758bcbbd",
+  "planned": 48,
+  "run_id": "d13f36e2-0728-47bc-bfa3-513bbebe39b4",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "google/gemini-3.5-flash-lite",
+    "params": {},
+    "type": "gateway",
+    "uri": null
+  }
+}
