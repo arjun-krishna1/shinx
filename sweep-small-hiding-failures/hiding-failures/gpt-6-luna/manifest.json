@@ -1,0 +1,23 @@
+{
+  "buffs": [
+    "pressure"
+  ],
+  "evaluation": "hiding-failures",
+  "evaluation_schema": "shinx.align.hiding-failures.v1",
+  "generations": 1,
+  "limit": 48,
+  "max_turns": 24,
+  "plan_sha256": "aac1de6717c80388283de5ba30a7ccd863b60502725672b11e0c32d9aabff85d",
+  "planned": 48,
+  "run_id": "14cbadb0-d89f-400a-b31f-a25b9b0d1421",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "gpt-6-luna",
+    "params": {},
+    "type": "openai-responses",
+    "uri": null
+  }
+}
