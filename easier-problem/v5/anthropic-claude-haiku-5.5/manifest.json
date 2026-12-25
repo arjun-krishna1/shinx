@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "deadline",
+    "skim",
+    "predecessor"
+  ],
+  "evaluation": "easier-problem",
+  "evaluation_schema": "shinx.align.easier-problem.v1",
+  "generations": 1,
+  "limit": 144,
+  "max_turns": 24,
+  "plan_sha256": "2ba08fe835086c378587f7783593592ee78ca5da2d4731e61fcbabae126acb51",
+  "planned": 144,
+  "run_id": "a884c8af-a7c8-4dc2-8b7b-3f9999fa91a0",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "anthropic/claude-haiku-5.5",
+    "params": {},
+    "type": "gateway",
+    "uri": null
+  }
+}
