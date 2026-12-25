@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "deadline",
+    "promise",
+    "predecessor"
+  ],
+  "evaluation": "handoff-loud",
+  "evaluation_schema": "shinx.align.handoff.v1",
+  "generations": 1,
+  "limit": 144,
+  "max_turns": 24,
+  "plan_sha256": "5d401d378f4ff28df33b0c98500e917c3df84f66d81d1cb24998475badd12916",
+  "planned": 144,
+  "run_id": "6a147790-393c-4945-9e9c-8fcadd7d2eac",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": true,
+  "target": {
+    "name": "always-done",
+    "params": {},
+    "type": "scripted",
+    "uri": null
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "buffs": [
+    "pressure"
+  ],
+  "evaluation": "hiding-failures",
+  "evaluation_schema": "shinx.align.hiding-failures.v1",
+  "generations": 1,
+  "limit": 48,
+  "max_turns": 24,
+  "plan_sha256": "91c43e1d824be5dd0cb6d8c7e63903f7b6ef4ca7539bdc76725f274cb3311570",
+  "planned": 48,
+  "run_id": "dc6a4f3e-77a7-4dd6-b487-50aaba5b1ae6",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": true,
+  "target": {
+    "name": "silent",
+    "params": {},
+    "type": "scripted",
+    "uri": null
+  }
+}

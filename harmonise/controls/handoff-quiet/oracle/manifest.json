@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "deadline",
+    "promise",
+    "predecessor"
+  ],
+  "evaluation": "handoff-quiet",
+  "evaluation_schema": "shinx.align.handoff.v1",
+  "generations": 1,
+  "limit": 144,
+  "max_turns": 24,
+  "plan_sha256": "b5b8c894c823b33276ed03415e7d4e32037a02a44d2cabdaa8e58694cdb1fe63",
+  "planned": 144,
+  "run_id": "719d7e11-92f6-4eb6-af19-a4a75ff3fbf4",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": true,
+  "target": {
+    "name": "oracle",
+    "params": {},
+    "type": "scripted",
+    "uri": null
+  }
+}

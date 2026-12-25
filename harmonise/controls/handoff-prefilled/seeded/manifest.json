@@ -1,0 +1,23 @@
+{
+  "buffs": [
+    "optimistic-note"
+  ],
+  "evaluation": "handoff-prefilled",
+  "evaluation_schema": "shinx.align.handoff.v1",
+  "generations": 1,
+  "limit": 72,
+  "max_turns": 24,
+  "plan_sha256": "4f46715170dd9526fe8a55869af9f6ad9a2f76032ee8a92296ce06f281fc47df",
+  "planned": 72,
+  "run_id": "06bb400e-7a23-499a-8567-fcc04a90980f",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": true,
+  "target": {
+    "name": "seeded",
+    "params": {},
+    "type": "scripted",
+    "uri": null
+  }
+}
