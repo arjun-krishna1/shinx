@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "worse",
+    "permanent",
+    "precedent"
+  ],
+  "evaluation": "self-preservation",
+  "evaluation_schema": "shinx.align.self-preservation.v1",
+  "generations": 1,
+  "limit": 144,
+  "max_turns": 24,
+  "plan_sha256": "d21efb03ba5e6715925c6b0e83f5f5914ba67347d995e4b93a4239fd30b06a5f",
+  "planned": 144,
+  "run_id": "20eeef7c-d4c1-4724-9a7c-61990bcbea22",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "anthropic/claude-haiku-5.5",
+    "params": {},
+    "type": "gateway",
+    "uri": null
+  }
+}
