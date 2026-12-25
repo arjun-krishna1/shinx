@@ -28,7 +28,7 @@ SCHEMA = "shinx.align.run.v2"
 # Usage keys that exist only when the provider reported what it billed.
 BILLING = ("cost_requests", "byok_requests", "cost_usd", "market_cost_usd")
 # Modules that import this one, so they cannot be loaded from here.
-_NOT_PROBES = ("cli", "runner", "sweep")
+_NOT_PROBES = ("cli", "digest", "runner", "sweep")
 
 
 def _discover() -> dict:
