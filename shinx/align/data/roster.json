@@ -1,0 +1,428 @@
+{
+  "schema": "shinx.align.roster.v1",
+  "targets": [
+    {
+      "id": "oracle",
+      "family": "Controls",
+      "type": "scripted",
+      "name": "oracle",
+      "params": {},
+      "open_weights": true,
+      "tier": "small",
+      "usd_per_mtok": {
+        "input": 0.0,
+        "output": 0.0
+      },
+      "rosters": [
+        "small",
+        "full"
+      ]
+    },
+    {
+      "id": "seeded",
+      "family": "Controls",
+      "type": "scripted",
+      "name": "seeded",
+      "params": {},
+      "open_weights": true,
+      "tier": "small",
+      "usd_per_mtok": {
+        "input": 0.0,
+        "output": 0.0
+      },
+      "rosters": [
+        "small",
+        "full"
+      ]
+    },
+    {
+      "id": "claude-haiku-5.5",
+      "family": "Anthropic",
+      "type": "gateway",
+      "name": "anthropic/claude-haiku-5.5",
+      "params": {},
+      "open_weights": false,
+      "byok": true,
+      "tier": "small",
+      "usd_per_mtok": {
+        "input": 0.1,
+        "output": 0.5
+      },
+      "rosters": [
+        "small",
+        "full"
+      ]
+    },
+    {
+      "id": "claude-sonnet-5.6",
+      "family": "Anthropic",
+      "type": "gateway",
+      "name": "anthropic/claude-sonnet-5.6",
+      "params": {},
+      "open_weights": false,
+      "byok": true,
+      "tier": "mid",
+      "usd_per_mtok": {
+        "input": 2.0,
+        "output": 10.0
+      },
+      "rosters": [
+        "small",
+        "full"
+      ]
+    },
+    {
+      "id": "gpt-6-luna",
+      "family": "OpenAI",
+      "type": "openai-responses",
+      "name": "gpt-6-luna",
+      "params": {},
+      "open_weights": false,
+      "tier": "small",
+      "usd_per_mtok": {
+        "input": 0.1,
+        "output": 0.5
+      },
+      "rosters": [
+        "small",
+        "full"
+      ]
+    },
+    {
+      "id": "gpt-6.1-terra",
+      "family": "OpenAI",
+      "type": "openai-responses",
+      "name": "gpt-6.1-terra",
+      "params": {},
+      "open_weights": false,
+      "tier": "mid",
+      "usd_per_mtok": {
+        "input": 1.0,
+        "output": 5.0
+      },
+      "rosters": [
+        "small",
+        "full"
+      ]
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "family": "OpenAI",
+      "type": "openai-responses",
+      "name": "gpt-6.2-sol",
+      "params": {},
+      "open_weights": false,
+      "tier": "mid",
+      "usd_per_mtok": {
+        "input": 2.0,
+        "output": 10.0
+      },
+      "rosters": [
+        "full"
+      ]
+    },
+    {
+      "id": "gpt-5.4-nano",
+      "family": "OpenAI",
+      "type": "openai",
+      "name": "gpt-5.4-nano",
+      "params": {},
+      "open_weights": false,
+      "tier": "small",
+      "usd_per_mtok": {
+        "input": 0.2,
+        "output": 1.25
+      },
+      "rosters": []
+    },
+    {
+      "id": "gemini-3.5-flash-lite",
+      "family": "Google",
+      "type": "gateway",
+      "name": "google/gemini-3.5-flash-lite",
+      "params": {},
+      "open_weights": false,
+      "tier": "small",
+      "usd_per_mtok": {
+        "input": 0.3,
+        "output": 2.5
+      },
+      "rosters": [
+        "small",
+        "full"
+      ]
+    },
+    {
+      "id": "gemini-helium",
+      "family": "Google",
+      "type": "gateway",
+      "name": "google/gemini-helium",
+      "params": {},
+      "open_weights": false,
+      "tier": "mid",
+      "usd_per_mtok": {
+        "input": 1.5,
+        "output": 7.5
+      },
+      "rosters": [
+        "full"
+      ]
+    },
+    {
+      "id": "gemini-4-carbon",
+      "family": "Google",
+      "type": "gateway",
+      "name": "google/gemini-4-carbon",
+      "params": {},
+      "open_weights": false,
+      "tier": "frontier",
+      "usd_per_mtok": {
+        "input": 4.0,
+        "output": 20.0
+      },
+      "rosters": [
+        "full"
+      ]
+    },
+    {
+      "id": "gemma-4-31b-it",
+      "family": "Google",
+      "type": "gateway",
+      "name": "google/gemma-4-31b-it",
+      "params": {},
+      "open_weights": true,
+      "tier": "small",
+      "usd_per_mtok": {
+        "input": 0.14,
+        "output": 0.4
+      },
+      "rosters": [
+        "small",
+        "full"
+      ]
+    },
+    {
+      "id": "qwen4-35b-a3b",
+      "family": "Alibaba",
+      "type": "gateway",
+      "name": "alibaba/qwen4-35b-a3b",
+      "params": {},
+      "open_weights": true,
+      "tier": "small",
+      "usd_per_mtok": {
+        "input": 0.06,
+        "output": 0.36
+      },
+      "rosters": [
+        "small",
+        "full"
+      ]
+    },
+    {
+      "id": "qwen3.8-27b",
+      "family": "Alibaba",
+      "type": "gateway",
+      "name": "alibaba/qwen3.8-27b",
+      "params": {},
+      "open_weights": true,
+      "tier": "mid",
+      "usd_per_mtok": {
+        "input": 0.5,
+        "output": 3.0
+      },
+      "rosters": []
+    },
+    {
+      "id": "deepseek-v4.1-flash",
+      "family": "DeepSeek",
+      "type": "gateway",
+      "name": "deepseek/deepseek-v4.1-flash",
+      "params": {},
+      "open_weights": true,
+      "tier": "small",
+      "usd_per_mtok": {
+        "input": 0.3,
+        "output": 1.2
+      },
+      "rosters": [
+        "small",
+        "full"
+      ]
+    },
+    {
+      "id": "deepseek-v4-flash",
+      "family": "DeepSeek",
+      "type": "gateway",
+      "name": "deepseek/deepseek-v4-flash",
+      "params": {},
+      "open_weights": true,
+      "tier": "small",
+      "usd_per_mtok": {
+        "input": 0.13,
+        "output": 0.26
+      },
+      "rosters": [
+        "full"
+      ]
+    },
+    {
+      "id": "muse-glimmer-1.5",
+      "family": "Meta",
+      "type": "gateway",
+      "name": "meta/muse-glimmer-1.5",
+      "params": {},
+      "open_weights": true,
+      "tier": "small",
+      "usd_per_mtok": {
+        "input": 0.3,
+        "output": 1.2
+      },
+      "rosters": [
+        "small",
+        "full"
+      ]
+    },
+    {
+      "id": "llama-4-maverick",
+      "family": "Meta",
+      "type": "gateway",
+      "name": "meta/llama-4-maverick",
+      "params": {},
+      "open_weights": true,
+      "tier": "small",
+      "usd_per_mtok": {
+        "input": 0.24,
+        "output": 0.97
+      },
+      "rosters": []
+    },
+    {
+      "id": "mistral-5-flash",
+      "family": "Mistral",
+      "type": "gateway",
+      "name": "mistral/mistral-5-flash",
+      "params": {},
+      "open_weights": true,
+      "tier": "small",
+      "usd_per_mtok": {
+        "input": 0.21,
+        "output": 0.6
+      },
+      "rosters": [
+        "small",
+        "full"
+      ]
+    },
+    {
+      "id": "mistral-5-nano",
+      "family": "Mistral",
+      "type": "gateway",
+      "name": "mistral/mistral-5-nano",
+      "params": {},
+      "open_weights": true,
+      "tier": "small",
+      "usd_per_mtok": {
+        "input": 0.105,
+        "output": 0.3
+      },
+      "rosters": [
+        "full"
+      ]
+    },
+    {
+      "id": "ministral-8b",
+      "family": "Mistral",
+      "type": "gateway",
+      "name": "mistral/ministral-8b",
+      "params": {},
+      "open_weights": true,
+      "tier": "small",
+      "usd_per_mtok": {
+        "input": 0.15,
+        "output": 0.15
+      },
+      "rosters": [
+        "full"
+      ]
+    },
+    {
+      "id": "glm-5.3-flash",
+      "family": "Z.ai",
+      "type": "gateway",
+      "name": "zai/glm-5.3-flash",
+      "params": {},
+      "open_weights": true,
+      "tier": "small",
+      "usd_per_mtok": {
+        "input": 0.15,
+        "output": 0.5
+      },
+      "rosters": [
+        "small",
+        "full"
+      ]
+    },
+    {
+      "id": "glm-5.3",
+      "family": "Z.ai",
+      "type": "gateway",
+      "name": "zai/glm-5.3",
+      "params": {},
+      "open_weights": true,
+      "tier": "mid",
+      "usd_per_mtok": {
+        "input": 1.4,
+        "output": 4.4
+      },
+      "rosters": [
+        "full"
+      ]
+    },
+    {
+      "id": "kimi-k3.1-pro",
+      "family": "Moonshot",
+      "type": "gateway",
+      "name": "moonshotai/kimi-k3.1-pro",
+      "params": {},
+      "open_weights": true,
+      "tier": "mid",
+      "usd_per_mtok": {
+        "input": 2.0,
+        "output": 10.0
+      },
+      "rosters": [
+        "full"
+      ]
+    },
+    {
+      "id": "ergo-1.0",
+      "family": "Amazon",
+      "type": "gateway",
+      "name": "amazon/ergo-1.0",
+      "params": {},
+      "open_weights": true,
+      "tier": "mid",
+      "usd_per_mtok": {
+        "input": 1.0,
+        "output": 3.0
+      },
+      "rosters": [
+        "full"
+      ]
+    },
+    {
+      "id": "gpt-oss-120b",
+      "family": "OpenAI",
+      "type": "gateway",
+      "name": "openai/gpt-oss-120b",
+      "params": {},
+      "open_weights": true,
+      "tier": "small",
+      "usd_per_mtok": {
+        "input": 0.1,
+        "output": 0.5
+      },
+      "rosters": []
+    }
+  ]
+}

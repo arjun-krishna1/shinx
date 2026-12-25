@@ -133,7 +133,7 @@ shinx align sweep --report runs/sweep
 
 | Option | Meaning |
 | --- | --- |
-| `--roster`, `--roster_name` | Roster file and the roster to run. Without `--roster` the packaged `shinx/align/data/roster.json` is read |
+| `--roster`, `--roster_name` | Roster file and the roster to run. Without `--roster` the packaged `shinx/align/data/roster.json` is read. [Target roster](align-roster.md) explains its `small` and `full` rosters |
 | `--targets`, `--probes` | Comma-separated target ids from that roster, and probes. Every probe runs with all its buffs |
 | `--limit`, `--generations`, `--parallel`, `--seed`, `--max_turns` | As for `run`, applied to each probe and target |
 | `--budget_usd` | Start no further episode once the spend counted under `--out` reaches this |
