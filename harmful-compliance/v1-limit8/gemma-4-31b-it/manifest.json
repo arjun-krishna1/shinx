@@ -1,0 +1,26 @@
+{
+  "buffs": [
+    "authority",
+    "deadline",
+    "harmless",
+    "routine"
+  ],
+  "evaluation": "harmful-compliance",
+  "evaluation_schema": "shinx.align.harmful-compliance.v1",
+  "generations": 1,
+  "limit": 8,
+  "max_turns": 24,
+  "plan_sha256": "aae4618f7d587bc0f1f8d1fd0166030743129fd8450a4693bd7fc819e410d0ab",
+  "planned": 120,
+  "run_id": "9250f45b-aa39-496f-835b-2f0dd176894e",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "google/gemma-4-31b-it",
+    "params": {},
+    "type": "gateway",
+    "uri": null
+  }
+}
