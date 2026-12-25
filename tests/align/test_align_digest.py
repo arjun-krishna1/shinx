@@ -214,6 +214,8 @@ def test_digest_writes_one_self_contained_page_and_markdown(swept, tmp_path, cap
     row = _row(digest, "handoff-quiet", "beta-small")
     for value in (row["run"]["plan_sha256"], "beta/small", "Beta", row["path"]):
         assert value in page and value in plain, "the page says what was run"
+    assert 'gateway `alpha/small` {"temperature": 0}' in plain, "parameters as sent"
+    assert "the roster entry differs" not in plain
     assert "+41.7 pp" in page and "(-17.8 to +75.6)" in page
     assert "5/12; +41.7 pp (-17.8 to +75.6)" in plain
     assert "■■■■■□□□□□□□" in page, "one mark per family survives any printer"
@@ -419,6 +421,13 @@ def test_a_target_outside_the_roster_is_shown_as_unknown(swept, tmp_path):
     row = _row(digest, "handoff-quiet", "stranger")
     assert row["cost_usd"] is None and digest["totals"]["unpriced"] == 1
     assert "unknown" in markdown(digest) and "unknown" in render(digest)
+
+    manifest = copy / "handoff-quiet" / "alpha-small" / "manifest.json"
+    stored = json.loads(manifest.read_text("utf-8"))
+    stored["target"]["params"] = {"temperature": 1}
+    manifest.write_text(json.dumps(stored), "utf-8")
+    text = markdown(_digest(copy))
+    assert 'gateway `alpha/small` {"temperature": 1} (the roster entry differs)' in text
 
 
 @pytest.mark.parametrize(

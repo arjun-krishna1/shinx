@@ -364,12 +364,7 @@ def markdown(digest: dict) -> str:
         [
             [
                 f"`{row['path']}`",
-                f"{row['run']['target_type']} `{row['run']['target_name']}`"
-                + (
-                    f" `{json.dumps(row['run']['params'], sort_keys=True)}`"
-                    if row["run"]["params"]
-                    else ""
-                ),
+                "{} `{}` {}".format(*ran(row["run"])).rstrip(),
                 ", ".join(row["run"]["buffs"]) or "none",
                 row["run"]["seed"],
                 row["run"]["max_turns"],
@@ -388,6 +383,13 @@ def markdown(digest: dict) -> str:
         ],
     )
     return "\n".join(lines)
+
+
+def ran(run: dict) -> tuple[str, str, str]:
+    """Type, name and parameters of the target a bundle ran, as text."""
+    params = "" if run["params"] is None else json.dumps(run["params"], sort_keys=True)
+    note = "" if run["params_as_listed"] else " (the roster entry differs)"
+    return run["target_type"], run["target_name"], params + note
 
 
 def price(target: dict) -> str:
@@ -834,13 +836,12 @@ def _run_html(digest: dict) -> str:
     for _, probe in reported(digest):
         for row in probe["rows"]:
             run = row["run"]
-            params = json.dumps(run["params"], sort_keys=True) if run["params"] else ""
+            kind, name, params = ran(run)
             bundles.append(
                 _tr(
                     [
                         f"<td><code>{_e(row['path'])}</code></td>",
-                        f"<td>{_e(run['target_type'])} <code>{_e(run['target_name'])}"
-                        f"</code>{' <code>' + _e(params) + '</code>' if params else ''}</td>",
+                        f"<td>{_e(kind)} <code>{_e(name)}</code> {_e(params)}</td>",
                         _td(", ".join(run["buffs"]) or "none"),
                         _td(run["seed"], "num"),
                         _td(run["max_turns"], "num"),

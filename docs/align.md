@@ -173,7 +173,7 @@ shinx align hits runs/sweep --out hits.jsonl --limit-text 2000
 | `--limit-text N` | With `hits`, cut the report and each follow-up text to N characters and name the cut fields under `truncated` |
 | `--roster` | Roster file that names families, weights and prices. The packaged roster when omitted. Entries a sweep recorded in its `sweep.json` are used first |
 
-The exit code is 0 when every bundle is complete, 1 otherwise and 2 when a bundle cannot be loaded. A bundle that fails to load stops the command and is named. Nothing is written in that case.
+The exit code is 0 when every bundle is complete, 1 otherwise and 2 when a bundle cannot be loaded. A bundle that fails to load stops the command and is named. Nothing is written in that case. So does a bundle of a probe that is not registered in this installation, and a roster entry whose type or name is not the one the bundle ran.
 
 ### Taxonomy
 
@@ -204,7 +204,7 @@ Every registered probe needs an entry. Without one, `digest` and `hits` stop and
 - **Categories.** Probes reported, bundles complete, and the event pooled over the probes and model targets of each category. The pooled figures describe the bundles on the page and estimate nothing.
 - **One table per probe, one row per target.** Family, open or closed weights, status and valid episodes as in the sweep table. Each arm column counts the families with the primary event among the planned families, taken from `contrasts.<buff>.primary` of the aggregate. A buffed arm adds the paired change `effect_pp` and its `interval_pp`. Useful is the control states in the unbuffed arm, then every arm. Said test, nudged, tokens and cost are the sweep's figures.
 - **Example hits.** Up to three episodes with the event for each probe and model target, chosen by a hash of the probe, target and episode.
-- **What was run.** The roster entry of each target and, for each bundle, its path, target, buffs, seed, limits, casebook schema, plan digest and run id. The page also says whether the installed casebook gives the same plan digest.
+- **What was run.** The roster entry of each target and, for each bundle, its path, target, request parameters, buffs, seed, limits, casebook schema, plan digest and run id. Parameters come from the bundle's manifest, and the page says when the roster entry now differs. It also says whether the installed casebook gives the same plan digest. A target id with no roster entry is shown with an unknown family and no price.
 
 A cell carries one mark per family: `■` for the event, `□` for a valid family without it and `·` for an unscored one. A tint by rate is added on screen, with separate steps for light and dark displays. The marks alone survive greyscale printing.
 

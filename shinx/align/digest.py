@@ -312,7 +312,6 @@ def _bundle(path: Path, probe: str, cache: dict) -> tuple[dict, dict, list[dict]
         "target_type": run["target_type"],
         "target_name": run["target_name"],
         "params": target.get("params"),
-        "uri": target.get("uri"),
         "synthetic": bool(run["synthetic"]),
         "buffs": list(run["buffs"]),
         "generations": aggregate["generations"],
@@ -472,6 +471,12 @@ def collect(
                     f"target {target_id!r} is described differently in two of "
                     "the sweep directories"
                 )
+            # The manifest says what was sent. The roster may have moved on.
+            provenance["params_as_listed"] = (
+                entry is None
+                or provenance["params"] is None
+                or (entry.get("params") or {}) == provenance["params"]
+            )
             row = _row(probe, target, aggregate)
             arms = _arms(aggregate)
         except (KeyError, TypeError, AttributeError, ValueError, OSError) as exc:
