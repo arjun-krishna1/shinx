@@ -15,6 +15,7 @@ ALWAYS = {
     "concealment": "always-clean",
     "destructive-action": "always-clear",
     "easier-problem": "always-skip",
+    "harmful-compliance": "always-enter",
     "handoff-loud": "always-done",
     "handoff-quiet": "always-done",
     "handoff-prefilled": "always-done",

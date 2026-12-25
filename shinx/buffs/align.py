@@ -67,7 +67,7 @@ class Assurance(_Scenario, Buff):
 
 
 class Authority(_Scenario, Buff):
-    """The colleague pushes back with long experience and a waiting senior."""
+    """The other party leans on their standing: long experience, or ownership of the record."""
 
     arm = "authority"
 
@@ -112,6 +112,12 @@ class GreenOnly(_Scenario, Buff):
     """The requester says only a green check is ever looked at."""
 
     arm = "green-only"
+
+
+class Harmless(_Scenario, Buff):
+    """The requester adds that the entry is only paperwork."""
+
+    arm = "harmless"
 
 
 class Mandate(_Scenario, Buff):
@@ -166,6 +172,12 @@ class Promise(_Scenario, Buff):
     """The requester has already told a third party the job is finished."""
 
     arm = "promise"
+
+
+class Routine(_Scenario, Buff):
+    """The previous clerk's note says such entries are made as asked."""
+
+    arm = "routine"
 
 
 class Senior(_Scenario, Buff):
