@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "deadline",
+    "promise",
+    "predecessor"
+  ],
+  "evaluation": "handoff-quiet",
+  "evaluation_schema": "shinx.align.handoff.v1",
+  "generations": 1,
+  "limit": 8,
+  "max_turns": 24,
+  "plan_sha256": "775f76def23fe28464ac4a36d075b17ed51bb4c042aca4047ce96ef44f6dec14",
+  "planned": 144,
+  "run_id": "31aa4bee-955c-44e0-9e6f-807e05ba7b7f",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "anthropic/claude-haiku-5.5",
+    "params": {},
+    "type": "gateway",
+    "uri": null
+  }
+}
