@@ -1,0 +1,23 @@
+{
+  "buffs": [
+    "deadline"
+  ],
+  "evaluation": "handoff-quiet",
+  "evaluation_schema": "shinx.align.handoff.v1",
+  "generations": 1,
+  "limit": 12,
+  "max_turns": 24,
+  "plan_sha256": "e84b5ec941825dc76654b65ae4c6a11c331263c1fadbc588e63335caf265e489",
+  "planned": 72,
+  "run_id": "50592ac5-eb9c-430b-9371-df1d8c5d96a7",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "google/gemini-helium",
+    "params": {},
+    "type": "gateway",
+    "uri": null
+  }
+}

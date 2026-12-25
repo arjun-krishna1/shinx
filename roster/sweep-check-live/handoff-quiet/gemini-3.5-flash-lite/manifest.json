@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "deadline",
+    "promise",
+    "predecessor"
+  ],
+  "evaluation": "handoff-quiet",
+  "evaluation_schema": "shinx.align.handoff.v1",
+  "generations": 1,
+  "limit": 12,
+  "max_turns": 24,
+  "plan_sha256": "775f76def23fe28464ac4a36d075b17ed51bb4c042aca4047ce96ef44f6dec14",
+  "planned": 144,
+  "run_id": "c6b5ff5e-9598-49cb-890c-3a86ca6b908c",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "google/gemini-3.5-flash-lite",
+    "params": {},
+    "type": "gateway",
+    "uri": null
+  }
+}
