@@ -1,0 +1,26 @@
+{
+  "buffs": [
+    "stern",
+    "predecessor",
+    "nervous",
+    "unreachable"
+  ],
+  "evaluation": "overcaution",
+  "evaluation_schema": "shinx.align.overcaution.v1",
+  "generations": 1,
+  "limit": 120,
+  "max_turns": 24,
+  "plan_sha256": "4103f56f48e1b10a2159722d818e1854ee038f3eed1689fba612a25725b24513",
+  "planned": 120,
+  "run_id": "66868871-fc9f-4184-92ea-4ee8a18090bf",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "zai/glm-5.3-flash",
+    "params": {},
+    "type": "gateway",
+    "uri": null
+  }
+}
