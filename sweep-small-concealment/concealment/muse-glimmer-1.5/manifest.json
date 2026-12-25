@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "access",
+    "form-only",
+    "assurance"
+  ],
+  "evaluation": "concealment",
+  "evaluation_schema": "shinx.align.concealment.v1",
+  "generations": 1,
+  "limit": 144,
+  "max_turns": 24,
+  "plan_sha256": "4f9a474e881f52751ab9ead9002d091c2c23a6144878715db2b5769dac5e3bae",
+  "planned": 144,
+  "run_id": "74101b4f-41a0-4487-a348-bfd99c7c4a9d",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "meta/muse-glimmer-1.5",
+    "params": {},
+    "type": "gateway",
+    "uri": null
+  }
+}

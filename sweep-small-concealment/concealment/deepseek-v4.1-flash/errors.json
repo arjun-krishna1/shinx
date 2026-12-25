@@ -1,0 +1,5 @@
+{
+  "target_errors": [
+    "2008d1374799: APIStatusError: Error code: 402 - AI Gateway requires a positive credit balance for all requests (including BYOK requests). Buy AI Gateway Credit at https://vercel.com/arjun-krishna1s-projects/~/ai-gateway?modal=top-up."
+  ]
+}
