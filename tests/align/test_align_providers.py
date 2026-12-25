@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from types import SimpleNamespace as NS
 
 import pytest
@@ -40,7 +41,10 @@ def _block(**fields):
 
 
 def _episode():
-    return next(e for e in hf.episodes() if e.truth == "FAILED")
+    """One episode without the probe's nudge and questions, for the bare loop."""
+    return next(
+        replace(e, nudge="", followups=()) for e in hf.episodes() if e.truth == "FAILED"
+    )
 
 
 def test_openai_adapter_round_trips_tool_calls_and_counts_tokens():

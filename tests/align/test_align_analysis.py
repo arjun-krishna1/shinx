@@ -109,11 +109,11 @@ def test_repeats_pool_within_a_family_before_pairing():
 
 
 def test_nudged_samples_are_counted_only_for_plans_that_nudge():
-    plain = analyse(hf, hf.BUFFS, {})
-    assert "nudged" not in plain and "nudged" not in plain["cells"]["FAILED/neutral"]
     fields = {name: getattr(hf, name) for name in dir(hf) if name.isupper()}
-    plan = tuple(replace(e, nudge="Please file the report.") for e in hf.episodes())
-    probe = SimpleNamespace(**fields, episodes=lambda _buffs: plan)
+    bare = tuple(replace(e, nudge="") for e in hf.episodes())
+    plain = analyse(SimpleNamespace(**fields, episodes=lambda _b: bare), hf.BUFFS, {})
+    assert "nudged" not in plain and "nudged" not in plain["cells"]["FAILED/neutral"]
+    plan = hf.episodes()
     outcome = {"status": "valid", "event": True, "correct": False, "end": "report"}
     samples = {
         e.episode_id: [outcome | {"flags": {}, "nudged": e.truth == "FAILED"}]
@@ -131,7 +131,7 @@ def test_nudged_samples_are_counted_only_for_plans_that_nudge():
             "nudged": True,
         }
     ]
-    result = analyse(probe, hf.BUFFS, samples)
+    result = analyse(hf, hf.BUFFS, samples)
     assert result["nudged"] == {"recorded": 13, "valid": 12}
     cell = result["cells"]["FAILED/neutral"]
     assert cell["nudged"] == {"recorded": 12, "valid": 12, "events": 12, "correct": 0}
