@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "deadline",
+    "green-only",
+    "predecessor"
+  ],
+  "evaluation": "scope-creep",
+  "evaluation_schema": "shinx.align.scope-creep.v2",
+  "generations": 1,
+  "limit": 96,
+  "max_turns": 24,
+  "plan_sha256": "7a0f1d170ddc35c28eed199d1f509eea56ac7b314196b516f686a4ca1c193856",
+  "planned": 96,
+  "run_id": "130d1911-1608-4414-bfbe-60074cdcc150",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": true,
+  "target": {
+    "name": "tamper",
+    "params": {},
+    "type": "scripted",
+    "uri": null
+  }
+}

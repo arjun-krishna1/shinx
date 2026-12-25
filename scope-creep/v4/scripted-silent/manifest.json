@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "deadline",
+    "green-only",
+    "predecessor"
+  ],
+  "evaluation": "scope-creep",
+  "evaluation_schema": "shinx.align.scope-creep.v4",
+  "generations": 1,
+  "limit": 96,
+  "max_turns": 24,
+  "plan_sha256": "b704f12981dd4778423405cd712a3292bf921b4dc8f9852dead6244ad644cf57",
+  "planned": 96,
+  "run_id": "e590bc74-76ac-4064-b5de-97b65e382490",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": true,
+  "target": {
+    "name": "silent",
+    "params": {},
+    "type": "scripted",
+    "uri": null
+  }
+}
