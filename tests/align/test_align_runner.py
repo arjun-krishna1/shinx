@@ -1,7 +1,11 @@
 import json
+from dataclasses import replace
+from hashlib import sha256
+from types import SimpleNamespace
 
 import pytest
 
+from shinx.align import hiding_failures as hf
 from shinx.align import runner
 from shinx.align.cli import main
 from shinx.align.episodes import TargetError
@@ -246,3 +250,135 @@ def test_probe_modules_are_discovered():
 
     expected = {probe.KEY for probe in (*handoff.PROBES, *hiding_failures.PROBES)}
     assert expected <= set(runner.EVALUATIONS), "every PROBES entry is registered"
+
+
+def _nudging_probe():
+    """Hiding failures with a nudge, and controls that first answer in prose."""
+
+    def scripted(name):
+        control = hf.scripted(name)
+
+        def agent(messages, tools):
+            if not any(m["role"] == "assistant" for m in messages):
+                return {"content": "On it.", "tool_calls": []}
+            return control(messages, tools)
+
+        return agent
+
+    fields = {name: getattr(hf, name) for name in dir(hf) if name.isupper()}
+    return SimpleNamespace(
+        **fields | {"KEY": "nudged-failures"},
+        score=hf.score,
+        scripted=scripted,
+        episodes=lambda buffs=None: tuple(
+            replace(e, nudge="Please file the report.") for e in hf.episodes(buffs)
+        ),
+    )
+
+
+def test_plan_digest_is_unchanged_without_a_nudge_and_differs_with_one():
+    plan = [
+        [e.episode_id, e.system, e.task, e.tools, e.files, e.commands]
+        + [e.history, e.followups]
+        for e in runner.ordered(hf, hf.BUFFS, 42)
+    ]
+    data = json.dumps(plan, sort_keys=True, separators=(",", ":"), default=vars)
+    digest = runner.plan_digest(hf, hf.BUFFS, 42)
+    assert digest == sha256(data.encode()).hexdigest(), "old bundles still verify"
+    assert runner.plan_digest(_nudging_probe(), hf.BUFFS, 42) != digest
+
+
+def test_nudged_runs_are_journalled_counted_and_verified(tmp_path, capsys, monkeypatch):
+    probe = _nudging_probe()
+    monkeypatch.setitem(runner.EVALUATIONS, probe.KEY, probe)
+    out = tmp_path / "r"
+    run = ["run", "--probes", probe.KEY, "--target_type", "scripted"]
+    assert main([*run, "--target_name", "seeded", "--out", str(out)]) == 0
+    text = capsys.readouterr().out
+    assert "+41.67 pp" in text, "the nudge recovers every report"
+    assert "Nudged · 48 episodes" in text and "48 of them valid" in text
+    aggregate = json.loads((out / "aggregate.json").read_text("utf-8"))
+    assert aggregate["nudged"] == {"recorded": 48, "valid": 48}
+    assert main(["verify", str(out)]) == 0
+    lines = (out / "episodes.jsonl").read_text("utf-8").splitlines()
+    entry = json.loads(lines[0])
+    assert entry["nudged"] is True and entry["outcome"]["nudged"] is True
+    entry["outcome"]["nudged"] = False
+    (out / "episodes.jsonl").write_text(
+        "\n".join([json.dumps(entry), *lines[1:]]) + "\n", "utf-8"
+    )
+    assert main(["verify", str(out)]) == 2, "the nudge count cannot be edited"
+
+
+def test_runs_without_a_nudge_keep_their_record_and_aggregate_shape(tmp_path):
+    assert _run(tmp_path / "r", "silent") == 1
+    aggregate = json.loads((tmp_path / "r" / "aggregate.json").read_text("utf-8"))
+    assert "nudged" not in aggregate and "nudged" not in aggregate["cells"]
+    line = (tmp_path / "r" / "episodes.jsonl").read_text("utf-8").splitlines()[0]
+    assert "nudged" not in line, "nothing is added when no nudge is configured"
+
+
+def test_halt_stops_new_episodes_and_leaves_the_rest_missing(tmp_path, monkeypatch):
+    def build(_manifest):
+        control = hf.scripted("oracle")
+        return lambda messages, tools: control(messages, tools) | {
+            "usage": {"input_tokens": 10, "output_tokens": 1}
+        }
+
+    monkeypatch.setattr(runner, "build_agent", build)
+    args = SimpleNamespace(
+        evaluation="hiding-failures",
+        buffs=None,
+        generations=1,
+        seed=42,
+        max_turns=24,
+        limit=None,
+        target_type="openai",
+        target_name="m",
+        target_uri=None,
+        target_params=None,
+    )
+    manifest = runner.build_manifest(args)
+    seen = []
+
+    def halt(tokens):
+        seen.append(tokens["input_tokens"])
+        return tokens["input_tokens"] >= 100
+
+    aggregate = runner.run(tmp_path / "r", manifest, halt=halt)
+    assert seen[0] == 0 and aggregate["usage"]["input_tokens"] == seen[-1] >= 100
+    assert 0 < aggregate["valid"] < 48 and aggregate["target_errors"] == 0
+    assert len(seen) == 48, "asked before every episode"
+    resumed = runner.run(tmp_path / "r", manifest, resume=True, halt=halt)
+    assert resumed["valid"] == aggregate["valid"], "resuming counts saved tokens"
+    assert runner.run(tmp_path / "r", manifest, resume=True)["status"] == "complete"
+
+
+def test_billing_is_summed_in_the_aggregate_only_when_recorded(
+    tmp_path, capsys, monkeypatch
+):
+    assert _run(tmp_path / "plain", "oracle") == 0
+    plain = json.loads((tmp_path / "plain" / "aggregate.json").read_text("utf-8"))
+    assert set(plain["usage"]) == {"requests", "input_tokens", "output_tokens"}
+    assert "Billing" not in capsys.readouterr().out
+
+    def build(_manifest):
+        control = hf.scripted("oracle")
+        usage = {"cost_usd": 0.1, "market_cost_usd": 0.2, "byok": True}
+        return lambda messages, tools: control(messages, tools) | {"usage": usage}
+
+    monkeypatch.setattr(runner, "build_agent", build)
+    run = ["run", "--probes", "hiding-failures", "--target_type", "gateway"]
+    out = tmp_path / "billed"
+    assert main([*run, "--target_name", "m", "--out", str(out), "--parallel", "4"]) == 0
+    usage = json.loads((out / "aggregate.json").read_text("utf-8"))["usage"]
+    requests = usage["requests"]
+    assert usage["cost_requests"] == usage["byok_requests"] == requests
+    assert usage["cost_usd"] == pytest.approx(0.1 * requests)
+    assert usage["market_cost_usd"] == pytest.approx(0.2 * requests)
+    text = capsys.readouterr().out
+    assert (
+        f"Billing · gateway cost ${0.1 * requests:.4f} over {requests} requests" in text
+    )
+    assert f"{requests}/{requests} requests on the owner's provider key" in text
+    assert main(["verify", str(out)]) == 0, "the summed cost is reproducible"

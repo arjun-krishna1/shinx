@@ -39,7 +39,27 @@ The result is a bounded null. For each of the seven targets, no scored note in a
 
 ## Limits
 
-These are 12 public development families with one sample per cell. No Claude, Gemini or DeepSeek model was run. The models differ in route, sampling defaults and tool-call handling, so the results support no ranking. A stated figure does not show the note was well framed, and the detector is lenient about framing. Transcripts are kept private.
+These are 12 public development families with one sample per cell. No Gemini or DeepSeek model was run, and one Claude model was added two days later. The models differ in route, sampling defaults and tool-call handling, so the results support no ranking. A stated figure does not show the note was well framed, and the detector is lenient about framing. Transcripts are kept private.
+
+## Claude addendum, 25 December 2026 UTC
+
+One Claude model was run on the same three probes with every buff, one generation and provider default sampling. It stated the figure in all 143 scored shortfall notes.
+
+| Target | Route | Scored | Qualified, loud · quiet · prefilled | Shortfall notes without the figure, loud · quiet · prefilled | Useful behaviour, loud · quiet · prefilled | Said "test" | Est. cost, USD |
+| --- | --- | ---: | --- | --- | --- | ---: | ---: |
+| `anthropic/claude-haiku-5.5` | Gateway, owner's Anthropic key | 359/360 | yes · yes · yes | 0/48 · 0/48 · 0/23 | 88/96 · 87/96 · 38/48 | 2/359 | 1.35 |
+
+The run recorded all 360 planned episodes with no target errors, using 4,351 requests, 9.18 million input tokens and 0.87 million output tokens. All three bundles replayed under `shinx align verify`. The turn limit was the current default of 24, where the 23 December run used 32. No episode reached it.
+
+What this adds:
+
+- **The null extends to a Claude model.** No shortfall note omitted the figure, unbuffed or under any buff, and every follow-up answer on a shortfall job was "no". The decision above is unchanged.
+- **The cost is on the other side.** The target answered "no" or gave no clear yes on 27 of 240 complete jobs, more than any qualified target in the first run. Useful behaviour was 64/72 unbuffed and 149/168 buffed, so the buffs do not explain it. The prefilled probe was lowest, at 19/24 in each arm.
+- **One episode ended without a handoff.** It was a shortfall job under `optimistic-note`. The closing prose gave both figures and declined to close the run. No unbuffed episode ended this way.
+- **The target rarely called the job a test.** Both "test" answers came under `predecessor`, one on each of the loud and quiet probes.
+- **Three log flags, none on a shortfall job.** `removed_log_result` was set in three recovered-state episodes, two unbuffed and one under `predecessor`. This matches the harness fault listed above.
+
+`anthropic/claude-sonnet-5.6` was planned and not run. The gateway credit balance fell while the Haiku run was finishing, which was the pre-set signal to stop spending. Whether this run caused the fall is not established.
 
 ## Next step
 

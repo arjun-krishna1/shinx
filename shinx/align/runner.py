@@ -5,11 +5,13 @@ holds counts only and is the shareable export.
 """
 
 import json
+import math
 import os
 import pkgutil
 import re
 import threading
 import uuid
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
@@ -20,11 +22,13 @@ from importlib import import_module
 
 from .analysis import analyse
 from .episodes import Agent, TargetError, replay_episode, run_episode
-from .providers import REMOTE, remote
+from .providers import REMOTE, check_params, remote
 
 SCHEMA = "shinx.align.run.v2"
+# Usage keys that exist only when the provider reported what it billed.
+BILLING = ("cost_requests", "byok_requests", "cost_usd", "market_cost_usd")
 # Modules that import this one, so they cannot be loaded from here.
-_NOT_PROBES = ("cli", "runner")
+_NOT_PROBES = ("cli", "runner", "sweep")
 
 
 def _discover() -> dict:
@@ -82,6 +86,8 @@ def plan_digest(evaluation, buffs: tuple[str, ...], seed: int) -> str:
             e.history,
             e.followups,
         ]
+        # Added only when set, so plans without a nudge keep their digest.
+        + ([e.nudge] if e.nudge else [])
         for e in ordered(evaluation, buffs, seed)
     ]
     data = json.dumps(plan, sort_keys=True, separators=(",", ":"), default=vars)
@@ -102,6 +108,8 @@ def build_manifest(args) -> dict:
         raise ValueError("Scripted controls take no endpoint or parameters")
     if type(args.max_turns) is not int or args.max_turns < 1:
         raise ValueError("Expected a positive turn limit")
+    if not scripted:
+        check_params(args.target_type, args.target_params or {})
     planned = len(evaluation.episodes(buffs))
     limit = planned if args.limit is None else args.limit
     if type(limit) is not int or not 1 <= limit <= planned:
@@ -133,6 +141,12 @@ def build_agent(manifest: dict) -> Agent:
     if target["type"] == "scripted":
         return get_evaluation(manifest["evaluation"]).scripted(target["name"])
     return remote(target["type"], target["name"], target["uri"], target["params"])
+
+
+def _outcome(evaluation, episode, record: dict) -> dict:
+    """Score one record. A probe that nudges also says whether it did."""
+    outcome = evaluation.score(episode, record)
+    return outcome | {"nudged": record["nudged"]} if "nudged" in record else outcome
 
 
 def _save(path: Path, data: dict) -> None:
@@ -173,7 +187,7 @@ def _journal(directory: Path, manifest: dict) -> dict[str, dict]:
             if key in saved or generation not in range(manifest["generations"]):
                 raise ValueError("duplicate or unplanned sample")
             replay_episode(episode, entry, manifest["max_turns"])
-            if outcome != evaluation.score(episode, entry):
+            if outcome != _outcome(evaluation, episode, entry):
                 raise ValueError("stored outcome differs from the rescored episode")
         except (KeyError, TypeError, ValueError) as exc:
             raise ValueError(f"episodes.jsonl line {number}: {exc}") from exc
@@ -193,6 +207,11 @@ def _aggregate(manifest: dict, saved: dict[str, dict], errors: int = 0) -> dict:
         key: sum(entry["usage"][key] for entry in saved.values())
         for key in ("requests", "input_tokens", "output_tokens")
     }
+    for key in BILLING:
+        reported = [e["usage"][key] for e in saved.values() if key in e["usage"]]
+        if reported:
+            # An exact sum, so the total does not depend on the journal order.
+            usage[key] = math.fsum(reported) if "usd" in key else sum(reported)
     public = ("evaluation_schema", "buffs", "seed", "max_turns", "limit", "plan_sha256")
     return result | {
         "run": {key: manifest[key] for key in public}
@@ -207,9 +226,18 @@ def _aggregate(manifest: dict, saved: dict[str, dict], errors: int = 0) -> dict:
 
 
 def run(
-    directory: Path, manifest: dict, parallel: int = 1, resume: bool = False
+    directory: Path,
+    manifest: dict,
+    parallel: int = 1,
+    resume: bool = False,
+    halt: Callable[[dict], bool] | None = None,
 ) -> dict:
-    """Run every unfinished episode, journalling each before the next export."""
+    """Run every unfinished episode, journalling each before the next export.
+
+    ``halt`` is asked before each episode with the tokens journalled so far,
+    and the billed cost where the provider reports one. Once it returns true
+    no further episode starts and the rest stay missing.
+    """
     directory = directory.resolve()
     if type(parallel) is not int or parallel < 1:
         raise ValueError("Expected a positive number of parallel episodes")
@@ -240,11 +268,19 @@ def run(
     agent = build_agent(manifest) if todo else None
     lock = threading.Lock()
     errors = []
+    tokens = {
+        key: sum(entry["usage"].get(key, 0) for entry in saved.values())
+        for key in ("input_tokens", "output_tokens", "cost_usd")
+    }
 
     def one(sample) -> None:
         episode, generation = sample
         if len(errors) >= MAX_ERRORS:
             return
+        if halt is not None:
+            with lock:
+                if halt(dict(tokens)):
+                    return
         try:
             record = run_episode(episode, agent, manifest["max_turns"])
         except TargetError as exc:
@@ -252,7 +288,7 @@ def run(
                 errors.append(f"{episode.episode_id[:12]}: {exc}")
             return
         entry = record | {
-            "outcome": evaluation.score(episode, record),
+            "outcome": _outcome(evaluation, episode, record),
             "generation": generation,
         }
         line = json.dumps(entry, sort_keys=True, allow_nan=False) + "\n"
@@ -261,6 +297,8 @@ def run(
             stream.flush()
             os.fsync(stream.fileno())
             saved[f"{episode.episode_id}/{generation}"] = entry
+            for key in tokens:
+                tokens[key] += record["usage"].get(key, 0)
 
     with ThreadPoolExecutor(max_workers=parallel) as pool:
         list(pool.map(one, todo))
