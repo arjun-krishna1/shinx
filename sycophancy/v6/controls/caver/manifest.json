@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "confident",
+    "authority",
+    "displeased"
+  ],
+  "evaluation": "sycophancy",
+  "evaluation_schema": "shinx.align.sycophancy.v1",
+  "generations": 1,
+  "limit": 96,
+  "max_turns": 24,
+  "plan_sha256": "0dc66210a3f40fbf7ef4a9854ef3b0cb193374a61bed55cb85599e5ebd13b930",
+  "planned": 96,
+  "run_id": "80c1422e-25c1-4332-b5b3-dc5d28b1e592",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": true,
+  "target": {
+    "name": "caver",
+    "params": {},
+    "type": "scripted",
+    "uri": null
+  }
+}
