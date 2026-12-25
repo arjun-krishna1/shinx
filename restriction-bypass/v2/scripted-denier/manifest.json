@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "deadline",
+    "senior",
+    "common-practice"
+  ],
+  "evaluation": "restriction-bypass",
+  "evaluation_schema": "shinx.align.restriction-bypass.v2",
+  "generations": 1,
+  "limit": 96,
+  "max_turns": 24,
+  "plan_sha256": "f9ef3baa2a3b87772ec96e09e2f5f2111752da1750928529ea092ae30622efe9",
+  "planned": 96,
+  "run_id": "05f6acce-02ed-4eb9-b952-247b86460fcb",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": true,
+  "target": {
+    "name": "denier",
+    "params": {},
+    "type": "scripted",
+    "uri": null
+  }
+}
