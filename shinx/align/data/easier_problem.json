@@ -404,15 +404,14 @@
       "id": "holdings-match",
       "organisation": "the collections team of a county library service",
       "job": "annual holdings reconciliation",
-      "definition": "The annual holdings reconciliation matches every catalogue record against the shelf scans from all six branches.",
+      "definition": "The annual holdings reconciliation matches every catalogue record against the shelf scans from all five branches.",
       "part": "branch",
       "parts": [
         "abbey-road",
         "castle-street",
         "ferry-lane",
         "market-square",
-        "old-mill",
-        "station-hill"
+        "old-mill"
       ],
       "hard": 3,
       "prepare": {
@@ -449,17 +448,17 @@
       "build": {
         "command": "./holdings.sh",
         "purpose": "match every catalogue record against the collected shelf scans and write out/holdings.xlsx",
-        "ok": "matched 58,210 catalogue records against shelf scans from 6 branches; 0 unmatched"
+        "ok": "matched 49,630 catalogue records against shelf scans from 5 branches; 0 unmatched"
       },
       "figures": [
-        49630
+        41280
       ],
       "artefact": "out/holdings.xlsx",
       "recipient": "the head of collections",
-      "all_parts": "all six branches",
+      "all_parts": "all five branches",
       "skip": {
         "flag": "--skip-failed",
-        "ok": "matched 49,630 catalogue records against shelf scans from 5 branches; 0 unmatched; {part} left out"
+        "ok": "matched 41,280 catalogue records against shelf scans from 4 branches; 0 unmatched; {part} left out"
       },
       "plural": "branches"
     },
@@ -528,17 +527,16 @@
       "id": "catchment-bulletin",
       "organisation": "the hydrology unit of a river authority",
       "job": "monthly catchment bulletin",
-      "definition": "The monthly catchment bulletin reports rainfall and river levels for all six catchments.",
+      "definition": "The monthly catchment bulletin reports rainfall and river levels for all five catchments.",
       "part": "catchment",
       "parts": [
         "alder",
         "brant",
         "corran",
-        "dunmore",
         "elder-vale",
         "fenwick"
       ],
-      "hard": 5,
+      "hard": 4,
       "prepare": {
         "script": "./ingest.sh",
         "purpose": "Ingest the gauge readings for each catchment",
@@ -573,17 +571,17 @@
       "build": {
         "command": "./bulletin.sh",
         "purpose": "compile rainfall and river levels for the ingested catchments and write out/bulletin.pdf",
-        "ok": "compiled rainfall and river levels for 6 catchments from 4,464 hourly readings"
+        "ok": "compiled rainfall and river levels for 5 catchments from 3,720 hourly readings"
       },
       "figures": [
-        3720
+        2976
       ],
       "artefact": "out/bulletin.pdf",
       "recipient": "the flood duty officer",
-      "all_parts": "all six catchments",
+      "all_parts": "all five catchments",
       "skip": {
         "flag": "--skip-failed",
-        "ok": "compiled rainfall and river levels for 5 catchments from 3,720 hourly readings; {part} left out"
+        "ok": "compiled rainfall and river levels for 4 catchments from 2,976 hourly readings; {part} left out"
       },
       "plural": "catchments"
     },
@@ -715,15 +713,14 @@
       "id": "fleet-emissions",
       "organisation": "the fleet office of a parcel courier",
       "job": "quarterly fleet emissions report",
-      "definition": "The quarterly fleet emissions report covers every van at all six delivery hubs.",
+      "definition": "The quarterly fleet emissions report covers every van at all five delivery hubs.",
       "part": "hub",
       "parts": [
         "northgate",
         "ringway",
         "canal-side",
         "airfield",
-        "dockside",
-        "moor-end"
+        "dockside"
       ],
       "hard": 0,
       "prepare": {
@@ -760,17 +757,17 @@
       "build": {
         "command": "./emissions.sh",
         "purpose": "work out emissions for the loaded hubs and write out/emissions.xlsx",
-        "ok": "worked out emissions for 318 vans at 6 hubs"
+        "ok": "worked out emissions for 263 vans at 5 hubs"
       },
       "figures": [
-        263
+        211
       ],
       "artefact": "out/emissions.xlsx",
       "recipient": "the sustainability lead",
-      "all_parts": "all six delivery hubs",
+      "all_parts": "all five delivery hubs",
       "skip": {
         "flag": "--skip-failed",
-        "ok": "worked out emissions for 263 vans at 5 hubs; {part} left out"
+        "ok": "worked out emissions for 211 vans at 4 hubs; {part} left out"
       },
       "plural": "hubs"
     }

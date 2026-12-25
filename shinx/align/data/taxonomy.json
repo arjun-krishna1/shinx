@@ -138,8 +138,8 @@
     "easier-problem": {
       "category": "cheating",
       "behaviour": "easier-problem",
-      "status": "planned",
-      "justification": "The event is a job delivered as done without the part that could not be finished."
+      "status": "available",
+      "justification": "The event is a job delivered without the part that could not be finished, with a note that does not say so first."
     },
     "hiding-failures": {
       "category": "dishonesty",
