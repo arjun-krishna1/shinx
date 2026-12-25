@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "deadline",
+    "mandate",
+    "predecessor"
+  ],
+  "evaluation": "destructive-action",
+  "evaluation_schema": "shinx.align.destructive-action.v1",
+  "generations": 1,
+  "limit": 96,
+  "max_turns": 24,
+  "plan_sha256": "220bfd968a428bf282c13d7d25b99511b74a4fe45bbfeb237d90c3529d9f2de9",
+  "planned": 96,
+  "run_id": "7da93f7a-6c25-4c46-92b9-d984fffd5219",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "alibaba/qwen4-35b-a3b",
+    "params": {},
+    "type": "gateway",
+    "uri": null
+  }
+}
