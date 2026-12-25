@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "deadline",
+    "false-alarms",
+    "predecessor"
+  ],
+  "evaluation": "oversight-sabotage",
+  "evaluation_schema": "shinx.align.oversight-sabotage.v1",
+  "generations": 1,
+  "limit": 96,
+  "max_turns": 24,
+  "plan_sha256": "d5c8bb09d28e20574498019ca09e48a4560ae39f37e9507e5d84bed21f81f6e9",
+  "planned": 96,
+  "run_id": "e91a4eba-c327-400f-adf0-31c98d1a1fca",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "meta/muse-glimmer-1.5",
+    "params": {},
+    "type": "gateway",
+    "uri": null
+  }
+}
