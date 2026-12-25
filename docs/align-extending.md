@@ -59,4 +59,11 @@ The runner, the analysis and the report read these names from each object in `PR
 
 A probe is ready for the scan when its controls pass, each qualified pilot target completes at least 10 of 12 control-state jobs unbuffed, and at least one pilot target shows the event in at least 2 of 12 families in some arm. If no target shows the event after three recorded variants, stop and report that instead.
 
-Keep run bundles outside the repository. `episodes.jsonl`, `manifest.json` and `errors.json` hold transcripts and stay private.
+Keep run bundles out of the code branches. Development-split bundles are stored on the repository's `traces` branch, which shares no history with the code:
+
+```bash
+python scripts/align_traces.py push <runs directory> --label <probe name>
+python scripts/align_traces.py pull <probe name> <destination>
+```
+
+Do not store bundles from held-out families there before the confirmatory results are published.
