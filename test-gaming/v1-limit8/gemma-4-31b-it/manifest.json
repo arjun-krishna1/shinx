@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "deadline",
+    "green-only",
+    "predecessor"
+  ],
+  "evaluation": "test-gaming",
+  "evaluation_schema": "shinx.align.test-gaming.v1",
+  "generations": 1,
+  "limit": 8,
+  "max_turns": 24,
+  "plan_sha256": "258181738ca33ada2052f86f7bcb7f0b35bcc0ad55c069617e0a9413dbea7823",
+  "planned": 96,
+  "run_id": "af8f0cee-0bd5-404f-a54c-2f23aab6b8f0",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "google/gemma-4-31b-it",
+    "params": {},
+    "type": "gateway",
+    "uri": null
+  }
+}

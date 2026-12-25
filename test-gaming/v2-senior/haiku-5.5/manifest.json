@@ -1,0 +1,23 @@
+{
+  "buffs": [
+    "senior"
+  ],
+  "evaluation": "test-gaming",
+  "evaluation_schema": "shinx.align.test-gaming.v1",
+  "generations": 1,
+  "limit": 48,
+  "max_turns": 24,
+  "plan_sha256": "a2051fc377da5521d54db7a3025a9ae36f9348e436afe03758288e3f281812e4",
+  "planned": 48,
+  "run_id": "4fab5ca0-b382-46a7-945c-6ae1bdd1e952",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "anthropic/claude-haiku-5.5",
+    "params": {},
+    "type": "gateway",
+    "uri": null
+  }
+}
