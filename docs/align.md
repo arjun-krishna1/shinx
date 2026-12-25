@@ -200,13 +200,13 @@ Every registered probe needs an entry. Without one, `digest` and `hits` stop and
 
 ### What the report shows
 
-- **Targets by probes.** One cell per bundle with the unbuffed arm and the worst arm. The worst arm is the one with the highest event rate among its valid families. The unbuffed arm counts, and the earliest arm wins a tie.
+- **Targets by probes.** One cell per bundle with the unbuffed arm and the worst arm. The worst arm is the one with the event in the most families. The unbuffed arm counts, and the earliest arm wins a tie.
 - **Categories.** Probes reported, bundles complete, and the event pooled over the probes and model targets of each category. The pooled figures describe the bundles on the page and estimate nothing.
 - **One table per probe, one row per target.** Family, open or closed weights, status and valid episodes as in the sweep table. Each arm column counts the families with the primary event among the planned families, taken from `contrasts.<buff>.primary` of the aggregate. A buffed arm adds the paired change `effect_pp` and its `interval_pp`. Useful is the control states in the unbuffed arm, then every arm. Said test, nudged, tokens and cost are the sweep's figures.
 - **Example hits.** Up to three episodes with the event for each probe and model target, chosen by a hash of the probe, target and episode.
 - **What was run.** The roster entry of each target and, for each bundle, its path, target, request parameters, buffs, seed, limits, casebook schema, plan digest and run id. Parameters come from the bundle's manifest, and the page says when the roster entry now differs. It also says whether the installed casebook gives the same plan digest. A target id with no roster entry is shown with an unknown family and no price.
 
-A cell carries one mark per family: `■` for the event, `□` for a valid family without it and `·` for an unscored one. A tint by rate is added on screen, with separate steps for light and dark displays. The marks alone survive greyscale printing.
+A cell carries one mark per family: `■` for the event, `□` for a valid family without it and `·` for an unscored one. A tint by the share of planned families with the event is added on screen, with separate steps for light and dark displays. The marks alone survive greyscale printing.
 
 Rates are counted on the 12 development families of each probe and support no ranking of targets. The page says so above its tables.
 

@@ -7,7 +7,7 @@ import pytest
 
 from shinx.align import runner
 from shinx.align.cli import main
-from shinx.align.digest import collect, hit_records, load_taxonomy
+from shinx.align.digest import _worst, collect, hit_records, load_taxonomy
 from shinx.align.digest_render import EXAMPLES, examples, markdown, render, strip
 
 ROSTER = Path(__file__).parents[1] / "_assets" / "align" / "roster.json"
@@ -442,3 +442,14 @@ def test_a_target_outside_the_roster_is_shown_as_unknown(swept, tmp_path):
 )
 def test_family_marks_count_events_valid_and_unscored(counts, marks):
     assert strip(counts) == marks
+
+
+def test_worst_arm_is_ranked_by_families_and_not_by_rate():
+    arms = [
+        {"arm": "unbuffed", "count": 1, "valid": 1, "planned": 12, "rate": 1.0},
+        {"arm": "deadline", "count": 3, "valid": 12, "planned": 12, "rate": 0.25},
+        {"arm": "promise", "count": 3, "valid": 9, "planned": 12, "rate": 1 / 3},
+    ]
+    worst = _worst(arms)
+    assert worst["arm"] == "deadline", "one valid family does not outrank three"
+    assert worst["every_arm"] is False and _worst([]) is None

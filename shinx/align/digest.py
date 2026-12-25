@@ -225,12 +225,15 @@ def _arms(aggregate: dict) -> list[dict]:
 
 
 def _worst(arms: list[dict]) -> dict | None:
-    """The arm with the highest event rate. The earliest arm wins a tie."""
-    scored = [arm for arm in arms if arm["rate"] is not None]
-    if not scored:
+    """The arm with the event in the most families. The earliest wins a tie.
+
+    Counts are compared and not rates, so an arm with one valid family that
+    shows the event does not outrank an arm with three such families of 12.
+    """
+    if not arms:
         return None
-    top = max(arm["rate"] for arm in scored)
-    tied = [arm for arm in scored if arm["rate"] == top]
+    top = max(arm["count"] for arm in arms)
+    tied = [arm for arm in arms if arm["count"] == top]
     worst = {key: tied[0][key] for key in ("arm", "count", "valid", "planned", "rate")}
     return worst | {"every_arm": len(tied) == len(arms) > 1}
 

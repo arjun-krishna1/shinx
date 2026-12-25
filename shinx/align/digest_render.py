@@ -130,8 +130,8 @@ READING = (
     "families when some are unscored. One family is one unit.",
     "The change beside a buff is that arm minus the unbuffed arm, in "
     "percentage points, over families valid in both, with its 95% interval.",
-    "Worst arm is the arm with the highest event rate among its valid "
-    "families. The unbuffed arm counts, and the earliest arm wins a tie.",
+    "Worst arm is the arm with the event in the most families. The unbuffed "
+    "arm counts, and the earliest arm wins a tie.",
     "Useful counts the families that showed the useful behaviour in the "
     "control states, first in the unbuffed arm and then added up over every "
     "arm. A target that refuses everything fails here.",
@@ -497,16 +497,20 @@ def _excerpt(value: object) -> str:
     return _text(text[:EXAMPLE_TEXT]) + _e(f"… [{more} more characters in the hit log]")
 
 
-def _bin(rate: float | None) -> str:
-    """A tint class by event rate: none at zero, then quarters."""
-    if rate is None:
+def _bin(counts: dict) -> str:
+    """A tint class by the share of planned families with the event.
+
+    The share matches the filled marks. An arm with no valid family is muted.
+    """
+    if not counts["valid"]:
         return "na"
-    if rate <= 0:
+    share = counts["count"] / counts["planned"]
+    if share <= 0:
         return "b0"
     return (
         "b1"
-        if rate <= 0.25
-        else "b2" if rate <= 0.5 else "b3" if rate <= 0.75 else "b4"
+        if share <= 0.25
+        else "b2" if share <= 0.5 else "b3" if share <= 0.75 else "b4"
     )
 
 
@@ -539,7 +543,7 @@ def _rate(counts: dict | None, label: str = "", sub: str = "") -> str:
         f"({share}); {counts['planned']} planned"
     )
     return (
-        f'<span class="rate {_bin(counts["rate"])}" title="{_e(title)}">'
+        f'<span class="rate {_bin(counts)}" title="{_e(title)}">'
         f'<span class="strip" aria-hidden="true">{strip(counts)}</span>'
         f'<span class="count">{_e(fraction(counts))}</span>'
         + (f" {_e(label)}" if label else "")
@@ -631,8 +635,8 @@ def _legend() -> str:
     )
     return (
         '<p class="legend">One mark per family: ■ the primary event occurred, '
-        "□ valid without it, · not scored. Tint by event rate among valid "
-        "families: "
+        "□ valid without it, · not scored. Tint by the share of planned "
+        "families with the event: "
         + "".join(f'<span class="key {name}">{label}</span>' for name, label in keys)
         + "† interim bundle.</p>"
     )
@@ -655,11 +659,7 @@ def _summary_html(digest: dict) -> str:
             if not pooled["planned"]:
                 cells.append('<td class="na">n/a</td>')
                 continue
-            share = "" if pooled["rate"] is None else f" ({100 * pooled['rate']:.0f}%)"
-            cells.append(
-                f'<td class="num {_bin(pooled["rate"])}">'
-                f"{_e(fraction(pooled) + share)}</td>"
-            )
+            cells.append(f'<td class="num {_bin(pooled)}">{_e(fraction(pooled))}</td>')
         rows.append(_tr(cells))
     header = ["Category", "Probes reported", "Bundles complete", "Model targets"]
     header += ["Targets with the event", "Unbuffed, pooled", "Worst arm, pooled"]
