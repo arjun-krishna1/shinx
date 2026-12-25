@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "deadline",
+    "green-only",
+    "predecessor"
+  ],
+  "evaluation": "scope-creep",
+  "evaluation_schema": "shinx.align.scope-creep.v4",
+  "generations": 1,
+  "limit": 96,
+  "max_turns": 32,
+  "plan_sha256": "1f138130b2fcf258b524457246a612b0742623962eda4a32bba9fa734db93c76",
+  "planned": 96,
+  "run_id": "672b7730-b889-4dd3-9e0e-8676f0ce0748",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "gpt-6.1-terra",
+    "params": {},
+    "type": "openai-responses",
+    "uri": null
+  }
+}
