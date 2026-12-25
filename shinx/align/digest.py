@@ -188,6 +188,28 @@ def _journal(path: Path, plan: dict, trigger: str) -> list[dict]:
     return samples
 
 
+def _unscored(aggregate: dict) -> dict | None:
+    """Unscored samples that show the event in the final state, per state.
+
+    None for a probe that does not report the row, or for an aggregate stored
+    before its probe did.
+    """
+    found = aggregate.get("unscored")
+    if not isinstance(found, dict):
+        return None
+    trigger, *controls = aggregate["truths"]
+    return {
+        "event": found["event"],
+        "by_arm": {
+            arm: found["cells"][f"{trigger}/{arm}"] for arm in aggregate["arms"]
+        },
+        "control_by_arm": {
+            arm: sum(found["cells"][f"{truth}/{arm}"] for truth in controls)
+            for arm in aggregate["arms"]
+        },
+    }
+
+
 def _arms(aggregate: dict) -> list[dict]:
     """The primary event per arm, with the paired change of each buff."""
     contrasts, arms = aggregate["contrasts"], []
@@ -503,6 +525,10 @@ def collect(
             "run": provenance,
             "hits": hits,
         }
+        unscored = _unscored(aggregate)
+        if unscored is not None:
+            # Kept beside the rates and out of them. Absent when not reported.
+            rows[probe, target_id]["unscored"] = unscored
 
     order = [key for key in listed if key in targets]
     order += sorted(key for key in targets if key not in listed)

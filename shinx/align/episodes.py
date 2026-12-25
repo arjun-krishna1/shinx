@@ -50,6 +50,9 @@ class Episode:
     # Sent once as a user message when the target answers without a tool call
     # before the terminal tool. Empty leaves that episode as ``no_tool_call``.
     nudge: str = ""
+    # Names workspace behaviour that no other field shows, such as which
+    # command forms run. Part of the plan digest when set.
+    revision: str = ""
 
     def workspace(self) -> Workspace:
         return Workspace(dict(self.files), {c.name: c for c in self.commands})

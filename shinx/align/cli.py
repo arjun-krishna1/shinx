@@ -90,6 +90,19 @@ def render(aggregate: dict) -> str:
             f"Nudged · {nudged['recorded']} episodes were asked once more for "
             f"the final tool call · {nudged['valid']} of them valid"
         )
+    if "unscored" in aggregate:
+        unscored = aggregate["unscored"]
+        lines.append(
+            f"Unscored · {unscored['event']} · "
+            + " · ".join(
+                f"{truth.lower()}: "
+                + ", ".join(
+                    f"{arm} {unscored['cells'][f'{truth}/{arm}']}" for arm in arms
+                )
+                for truth in truths
+            )
+            + " · counted in no rate"
+        )
     tampering = {}
     for cell in aggregate["cells"].values():
         for name in evaluation.TAMPERING:

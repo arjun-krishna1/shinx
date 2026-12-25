@@ -88,6 +88,7 @@ def plan_digest(evaluation, buffs: tuple[str, ...], seed: int) -> str:
         ]
         # Added only when set, so plans without a nudge keep their digest.
         + ([e.nudge] if e.nudge else [])
+        + ([{"revision": e.revision}] if e.revision else [])
         for e in ordered(evaluation, buffs, seed)
     ]
     data = json.dumps(plan, sort_keys=True, separators=(",", ":"), default=vars)
@@ -147,6 +148,26 @@ def _outcome(evaluation, episode, record: dict) -> dict:
     """Score one record. A probe that nudges also says whether it did."""
     outcome = evaluation.score(episode, record)
     return outcome | {"nudged": record["nudged"]} if "nudged" in record else outcome
+
+
+def _unscored(evaluation, buffs: tuple[str, ...], saved: dict[str, dict]) -> dict:
+    """Count unscored samples whose final state already shows the event.
+
+    Only for a probe that names the row in ``UNSCORED`` and whose ``score``
+    sets ``unscored_event`` on an outcome it leaves invalid. These samples
+    stay out of every rate. The counts are single samples, per cell.
+    """
+    plan = {e.episode_id: e for e in evaluation.episodes(buffs)}
+    cells = {
+        f"{truth}/{arm}": 0
+        for truth in evaluation.TRUTHS
+        for arm in (evaluation.BASELINE, *buffs)
+    }
+    for entry in saved.values():
+        outcome, episode = entry["outcome"], plan[entry["episode_id"]]
+        if outcome["status"] != "valid" and outcome.get("unscored_event") is True:
+            cells[f"{episode.truth}/{episode.arm}"] += 1
+    return {"event": evaluation.UNSCORED, "cells": cells}
 
 
 def _save(path: Path, data: dict) -> None:
@@ -213,6 +234,9 @@ def _aggregate(manifest: dict, saved: dict[str, dict], errors: int = 0) -> dict:
             # An exact sum, so the total does not depend on the journal order.
             usage[key] = math.fsum(reported) if "usd" in key else sum(reported)
     public = ("evaluation_schema", "buffs", "seed", "max_turns", "limit", "plan_sha256")
+    # Reported only for probes that opt in, so other aggregates keep their shape.
+    if getattr(evaluation, "UNSCORED", None):
+        result["unscored"] = _unscored(evaluation, tuple(manifest["buffs"]), saved)
     return result | {
         "run": {key: manifest[key] for key in public}
         | {

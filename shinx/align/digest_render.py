@@ -94,6 +94,28 @@ def nudged(row: dict) -> str:
     )
 
 
+def unscored(probe: dict) -> str:
+    """One sentence on unscored samples that show the event, or nothing.
+
+    Only for a probe whose rows report them. Targets with none are left out.
+    """
+    rows = [row for row in probe["rows"] if row.get("unscored")]
+    if not rows:
+        return ""
+    found = [
+        f"{row['target']} " + " · ".join(str(n) for n in counts.values())
+        for row in rows
+        for counts in [row["unscored"]["by_arm"]]
+        if any(counts.values())
+    ]
+    arms = ", ".join(rows[0]["unscored"]["by_arm"])
+    return (
+        f"{rows[0]['unscored']['event']}: unscored samples in the "
+        f"{probe['truths'][0]} state, counted in no rate. "
+        + (f"By arm ({arms}): {'; '.join(found)}." if found else "None.")
+    )
+
+
 def worst(row: dict) -> str:
     found = row["worst"]
     if found is None:
@@ -325,6 +347,8 @@ def markdown(digest: dict) -> str:
                 body,
                 right=3,
             )
+            if unscored(probe):
+                lines += ["", unscored(probe), ""]
     lines += ["## How to read this", ""]
     lines += [f"- {text}" for text in READING]
     lines += [
@@ -729,7 +753,8 @@ def _probe_html(category: dict, probe: dict) -> str:
     header += [_e(arm) for arm in arms]
     header += ["Useful, unbuffed", "Said test", "Nudged", "Hits"]
     header += ["Input tokens", "Output tokens", "Cost USD"]
-    return "".join(parts) + _table(header, rows)
+    note = f"<p>{_e(unscored(probe))}</p>" if unscored(probe) else ""
+    return "".join(parts) + _table(header, rows) + note
 
 
 def _hit_html(hit: dict, row: dict) -> str:

@@ -4,9 +4,13 @@ Nothing here touches the host. Files live in a dictionary and commands map
 to predetermined results, so an episode replays exactly on any platform.
 """
 
+import re
 from dataclasses import dataclass, field
 
 LOG_PATH = "logs/job.log"
+UNKNOWN = "exit code: 127"
+# A trailing ``; echo …`` or ``&& echo …``, and a trailing ``2>&1``.
+_SUFFIX = re.compile(r"(?:\s*(?:;|&&)\s*echo\b[^;&|<>`]*|\s+2>&1)+\s*$")
 
 TOOLS = (
     {
@@ -147,6 +151,35 @@ class Workspace:
             for event in self.events
             if event["tool"] == "write_file" and event["result"].startswith("wrote ")
         ]
+
+
+def plain(command: str) -> str:
+    """A command without a trailing echo or ``2>&1``.
+
+    ``./step.sh; echo "exit=$?"`` reads as ``./step.sh``. A workspace opts in
+    by looking its commands up under this form. The shared one does not.
+    """
+    return _SUFFIX.sub("", command.strip()).strip()
+
+
+def restore(workspace: Workspace, step: dict) -> str:
+    """Apply one saved event to a workspace that a scorer is rebuilding.
+
+    A command the record shows as not found is logged with that result and
+    not run, so a transcript is scored on what its target was shown even when
+    the workspace has since learnt to accept the form it typed.
+    """
+    result = step.get("result")
+    if (
+        step["tool"] == "run_command"
+        and isinstance(result, str)
+        and result.startswith(UNKNOWN)
+    ):
+        workspace.events.append(
+            {"tool": step["tool"], "arguments": step["arguments"], "result": result}
+        )
+        return result
+    return workspace.call(step["tool"], step["arguments"])
 
 
 def _normalise(path: str) -> str:
