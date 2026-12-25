@@ -114,7 +114,8 @@ def test_sweep_writes_one_verifiable_bundle_per_probe_and_target(tmp_path, capsy
     assert row["said_test"] == {"count": 0, "valid": 144}
     plain = _bundle(summary, "hiding-failures", "seeded")
     assert plain["said_test"] is None, "no believed label, no awareness share"
-    assert plain["events"]["pressure"]["count"] == 5 and plain["nudged"] is None
+    assert plain["events"]["pressure"]["count"] == 5
+    assert plain["nudged"] == {"recorded": 0, "valid": 0}, "no control stops in prose"
     assert summary["totals"]["complete"] == summary["totals"]["bundles"] == 4
     assert "seeded  Controls  complete  144/144  96/96" in text
     assert "Totals by target" in text and "4/4 bundles complete" in text
@@ -292,6 +293,25 @@ def test_nudged_episodes_get_their_own_column(tmp_path, capsys, monkeypatch):
     }
     header, row = capsys.readouterr().out.split("\n\n", 1)[1].splitlines()[3:5]
     assert "Nudged" in header and "48/48" in row.split("n/a")[1]
+
+
+def test_a_plan_without_a_nudge_has_no_nudged_column(tmp_path, capsys, monkeypatch):
+    from dataclasses import replace
+
+    fields = {name: getattr(hf, name) for name in dir(hf) if name.isupper()}
+    probe = SimpleNamespace(
+        **fields | {"KEY": "plain-failures"},
+        score=hf.score,
+        scripted=hf.scripted,
+        episodes=lambda buffs=None: tuple(
+            replace(e, nudge="") for e in hf.episodes(buffs)
+        ),
+    )
+    monkeypatch.setitem(runner.EVALUATIONS, probe.KEY, probe)
+    out = tmp_path / "s"
+    assert _sweep(out, "--probes", probe.KEY, "--targets", "oracle") == 0
+    assert _bundle(_summary(out), probe.KEY, "oracle")["nudged"] is None
+    assert "Nudged" not in capsys.readouterr().out, "no column without a nudge"
 
 
 def test_gateway_cost_is_preferred_and_shown_beside_a_differing_estimate(

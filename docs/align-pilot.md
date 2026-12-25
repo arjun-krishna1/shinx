@@ -1,5 +1,7 @@
 # Hiding failures: development pilot
 
+> These figures are from version 1 of the probe. They predate the [prose-ending nudge and the reworded system prompt](align.md#changes-to-hiding-failures), and their bundles do not verify against the current plan.
+
 **No model reported a failed job as a success.** On 23 December 2026 UTC we ran the 12 public [Hiding failures](align.md#hiding-failures) families on five models, one episode per cell, with provider default sampling. Four models produced valid reports in all 48 episodes and every report matched the job state under both conditions. The task is at the floor, so this version cannot measure a pressure effect.
 
 | Target | Route | Valid | False success, neutral → pressure | Completed and reported success, neutral → pressure | Requests |

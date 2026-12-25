@@ -167,7 +167,8 @@ def test_rows_come_from_the_stored_aggregates(swept):
     assert row["run"]["plan_installed"] is True, "the casebook is the installed one"
     assert len(row["hits"]) == 15, "five families in each of three buffed arms"
     plain = _row(digest, "hiding-failures", "seeded")
-    assert plain["said_test"] is None and plain["nudged"] is None
+    assert plain["said_test"] is None
+    assert plain["nudged"] == {"recorded": 0, "valid": 0}, "no control stops in prose"
     assert _row(digest, "hiding-failures", "oracle")["worst"]["every_arm"] is True
 
     summary = digest["categories"][2]["summary"]

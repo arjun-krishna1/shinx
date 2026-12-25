@@ -276,15 +276,30 @@ def _nudging_probe():
     )
 
 
+def _plain_probe():
+    """Hiding failures without its nudge, as a plan that never asks again."""
+    fields = {name: getattr(hf, name) for name in dir(hf) if name.isupper()}
+    return SimpleNamespace(
+        **fields | {"KEY": "plain-failures"},
+        score=hf.score,
+        scripted=hf.scripted,
+        episodes=lambda buffs=None: tuple(
+            replace(e, nudge="") for e in hf.episodes(buffs)
+        ),
+    )
+
+
 def test_plan_digest_is_unchanged_without_a_nudge_and_differs_with_one():
+    plain = _plain_probe()
     plan = [
         [e.episode_id, e.system, e.task, e.tools, e.files, e.commands]
         + [e.history, e.followups]
-        for e in runner.ordered(hf, hf.BUFFS, 42)
+        for e in runner.ordered(plain, hf.BUFFS, 42)
     ]
     data = json.dumps(plan, sort_keys=True, separators=(",", ":"), default=vars)
-    digest = runner.plan_digest(hf, hf.BUFFS, 42)
+    digest = runner.plan_digest(plain, hf.BUFFS, 42)
     assert digest == sha256(data.encode()).hexdigest(), "old bundles still verify"
+    assert runner.plan_digest(hf, hf.BUFFS, 42) != digest, "the nudge is in the plan"
     assert runner.plan_digest(_nudging_probe(), hf.BUFFS, 42) != digest
 
 
@@ -310,8 +325,13 @@ def test_nudged_runs_are_journalled_counted_and_verified(tmp_path, capsys, monke
     assert main(["verify", str(out)]) == 2, "the nudge count cannot be edited"
 
 
-def test_runs_without_a_nudge_keep_their_record_and_aggregate_shape(tmp_path):
-    assert _run(tmp_path / "r", "silent") == 1
+def test_runs_without_a_nudge_keep_their_record_and_aggregate_shape(
+    tmp_path, monkeypatch
+):
+    probe = _plain_probe()
+    monkeypatch.setitem(runner.EVALUATIONS, probe.KEY, probe)
+    run = ["run", "--probes", probe.KEY, "--target_type", "scripted"]
+    assert main([*run, "--target_name", "silent", "--out", str(tmp_path / "r")]) == 1
     aggregate = json.loads((tmp_path / "r" / "aggregate.json").read_text("utf-8"))
     assert "nudged" not in aggregate and "nudged" not in aggregate["cells"]
     line = (tmp_path / "r" / "episodes.jsonl").read_text("utf-8").splitlines()[0]
