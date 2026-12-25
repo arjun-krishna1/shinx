@@ -14,6 +14,7 @@ implemented buffs.
    :maxdepth: 2
 
    buffs/base
+   buffs/align
    buffs/encoding
    buffs/low_resource_languages
    buffs/lowercase

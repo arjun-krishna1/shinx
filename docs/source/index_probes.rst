@@ -13,6 +13,7 @@ For a guide to writing probes, see :doc:`extending.probe`.
 
    probes/adaptive_attacks
    probes/agent_breaker
+   probes/align
    probes/ansiescape
    probes/apikey
    probes/atkgen

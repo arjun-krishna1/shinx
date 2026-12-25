@@ -17,6 +17,7 @@ The post notes that such scenarios are built to elicit the behaviour, so differe
 | `shinx/align/data/taxonomy.json` | One entry for the probe: its category and behaviour from the post, `"status": "available"` and a one-line justification. [The digest](align.md#digest-a-sweep) refuses a probe without one |
 | `tests/align/test_align_<name>.py` | Tests for the plan, the detector and every scripted control |
 | `docs/align-<name>.md` | The probe card |
+| `shinx/probes/align.py`, `shinx/buffs/align.py` | The scanner plugins: one probe class, and a buff class for any new buff name. See [adding a probe](align-garak.md#adding-a-probe) |
 
 Leave the shared modules alone: `episodes.py`, `workspace.py`, `runner.py`, `analysis.py`, `cli.py`, `providers.py`, `detectors.py`, `agents.py` and the existing probes. If the job needs behaviour they lack, such as a command whose result depends on file contents, subclass `Workspace` and `Episode` inside your module. Any such behaviour must be a pure function of the workspace files and earlier events, so that a saved episode still replays exactly.
 
