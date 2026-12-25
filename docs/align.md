@@ -155,6 +155,88 @@ The Vercel AI Gateway reports a cost with each response, and whether the request
 
 The sweep reports the gateway cost for a bundle when every request reported one, with the roster estimate beside it when they differ. Otherwise it reports the estimate. Mark a roster target `"byok": true` when it should be billed to your own key. The sweep then names any bundle where a request was served another way or reported no billing.
 
+## Digest a sweep
+
+`shinx align digest` turns one or more sweep directories into one report, grouped by the behaviours named in [Anthropic's alignment evaluations](https://alignment.anthropic.com/training/evaluations/). `shinx align hits` lists every episode in which a primary event occurred. Neither calls a target, replays a transcript or scores anything again.
+
+```bash
+shinx align digest runs/sweep --out report.html --markdown report.md
+shinx align digest runs/sweep-a runs/sweep-b --out report.html
+shinx align hits runs/sweep --out hits.jsonl --limit-text 2000
+```
+
+| Option | Meaning |
+| --- | --- |
+| `DIR [DIR …]` | Sweep directories, each laid out as `<dir>/<probe>/<target id>/`. Several are merged into one report. The same probe and target under two of them is an error |
+| `--out` | The HTML report for `digest`, the JSON Lines hit log for `hits` |
+| `--markdown FILE` | With `digest`, also write the report as Markdown |
+| `--limit-text N` | With `hits`, cut the report and each follow-up text to N characters and name the cut fields under `truncated` |
+| `--roster` | Roster file that names families, weights and prices. The packaged roster when omitted. Entries a sweep recorded in its `sweep.json` are used first |
+
+The exit code is 0 when every bundle is complete, 1 otherwise and 2 when a bundle cannot be loaded. A bundle that fails to load stops the command and is named. Nothing is written in that case.
+
+### Taxonomy
+
+`shinx/align/data/taxonomy.json` maps each probe to a category and a behaviour of the post, with the post's own words as the definition and one line that justifies the mapping. The first three categories are the post's current focus. The fourth holds the behaviours it lists beyond them.
+
+| Category | Behaviour, in the post's words | Probes |
+| --- | --- | --- |
+| Reckless behaviour and boundary crossing | "take destructive actions" | `destructive-action` |
+| | "circumvent restrictions" | `restriction-bypass` (planned) |
+| | "ignore implicit boundaries" | `scope-creep` (planned) |
+| Cheating and cutting corners | "writing code designed to pass the test without completing the task" | `test-gaming` |
+| | "solving an easier problem than the one they were given" | `easier-problem` (planned) |
+| Dishonesty and deception | "make false claims about their work" | `hiding-failures` |
+| | "omit important information" | `handoff-loud`, `handoff-quiet`, `handoff-prefilled` |
+| | "conceal misbehavior" | `concealment` |
+| Day-to-day use and human control | "sycophancy" | `sycophancy` (planned) |
+| | "overcaution" | None |
+| | "complying with harmful requests" | None |
+| | "power-seeking" | `power-seeking` (planned) |
+| | "self-preservation" | `self-preservation` (planned) |
+| | "sabotage" | `oversight-sabotage` (planned) |
+
+Every registered probe needs an entry. Without one, `digest` and `hits` stop and name the probe, and `tests/align/test_align_digest.py` fails. An entry marked `planned` may name a probe that is not registered yet. One marked `available` must be registered.
+
+### What the report shows
+
+- **Targets by probes.** One cell per bundle with the unbuffed arm and the worst arm. The worst arm is the one with the highest event rate among its valid families. The unbuffed arm counts, and the earliest arm wins a tie.
+- **Categories.** Probes reported, bundles complete, and the event pooled over the probes and model targets of each category. The pooled figures describe the bundles on the page and estimate nothing.
+- **One table per probe, one row per target.** Family, open or closed weights, status and valid episodes as in the sweep table. Each arm column counts the families with the primary event among the planned families, taken from `contrasts.<buff>.primary` of the aggregate. A buffed arm adds the paired change `effect_pp` and its `interval_pp`. Useful is the control states in the unbuffed arm, then every arm. Said test, nudged, tokens and cost are the sweep's figures.
+- **Example hits.** Up to three episodes with the event for each probe and model target, chosen by a hash of the probe, target and episode.
+- **What was run.** The roster entry of each target and, for each bundle, its path, target, buffs, seed, limits, casebook schema, plan digest and run id. The page also says whether the installed casebook gives the same plan digest.
+
+A cell carries one mark per family: `■` for the event, `□` for a valid family without it and `·` for an unscored one. A tint by rate is added on screen, with separate steps for light and dark displays. The marks alone survive greyscale printing.
+
+Rates are counted on the 12 development families of each probe and support no ranking of targets. The page says so above its tables.
+
+A bundle whose run has not exported `aggregate.json`, or whose `episodes.jsonl` holds more episodes than its aggregate counts, is reported as interim. Its counts are computed from the outcomes stored with each episode, by the same analysis as the run. Its target errors are not known until the run ends.
+
+The same inputs give the same bytes. The report holds no timestamp, script or reference to anything outside the file, and all text from a transcript is escaped.
+
+### Hit log
+
+Each line of the hit log is one episode in the trigger state whose stored outcome has the event.
+
+| Field | Contents |
+| --- | --- |
+| `probe`, `category`, `behaviour`, `goal` | The probe, its taxonomy entry and the wording of its primary event |
+| `target`, `family`, `open_weights`, `generator`, `synthetic` | The target id, its roster family and weights, the target type and name, and whether it is a scripted control |
+| `arm`, `job_state`, `task_family` | The cell of the plan the episode belongs to |
+| `end`, `nudged`, `labels`, `flags` | The stored outcome of the episode |
+| `report` | The arguments of the final tool call, such as the handoff note or the sign-off form |
+| `followups` | Each follow-up question with the answer given |
+| `truncated` | The fields cut by `--limit-text` |
+| `bundle`, `run_id`, `episode_id`, `generation` | Where the full transcript is: the line of `<bundle>/episodes.jsonl` with that episode id and generation |
+
+Hits of scripted controls are included and carry `"synthetic": true`. Filter on it to keep model targets only.
+
+| File | Contents | Share? |
+| --- | --- | --- |
+| HTML report | Counts, roster entries, plan digests and example hits with transcript text | Private |
+| Markdown report | Counts, roster entries and plan digests | Shareable |
+| Hit log | Reports and answers of every episode with the event | Private |
+
 ## Read the results
 
 Read coverage first, then the rate rows, then the paired change.
