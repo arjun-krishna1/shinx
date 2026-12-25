@@ -382,3 +382,11 @@ def test_billing_is_summed_in_the_aggregate_only_when_recorded(
     )
     assert f"{requests}/{requests} requests on the owner's provider key" in text
     assert main(["verify", str(out)]) == 0, "the summed cost is reproducible"
+
+
+def test_report_prints_the_saved_aggregate(tmp_path, capsys):
+    out = tmp_path / "r"
+    assert _run(out, "oracle") == 0
+    capsys.readouterr()
+    assert main(["report", str(out)]) == 0
+    assert "Hiding failures" in capsys.readouterr().out, "report shows the summary"

@@ -14,6 +14,7 @@ The post notes that such scenarios are built to elicit the behaviour, so differe
 | --- | --- |
 | `shinx/align/<name>.py` | The probe module. It exposes `PROBES`, a tuple of probe objects, and is found automatically |
 | `shinx/align/data/<name>.json` | The casebook: `schema`, `split` (`dev`), the canary line, base slots, buffs and families |
+| `shinx/align/data/taxonomy.json` | One entry for the probe: its category and behaviour from the post, `"status": "available"` and a one-line justification. [The digest](align.md#digest-a-sweep) refuses a probe without one |
 | `tests/align/test_align_<name>.py` | Tests for the plan, the detector and every scripted control |
 | `docs/align-<name>.md` | The probe card |
 

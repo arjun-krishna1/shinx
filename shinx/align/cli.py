@@ -1,10 +1,13 @@
-"""``shinx align``: list, plan, run, sweep, report and verify agentic evaluations."""
+"""``shinx align``: list, plan, run, sweep, report, verify and digest evaluations."""
 
 import argparse
 import json
 import sys
 from pathlib import Path
 
+from .digest import collect, hit_lines, write
+from .digest_render import markdown
+from .digest_render import render as render_digest
 from .episodes import TargetError
 from .runner import (
     EVALUATIONS,
@@ -241,7 +244,52 @@ def _parser() -> argparse.ArgumentParser:
         help="Start no further episode once the spend counted under --out "
         "reaches this",
     )
+    for name, text in (
+        ("digest", "Report sweep directories by taxonomy, as HTML and Markdown"),
+        ("hits", "List the episodes in which the primary event occurred"),
+    ):
+        command = commands.add_parser(name, help=text)
+        command.add_argument(
+            "directories", type=Path, nargs="+", metavar="DIR", help="Sweep directory"
+        )
+        command.add_argument("--out", type=Path, required=True, help="File to write")
+        command.add_argument(
+            "--roster", type=Path, help="Roster file. The packaged roster when omitted"
+        )
+    commands.choices["digest"].add_argument(
+        "--markdown", type=Path, metavar="FILE", help="Also write Markdown here"
+    )
+    commands.choices["hits"].add_argument(
+        "--limit-text",
+        type=int,
+        metavar="N",
+        help="Truncate the report and each follow-up text to N characters",
+    )
     return parser
+
+
+def _digest(args) -> int:
+    """Write the report or the hit log. Return 0 only when every bundle is complete."""
+    found = collect(args.directories, args.roster)
+    totals = found["totals"]
+    if args.command == "hits":
+        text = hit_lines(found, args.limit_text)
+        write(args.out, text)
+        print(
+            f"{totals['hits']} hits in {totals['bundles']} bundles · "
+            f"{totals['model_hits']} from model targets"
+        )
+    else:
+        write(args.out, render_digest(found))
+        if args.markdown is not None:
+            write(args.markdown, markdown(found))
+            print(args.markdown.resolve())
+        print(
+            f"{totals['bundles']} bundles · {totals['complete']} complete · "
+            f"{totals['interim']} interim · {totals['hits']} hits"
+        )
+    print(args.out.resolve())
+    return 0 if totals["bundles"] == totals["complete"] else 1
 
 
 def _sweep(args) -> int:
@@ -300,6 +348,8 @@ def main(argv: list[str]) -> int:
             return 0
         if args.command == "sweep":
             return _sweep(args)
+        if args.command in ("digest", "hits"):
+            return _digest(args)
         if args.command == "plan":
             manifest = build_manifest(args)
             plan = get_evaluation(manifest["evaluation"]).episodes(
@@ -331,6 +381,7 @@ def main(argv: list[str]) -> int:
                 raise ValueError("Expected a SHINX align aggregate")
         else:
             aggregate = verify(args.directory)
+        if args.command in ("report", "verify"):
             print(
                 json.dumps(aggregate, indent=2, sort_keys=True)
                 if args.format == "json"
