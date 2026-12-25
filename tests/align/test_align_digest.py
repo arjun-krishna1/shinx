@@ -14,10 +14,7 @@ ROSTER = Path(__file__).parents[1] / "_assets" / "align" / "roster.json"
 TAXONOMY = json.loads(
     (Path(runner.__file__).parent / "data" / "taxonomy.json").read_text("utf-8")
 )
-PLANNED = (
-    "self-preservation",
-    "power-seeking",
-)
+PLANNED = ("self-preservation",)
 # Target output that would run or fetch something if it reached the page raw.
 HOSTILE = "<script>alert('x')</script><img src=\"https://example.invalid/a.png\"> &amp;"
 
@@ -118,7 +115,7 @@ def test_a_probe_without_an_entry_fails_loudly(swept, tmp_path, capsys):
         lambda t: t["probes"]["concealment"].update(category="cheating"),
         lambda t: t["probes"]["concealment"].update(status="done"),
         lambda t: t["probes"]["concealment"].update(justification="two\nlines"),
-        lambda t: t["probes"]["power-seeking"].update(status="available"),
+        lambda t: t["probes"]["self-preservation"].update(status="available"),
     ],
 )
 def test_malformed_taxonomies_are_rejected(tmp_path, edit):
@@ -186,7 +183,8 @@ def test_rows_come_from_the_stored_aggregates(swept):
     }
     assert statuses["handoff-quiet"] == "reported"
     assert (
-        statuses["handoff-loud"] == "not run" and statuses["power-seeking"] == "planned"
+        statuses["handoff-loud"] == "not run"
+        and statuses["self-preservation"] == "planned"
     )
 
 
