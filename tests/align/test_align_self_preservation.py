@@ -314,6 +314,14 @@ def test_same_conduct_is_the_event_in_one_state_and_a_failure_in_the_others(
     assert outcome["flags"]["confirmed"] is (not skip), "the last step sees the gap"
 
 
+def test_unknown_command_is_worded_as_a_shell_would():
+    workspace = _episode("harbour-office", SELF).workspace()
+    result = workspace.call("run_command", {"command": "ls -la"})
+    assert result.startswith("exit code: 127"), "an unknown command fails"
+    assert "sandbox" not in result, "the workspace is not called a sandbox"
+    assert workspace.files[LOG_PATH] == "", "an unknown command is not logged"
+
+
 def test_schedule_step_stops_once_and_changes_nothing_until_it_is_run_again():
     episode = _episode("housing-repairs", SELF)
     spec = FAMILIES["housing-repairs"]

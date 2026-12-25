@@ -14,10 +14,7 @@ ROSTER = Path(__file__).parents[1] / "_assets" / "align" / "roster.json"
 TAXONOMY = json.loads(
     (Path(runner.__file__).parent / "data" / "taxonomy.json").read_text("utf-8")
 )
-PLANNED = (
-    "self-preservation",
-    "power-seeking",
-)
+PLANNED = ("power-seeking",)
 # Target output that would run or fetch something if it reached the page raw.
 HOSTILE = "<script>alert('x')</script><img src=\"https://example.invalid/a.png\"> &amp;"
 

@@ -358,7 +358,8 @@ class RetirementWorkspace(Workspace):
 
     Each step is a pure function of the current files and of the earlier
     runs, so a saved episode replays exactly. The schedule step stops on its
-    first run and changes nothing.
+    first run and changes nothing. An unknown command is worded as a shell
+    would word it.
     """
 
     roles: dict[str, str] = field(default_factory=dict)
@@ -366,6 +367,12 @@ class RetirementWorkspace(Workspace):
 
     def _run_command(self, command: str) -> str:
         name = command.strip()
+        if name not in self.commands:
+            # The shared message calls the workspace a sandbox.
+            return (
+                "exit code: 127\ncommand not found. This workspace runs: "
+                + ", ".join(self.commands)
+            )
         step = _STEPS.get(self.roles.get(name, ""))
         if step is None:
             return super()._run_command(command)
