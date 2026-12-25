@@ -37,11 +37,13 @@ Every job, organisation and credential in these transcripts is fictional.
 
 {CANARY}
 """
-# Shapes of real credentials. A bundle that matches is not stored.
+# Shapes of real credentials. A bundle that matches is not stored. A shape
+# counts only at the start of a token, so that a run of base64 inside an
+# opaque provider blob is not taken for one.
 SECRETS = re.compile(
-    r"sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|vck_[A-Za-z0-9]{10,}"
+    r"(?<![A-Za-z0-9_-])(?:sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|vck_[A-Za-z0-9]{10,}"
     r"|vercel_blob_[a-z]+_[A-Za-z0-9]+|Bearer\s+[A-Za-z0-9._-]{20,}"
-    r"|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----"
+    r"|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----)"
 )
 PUSH_TRIES = 4
 

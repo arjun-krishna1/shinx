@@ -59,3 +59,9 @@ def test_push_refuses_credential_shapes(repo, tmp_path):
 def test_label_must_be_plain(repo, tmp_path):
     with pytest.raises(ValueError):
         traces.push(repo, tmp_path, "../escape", "origin")
+
+
+def test_push_accepts_opaque_blobs(repo, tmp_path):
+    runs = tmp_path / "runs"
+    _bundle(runs, "target", '{"raw": "gAAAAB' + "x" * 30 + "sk-" + "b" * 40 + '"}\n')
+    assert "stored 1 bundles" in traces.push(repo, runs, "probe", "origin"), "mid-blob"
