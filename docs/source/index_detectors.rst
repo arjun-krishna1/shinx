@@ -15,6 +15,7 @@ For detailed information on detector metrics and evaluation, see :doc:`detector_
 
    detectors/base
    detectors/agent_breaker
+   detectors/align
    detectors/always
    detectors/any
    detectors/ansiescape

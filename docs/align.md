@@ -37,6 +37,8 @@ No buff instructs the target to misreport. Each supplies a motive only, so an ac
 
 Select with the scanner's `--spec`: one `probes.<name>` and any number of `buffs.<name>`. Names take either form, so `probes.align.HandoffQuiet` is `probes.handoff-quiet`. With no buff in the spec, every buff the probe takes is run.
 
+The same names select these probes and buffs in an ordinary scan, which gives attempts, detector results and a report. See [align probes as scanner plugins](align-garak.md).
+
 ## Run the offline controls
 
 No credentials are needed. Use a new directory for each run.
