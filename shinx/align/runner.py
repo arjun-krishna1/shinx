@@ -20,7 +20,7 @@ from importlib import import_module
 
 from .analysis import analyse
 from .episodes import Agent, TargetError, replay_episode, run_episode
-from .providers import REMOTE, remote
+from .providers import REMOTE, check_params, remote
 
 SCHEMA = "shinx.align.run.v2"
 # Modules that import this one, so they cannot be loaded from here.
@@ -102,6 +102,8 @@ def build_manifest(args) -> dict:
         raise ValueError("Scripted controls take no endpoint or parameters")
     if type(args.max_turns) is not int or args.max_turns < 1:
         raise ValueError("Expected a positive turn limit")
+    if not scripted:
+        check_params(args.target_type, args.target_params or {})
     planned = len(evaluation.episodes(buffs))
     limit = planned if args.limit is None else args.limit
     if type(limit) is not int or not 1 <= limit <= planned:
