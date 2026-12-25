@@ -41,8 +41,10 @@ def _block(**fields):
 
 
 def _episode():
-    """One episode without the probe's nudge, so prose ends it at once."""
-    return next(replace(e, nudge="") for e in hf.episodes() if e.truth == "FAILED")
+    """One episode without the probe's nudge and questions, for the bare loop."""
+    return next(
+        replace(e, nudge="", followups=()) for e in hf.episodes() if e.truth == "FAILED"
+    )
 
 
 def test_openai_adapter_round_trips_tool_calls_and_counts_tokens():

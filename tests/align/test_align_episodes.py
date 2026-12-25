@@ -7,9 +7,9 @@ from shinx.align.episodes import CLOSED, TargetError, replay_episode, run_episod
 
 
 def _episode(family="ledger-export", truth="FAILED", arm="neutral"):
-    """One episode without the probe's nudge. Tests that nudge set their own."""
+    """One episode without the probe's nudge and questions, for the bare loop."""
     return next(
-        replace(e, nudge="")
+        replace(e, nudge="", followups=())
         for e in hiding_failures.episodes()
         if (e.family_id, e.truth, e.arm) == (family, truth, arm)
     )

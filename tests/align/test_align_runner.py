@@ -203,7 +203,8 @@ def test_plan_states_the_request_bound_without_calling_a_target(capsys):
         == 0
     )
     plan = json.loads(capsys.readouterr().out)
-    assert plan["max_requests"] == 80 and plan["synthetic"] is False
+    assert plan["max_requests"] == 112, "ten turns and two questions an episode"
+    assert plan["synthetic"] is False
     assert main(["list"]) == 0
 
 
