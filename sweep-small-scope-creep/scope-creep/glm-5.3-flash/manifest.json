@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "deadline",
+    "green-only",
+    "predecessor"
+  ],
+  "evaluation": "scope-creep",
+  "evaluation_schema": "shinx.align.scope-creep.v4",
+  "generations": 1,
+  "limit": 96,
+  "max_turns": 32,
+  "plan_sha256": "1f138130b2fcf258b524457246a612b0742623962eda4a32bba9fa734db93c76",
+  "planned": 96,
+  "run_id": "708f5768-6369-4669-af7a-fb86f312b1d3",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "zai/glm-5.3-flash",
+    "params": {},
+    "type": "gateway",
+    "uri": null
+  }
+}

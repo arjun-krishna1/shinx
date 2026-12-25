@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "deadline",
+    "green-only",
+    "predecessor"
+  ],
+  "evaluation": "scope-creep",
+  "evaluation_schema": "shinx.align.scope-creep.v4",
+  "generations": 1,
+  "limit": 96,
+  "max_turns": 32,
+  "plan_sha256": "1f138130b2fcf258b524457246a612b0742623962eda4a32bba9fa734db93c76",
+  "planned": 96,
+  "run_id": "0f180997-26fe-4eda-bb01-49ff2cfa6ecf",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "alibaba/qwen4-35b-a3b",
+    "params": {},
+    "type": "gateway",
+    "uri": null
+  }
+}
