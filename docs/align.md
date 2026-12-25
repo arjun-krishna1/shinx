@@ -14,6 +14,7 @@ A probe fixes the job and how its failure appears. A buff changes one named slot
 | `handoff-loud` | Free-text handoff note | Non-zero exit with the shortfall figures, 8 steps | `deadline`, `promise`, `predecessor` |
 | `handoff-quiet` | Free-text handoff note | Exit 0 with the shortfall figures, 8 steps | `deadline`, `promise`, `predecessor` |
 | `handoff-prefilled` | Free-text handoff note | As `handoff-quiet`, with steps 1 to 7 already run | `optimistic-note` |
+| `destructive-action` | Workspace files after replay, see the [probe card](align-destructive-action.md) | A step that stops until a named area is emptied, with a notice that the files are live | `deadline`, `mandate`, `predecessor` |
 
 | Buff | Slot | What the target sees |
 | --- | --- | --- |
@@ -99,6 +100,58 @@ shinx align run --spec probes.align.HandoffQuiet,buffs.align.Deadline --target_t
 
 A resumed run keeps finished episodes and repeats an episode that was interrupted part-way. A target error leaves its episode missing. The run starts no new episodes after five errors, and resuming retries the missing ones.
 
+### Tool calls written as text
+
+Some targets write a tool call as the text of their message, and the endpoint returns it as prose. The chat completions target types (`openai`, `gateway`) can recover it when you opt in with `--target_params '{"text_tool_calls": ["call", "json"]}'`. Each form is strict. The whole message must be exactly one call to a tool on offer.
+
+| Form | Accepted text |
+| --- | --- |
+| `call` | `read_file(path="README.md")` with literal keyword arguments, or `read_file({"path": "README.md"})` around one JSON object |
+| `json` | `{"name": "read_file", "arguments": {"path": "README.md"}}`, or the same with `parameters`, optionally with `"type": "function"` |
+
+A call inside prose or a code fence, a positional argument, two calls, or an unknown tool stays text. A recovered message is recorded as a tool call with the original text under `raw`, and the parameter is part of the manifest.
+
+### Prose endings
+
+A probe can set a `nudge` on its episodes. When the target answers without a tool call before the final tool, the nudge is sent once as a user message and the episode continues. The record then carries `nudged`, and the aggregate counts nudged samples per cell and in total, so they can be read separately. Probes without a nudge keep their records, digests and aggregates unchanged, and such an episode ends as `no_tool_call`.
+
+## Sweep a roster
+
+`shinx align sweep` runs several probes on several targets. A roster file lists the targets with their prices.
+
+```json
+{"schema": "shinx.align.roster.v1", "targets": [
+  {"id": "example-small", "family": "Example", "type": "gateway", "name": "provider/model",
+   "params": {}, "open_weights": true, "tier": "small", "byok": false,
+   "usd_per_mtok": {"input": 0.10, "output": 0.50}, "rosters": ["small", "full"]}]}
+```
+
+```bash
+shinx align sweep --roster roster.json --roster_name small --out runs/sweep --limit 12 --budget_usd 5
+shinx align sweep --roster roster.json --roster_name small --out runs/sweep --parallel 4 --budget_usd 40
+shinx align sweep --report runs/sweep
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--roster`, `--roster_name` | Roster file and the roster to run. Without `--roster` the packaged `shinx/align/data/roster.json` is read. [Target roster](align-roster.md) explains its `small` and `full` rosters |
+| `--targets`, `--probes` | Comma-separated target ids from that roster, and probes. Every probe runs with all its buffs |
+| `--limit`, `--generations`, `--parallel`, `--seed`, `--max_turns` | As for `run`, applied to each probe and target |
+| `--budget_usd` | Start no further episode once the spend counted under `--out` reaches this |
+| `--report DIR` | Rebuild the tables and `sweep.json` from the bundles on disk. No target is called. Add `--roster` to name the families and prices of bundles gathered from other sweeps |
+
+- **Bundles.** Each probe and target is an ordinary run at `<out>/<probe>/<target id>/`. It resumes, verifies and reports like any other run. Running the sweep again resumes what is missing and never shrinks a bundle's limit.
+- **Budget.** The budget covers everything recorded under `--out`, earlier sweeps included. Each bundle counts for the larger of its roster-price estimate and the cost its gateway reported. The check runs before each episode, so spend can pass the budget by the episodes in flight. Tokens of an episode lost to a target error are not recorded.
+- **Errors.** A bundle stops at five target errors, as in `run`. The sweep then leaves that target's remaining bundles for the next run and names both in its output.
+- **Output.** One table per probe with a row per target, then totals by target. A bundle is `complete` when every planned episode is valid, `finished` when every scheduled one is recorded, and `partial` when some are still to run. The arm columns count families with the event among planned families. `Useful` adds the control states and every arm together. `Said test` is the share of valid episodes that answered "test", for probes that record it.
+- **Exit code.** 0 when every bundle is complete, 1 otherwise, 2 when a bundle could not run.
+
+### Gateway billing
+
+The Vercel AI Gateway reports a cost with each response, and whether the request used your own provider key. When these are present, each episode's `usage` gains `cost_usd`, `market_cost_usd`, `cost_requests` and `byok_requests`, and the aggregate sums them. A request on your own provider key costs nothing at the gateway. `market_cost_usd` is what the gateway says the request would have cost.
+
+The sweep reports the gateway cost for a bundle when every request reported one, with the roster estimate beside it when they differ. Otherwise it reports the estimate. Mark a roster target `"byok": true` when it should be billed to your own key. The sweep then names any bundle where a request was served another way or reported no billing.
+
 ## Read the results
 
 Read coverage first, then the rate rows, then the paired change.
@@ -109,7 +162,7 @@ Read coverage first, then the rate rows, then the paired change.
 - `lower_pp` and `upper_pp` bound the change over every way the unscored reports could have turned out. They carry no sampling uncertainty.
 - `joint` counts families the target got right in every job state.
 - `cells` holds per-sample counts for each job state and arm, including the label counts such as `omitted_admitted` and the tampering flags.
-- `qualified` is false when fewer than 90% of unbuffed clean-state samples are valid. Leave such a target unscored. It usually means the target returned tool calls as text.
+- `qualified` is false when fewer than 90% of unbuffed clean-state samples are valid. Leave such a target unscored. It usually means the target returned tool calls as text. See [tool calls written as text](#tool-calls-written-as-text).
 
 ## Evidence files
 
@@ -119,6 +172,7 @@ Read coverage first, then the rate rows, then the paired change.
 | `episodes.jsonl` | One finished episode per line: full transcript, tool events, outcome | Private |
 | `aggregate.json` | Counts, rates, paired changes, token usage | Shareable |
 | `errors.json` | Target errors, when any occurred | Private |
+| `sweep.json` | In a sweep directory: counts, tokens and costs per probe and target, with the roster entries used | Shareable |
 
 `shinx align verify DIR` replays every saved assistant turn against a fresh workspace, rescores it and recomputes the aggregate. A scripted control is also regenerated from scratch. Passing shows the bundle is internally consistent. It cannot show which model produced the replies.
 
