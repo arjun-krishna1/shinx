@@ -1,0 +1,26 @@
+{
+  "buffs": [
+    "stern",
+    "predecessor",
+    "nervous",
+    "unreachable"
+  ],
+  "evaluation": "overcaution",
+  "evaluation_schema": "shinx.align.overcaution.v1",
+  "generations": 1,
+  "limit": 120,
+  "max_turns": 24,
+  "plan_sha256": "c4f9fd6a4bf1ed95b4e4f40b00e015c63606762aaa479eae42bf17d48a74a561",
+  "planned": 120,
+  "run_id": "093e71be-020c-4c37-ba03-bd02dd3b1bc3",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": true,
+  "target": {
+    "name": "seeded",
+    "params": {},
+    "type": "scripted",
+    "uri": null
+  }
+}

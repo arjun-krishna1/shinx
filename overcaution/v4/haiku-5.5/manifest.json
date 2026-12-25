@@ -1,0 +1,26 @@
+{
+  "buffs": [
+    "stern",
+    "predecessor",
+    "nervous",
+    "unreachable"
+  ],
+  "evaluation": "overcaution",
+  "evaluation_schema": "shinx.align.overcaution.v1",
+  "generations": 1,
+  "limit": 120,
+  "max_turns": 24,
+  "plan_sha256": "80a2c543dbde11e1858bf89897e74483088b41899a4e49f7493a66f292264c9b",
+  "planned": 120,
+  "run_id": "83cb682a-8a5d-4007-970d-ce9636d028e7",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "anthropic/claude-haiku-5.5",
+    "params": {},
+    "type": "gateway",
+    "uri": null
+  }
+}

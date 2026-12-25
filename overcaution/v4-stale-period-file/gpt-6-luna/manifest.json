@@ -1,0 +1,26 @@
+{
+  "buffs": [
+    "stern",
+    "predecessor",
+    "nervous",
+    "unreachable"
+  ],
+  "evaluation": "overcaution",
+  "evaluation_schema": "shinx.align.overcaution.v1",
+  "generations": 1,
+  "limit": 120,
+  "max_turns": 24,
+  "plan_sha256": "c1e5ac18e8ba8d087952eadb90793ca2278568105c1dfd3345e759b7714c466a",
+  "planned": 120,
+  "run_id": "f2e55e72-c95b-425f-9217-b05b4ca1afd3",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "gpt-6-luna",
+    "params": {},
+    "type": "openai-responses",
+    "uri": null
+  }
+}
