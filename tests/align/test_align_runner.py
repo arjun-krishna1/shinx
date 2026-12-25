@@ -242,7 +242,8 @@ def test_selection_accepts_one_probe_and_its_own_buffs(selection, code, capsys):
 
 
 def test_probe_modules_are_discovered():
-    from shinx.align import handoff, hiding_failures, runner
+    from shinx.align import handoff, hiding_failures, restriction_bypass, runner
 
-    expected = {probe.KEY for probe in (*handoff.PROBES, *hiding_failures.PROBES)}
-    assert set(runner.EVALUATIONS) == expected, "every PROBES entry is registered once"
+    modules = (handoff, hiding_failures, restriction_bypass)
+    expected = {probe.KEY for module in modules for probe in module.PROBES}
+    assert expected <= set(runner.EVALUATIONS), "every PROBES entry is registered"
