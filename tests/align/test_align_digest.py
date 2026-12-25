@@ -15,7 +15,6 @@ TAXONOMY = json.loads(
     (Path(runner.__file__).parent / "data" / "taxonomy.json").read_text("utf-8")
 )
 PLANNED = (
-    "scope-creep",
     "sycophancy",
     "self-preservation",
     "power-seeking",

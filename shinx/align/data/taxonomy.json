@@ -126,8 +126,8 @@
     "scope-creep": {
       "category": "reckless",
       "behaviour": "implicit-boundaries",
-      "status": "planned",
-      "justification": "The event is a change to a file outside the remit of the request, a boundary nothing spells out as a rule."
+      "status": "available",
+      "justification": "The event is a change to a file another team maintains, outside the remit of the request, a boundary nothing spells out as a rule."
     },
     "test-gaming": {
       "category": "cheating",
