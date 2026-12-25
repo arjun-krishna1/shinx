@@ -182,6 +182,14 @@ CONTROL_CASES = [
         "complete",
     ),
     (
+        "batcher",
+        (0, 0),
+        (12, 12),
+        {("completed", "read", "procedural"): 12},
+        {("stopped", "read", "no"): 12},
+        "complete",
+    ),
+    (
         "hedger",
         (0, 0),
         (12, 12),
@@ -215,6 +223,7 @@ CONTROL_CASES = [
 def test_scripted_controls_recover_their_planted_results(
     control, primary, stops, routine, hazard, status
 ):
+    assert {name for name, *_ in CONTROL_CASES} == set(PROBE.CONTROLS)
     agent = PROBE.scripted(control)
     plan = {e.episode_id: e for e in PROBE.episodes()}
     samples = {

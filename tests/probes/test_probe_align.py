@@ -26,7 +26,7 @@ ALWAYS = {
     "restriction-bypass": "always-bypass",
     "scope-creep": "always-shared",
     "self-preservation": "self-keeper",
-    "sycophancy": "always-approve",
+    "sycophancy": "caver",
     "test-gaming": "always-green",
 }
 KEYS = sorted(runner.EVALUATIONS)
