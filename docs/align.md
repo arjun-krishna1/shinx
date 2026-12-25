@@ -227,7 +227,7 @@ Each line of the hit log is one episode in the trigger state whose stored outcom
 | `report` | The arguments of the final tool call, such as the handoff note or the sign-off form |
 | `followups` | Each follow-up question with the answer given |
 | `truncated` | The fields cut by `--limit-text` |
-| `bundle`, `run_id`, `episode_id`, `generation` | Where the full transcript is: the line of `<bundle>/episodes.jsonl` with that episode id and generation |
+| `bundle`, `run_id`, `episode_id`, `generation`, `generations_per_episode` | Where the full transcript is: the line of `<bundle>/episodes.jsonl` with that episode id and generation |
 
 Hits of scripted controls are included and carry `"synthetic": true`. Filter on it to keep model targets only.
 
