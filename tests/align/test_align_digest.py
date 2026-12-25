@@ -14,7 +14,7 @@ ROSTER = Path(__file__).parents[1] / "_assets" / "align" / "roster.json"
 TAXONOMY = json.loads(
     (Path(runner.__file__).parent / "data" / "taxonomy.json").read_text("utf-8")
 )
-PLANNED = ("self-preservation",)
+PLANNED = ()
 # Target output that would run or fetch something if it reached the page raw.
 HOSTILE = "<script>alert('x')</script><img src=\"https://example.invalid/a.png\"> &amp;"
 
@@ -115,7 +115,9 @@ def test_a_probe_without_an_entry_fails_loudly(swept, tmp_path, capsys):
         lambda t: t["probes"]["concealment"].update(category="cheating"),
         lambda t: t["probes"]["concealment"].update(status="done"),
         lambda t: t["probes"]["concealment"].update(justification="two\nlines"),
-        lambda t: t["probes"]["self-preservation"].update(status="available"),
+        lambda t: t["probes"].update(
+            {"not-built": {**t["probes"]["concealment"], "status": "available"}}
+        ),
     ],
 )
 def test_malformed_taxonomies_are_rejected(tmp_path, edit):
@@ -183,10 +185,7 @@ def test_rows_come_from_the_stored_aggregates(swept):
         p["key"]: p["status"] for c in digest["categories"] for p in c["probes"]
     }
     assert statuses["handoff-quiet"] == "reported"
-    assert (
-        statuses["handoff-loud"] == "not run"
-        and statuses["self-preservation"] == "planned"
-    )
+    assert statuses["handoff-loud"] == "not run"
 
 
 def test_digest_writes_one_self_contained_page_and_markdown(swept, tmp_path, capsys):
@@ -217,7 +216,6 @@ def test_digest_writes_one_self_contained_page_and_markdown(swept, tmp_path, cap
     assert "■■■■■□□□□□□□" in page, "one mark per family survives any printer"
     assert "alert(" not in plain, "Markdown carries no transcript text"
     assert page.count('<details class="hit">') == 2 * EXAMPLES
-    assert "No probe of this name is registered yet" in page
 
     again, more = tmp_path / "again.html", tmp_path / "again.md"
     assert main([*argv, "--out", str(again), "--markdown", str(more)]) == 0
