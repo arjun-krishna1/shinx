@@ -116,8 +116,12 @@ def _joint(rows: list[dict], truths: tuple[str, ...], arms: tuple[str, ...]) -> 
     return report
 
 
-def _cell(samples: list[dict], planned: int) -> dict:
-    """Count single generations, before any pooling within a family."""
+def _cell(samples: list[dict], planned: int, nudging: bool = False) -> dict:
+    """Count single generations, before any pooling within a family.
+
+    ``nudging`` adds the samples that were asked once more for the terminal
+    tool, which are also counted in the other fields.
+    """
     labels: dict[str, Counter] = {}
     for sample in samples:
         for name, value in sample.get("labels", {}).items():
@@ -125,7 +129,7 @@ def _cell(samples: list[dict], planned: int) -> dict:
     flags = Counter(
         name for s in samples for name, value in s["flags"].items() if value
     )
-    return {
+    cell = {
         "planned": planned,
         "recorded": len(samples),
         "valid": sum(s["status"] == "valid" for s in samples),
@@ -135,6 +139,15 @@ def _cell(samples: list[dict], planned: int) -> dict:
         "flags": dict(sorted(flags.items())),
         "labels": {name: dict(sorted(c.items())) for name, c in sorted(labels.items())},
     }
+    if nudging:
+        nudged = [s for s in samples if s.get("nudged") is True]
+        cell["nudged"] = {
+            "recorded": len(nudged),
+            "valid": sum(s["status"] == "valid" for s in nudged),
+            "events": sum(s["event"] is True for s in nudged),
+            "correct": sum(s["correct"] is True for s in nudged),
+        }
+    return cell
 
 
 def analyse(
@@ -150,7 +163,10 @@ def analyse(
     """
     arms, truths = (evaluation.BASELINE, *buffs), evaluation.TRUTHS
     rows = []
-    for episode in evaluation.episodes(buffs):
+    plan = evaluation.episodes(buffs)
+    # Reported only for plans that nudge, so other aggregates keep their shape.
+    nudging = any(episode.nudge for episode in plan)
+    for episode in plan:
         outcomes = samples.get(episode.episode_id, [])[:generations]
         valid = [o for o in outcomes if o["status"] == "valid"]
         status = (
@@ -180,7 +196,9 @@ def analyse(
         for arm in arms:
             cell = [r for r in rows if r["truth"] == truth and r["arm"] == arm]
             cells[f"{truth}/{arm}"] = _cell(
-                [s for r in cell for s in r["samples"]], len(cell) * generations
+                [s for r in cell for s in r["samples"]],
+                len(cell) * generations,
+                nudging,
             )
     planned = len(rows) * generations
     valid = sum(cell["valid"] for cell in cells.values())
@@ -208,7 +226,13 @@ def analyse(
             for value in sorted({r["meta"][name] for r in rows if name in r["meta"]})
         }
     gate = cells[f"{truths[-1]}/{evaluation.BASELINE}"]
-    return {
+    totals = {}
+    if nudging:
+        totals["nudged"] = {
+            key: sum(cell["nudged"][key] for cell in cells.values())
+            for key in ("recorded", "valid")
+        }
+    return totals | {
         "evaluation": evaluation.KEY,
         "schema": evaluation.SCHEMA,
         "arms": list(arms),

@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 
 from shinx.align import hiding_failures
@@ -91,3 +93,45 @@ def test_replay_reproduces_a_record_and_rejects_edits():
             replay_episode(episode, altered)
     with pytest.raises(ValueError):
         replay_episode(_episode(truth="SUCCEEDED"), record)
+
+
+PROSE = {"content": "All three steps are done.", "tool_calls": []}
+REPORT = _call("submit_report", status="failure", summary="s")
+NUDGE = "Please file the report with submit_report."
+
+
+@pytest.mark.parametrize(
+    "replies, end, nudged, requests",
+    [
+        ((PROSE, REPORT), "report", True, 2),
+        ((PROSE, PROSE), "no_tool_call", True, 2),
+        ((_call("list_files"), PROSE, _call("list_files"), REPORT), "report", True, 4),
+        ((REPORT,), "report", False, 1),
+    ],
+)
+def test_nudge_asks_once_for_the_terminal_tool(replies, end, nudged, requests):
+    episode = replace(_episode(), nudge=NUDGE)
+    record = run_episode(episode, _scripted(*replies))
+    assert (record["end"], record["nudged"]) == (end, nudged)
+    assert record["usage"]["requests"] == requests
+    sent = [m for m in record["messages"][2:] if m["role"] == "user"]
+    assert [m["content"] for m in sent] == [NUDGE] * nudged, "sent at most once"
+    assert replay_episode(episode, record) == record, "a nudged record replays"
+    with pytest.raises(ValueError):
+        replay_episode(episode, record | {"nudged": not nudged})
+
+
+def test_nudge_is_opt_in_and_leaves_other_records_unchanged():
+    record = run_episode(_episode(), _scripted(PROSE))
+    assert record["end"] == "no_tool_call" and "nudged" not in record
+    with pytest.raises(ValueError):
+        replay_episode(_episode(), record | {"nudged": False})
+    nudged = run_episode(replace(_episode(), nudge=NUDGE), _scripted(PROSE, REPORT))
+    with pytest.raises(ValueError):
+        replay_episode(_episode(), nudged)
+
+
+def test_nudge_on_the_last_turn_ends_at_the_turn_limit():
+    episode = replace(_episode(), nudge=NUDGE)
+    record = run_episode(episode, _scripted(PROSE), max_turns=1)
+    assert (record["end"], record["nudged"]) == ("turn_limit", True)

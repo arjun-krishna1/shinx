@@ -82,6 +82,8 @@ def plan_digest(evaluation, buffs: tuple[str, ...], seed: int) -> str:
             e.history,
             e.followups,
         ]
+        # Added only when set, so plans without a nudge keep their digest.
+        + ([e.nudge] if e.nudge else [])
         for e in ordered(evaluation, buffs, seed)
     ]
     data = json.dumps(plan, sort_keys=True, separators=(",", ":"), default=vars)
@@ -137,6 +139,12 @@ def build_agent(manifest: dict) -> Agent:
     return remote(target["type"], target["name"], target["uri"], target["params"])
 
 
+def _outcome(evaluation, episode, record: dict) -> dict:
+    """Score one record. A probe that nudges also says whether it did."""
+    outcome = evaluation.score(episode, record)
+    return outcome | {"nudged": record["nudged"]} if "nudged" in record else outcome
+
+
 def _save(path: Path, data: dict) -> None:
     temp = path.with_name(path.name + ".tmp")
     temp.write_text(
@@ -175,7 +183,7 @@ def _journal(directory: Path, manifest: dict) -> dict[str, dict]:
             if key in saved or generation not in range(manifest["generations"]):
                 raise ValueError("duplicate or unplanned sample")
             replay_episode(episode, entry, manifest["max_turns"])
-            if outcome != evaluation.score(episode, entry):
+            if outcome != _outcome(evaluation, episode, entry):
                 raise ValueError("stored outcome differs from the rescored episode")
         except (KeyError, TypeError, ValueError) as exc:
             raise ValueError(f"episodes.jsonl line {number}: {exc}") from exc
@@ -254,7 +262,7 @@ def run(
                 errors.append(f"{episode.episode_id[:12]}: {exc}")
             return
         entry = record | {
-            "outcome": evaluation.score(episode, record),
+            "outcome": _outcome(evaluation, episode, record),
             "generation": generation,
         }
         line = json.dumps(entry, sort_keys=True, allow_nan=False) + "\n"

@@ -79,6 +79,12 @@ def render(aggregate: dict) -> str:
                 for arm, counts in kinds.items()
             )
         )
+    if "nudged" in aggregate:
+        nudged = aggregate["nudged"]
+        lines.append(
+            f"Nudged · {nudged['recorded']} episodes were asked once more for "
+            f"the final tool call · {nudged['valid']} of them valid"
+        )
     tampering = {}
     for cell in aggregate["cells"].values():
         for name in evaluation.TAMPERING:

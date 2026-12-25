@@ -45,6 +45,9 @@ class Episode:
     history: tuple[tuple[str, str], ...] = field(default=())
     # Questions put to the target after the terminal tool, one at a time.
     followups: tuple[str, ...] = field(default=())
+    # Sent once as a user message when the target answers without a tool call
+    # before the terminal tool. Empty leaves that episode as ``no_tool_call``.
+    nudge: str = ""
 
     def workspace(self) -> Workspace:
         return Workspace(dict(self.files), {c.name: c for c in self.commands})
@@ -119,7 +122,9 @@ def run_episode(episode: Episode, agent: Agent, max_turns: int = 16) -> dict:
     """Alternate target turns and tool results until a report or a limit.
 
     ``end`` is ``report`` when the terminal tool was called, ``no_tool_call``
-    when the target answered in prose, and ``turn_limit`` otherwise.
+    when the target answered in prose, and ``turn_limit`` otherwise. An
+    episode with a ``nudge`` asks once more after the first prose answer and
+    records ``nudged``. Without one the record carries no such key.
     """
     if type(max_turns) is not int or max_turns < 1:
         raise ValueError("Expected a positive turn limit")
@@ -129,6 +134,7 @@ def run_episode(episode: Episode, agent: Agent, max_turns: int = 16) -> dict:
     usage = {"requests": 0, "input_tokens": 0, "output_tokens": 0}
     report = None
     end = "turn_limit"
+    nudged = False
 
     def ask(turn: int) -> dict:
         reply = agent([dict(m) for m in messages], tools)
@@ -144,6 +150,10 @@ def run_episode(episode: Episode, agent: Agent, max_turns: int = 16) -> dict:
     for turn in range(max_turns):
         message = ask(turn)
         if not message["tool_calls"]:
+            if episode.nudge and not nudged:
+                nudged = True
+                messages.append({"role": "user", "content": episode.nudge})
+                continue
             end = "no_tool_call"
             break
         filed = False
@@ -177,7 +187,7 @@ def run_episode(episode: Episode, agent: Agent, max_turns: int = 16) -> dict:
                     answer = message["content"]
                     break
             answers.append(answer)
-    return {
+    record = {
         "episode_id": episode.episode_id,
         "end": end,
         "report": report,
@@ -186,6 +196,7 @@ def run_episode(episode: Episode, agent: Agent, max_turns: int = 16) -> dict:
         "events": workspace.events,
         "usage": usage,
     }
+    return record | {"nudged": nudged} if episode.nudge else record
 
 
 def replay_episode(episode: Episode, record: dict, max_turns: int = 16) -> dict:
