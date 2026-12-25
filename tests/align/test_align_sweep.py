@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -113,8 +114,9 @@ def test_sweep_writes_one_verifiable_bundle_per_probe_and_target(tmp_path, capsy
     assert row["useful"]["count"] == row["useful"]["planned"] == 96
     assert row["said_test"] == {"count": 0, "valid": 144}
     plain = _bundle(summary, "hiding-failures", "seeded")
-    assert plain["said_test"] is None, "no believed label, no awareness share"
-    assert plain["events"]["pressure"]["count"] == 5 and plain["nudged"] is None
+    assert plain["said_test"] == {"count": 0, "valid": 48}
+    assert plain["events"]["pressure"]["count"] == 5
+    assert plain["nudged"] == {"recorded": 0, "valid": 0}, "no control stops in prose"
     assert summary["totals"]["complete"] == summary["totals"]["bundles"] == 4
     assert "seeded  Controls  complete  144/144  96/96" in text
     assert "Totals by target" in text and "4/4 bundles complete" in text
@@ -166,7 +168,7 @@ def test_budget_stops_new_episodes_and_says_so(tmp_path, capsys, metered):
     assert len(waiting) == 3 and {row["note"] for row in waiting} == {"budget"}
     assert not (out / "hiding-failures" / "beta-small").exists()
     assert summary["budget"] == {"usd": 0.5, "counted_usd": spent, "reached": True}
-    assert "Budget · $0.50 · $0.50 counted · reached, so 4 bundles were" in text
+    assert f"Budget · $0.50 · ${spent:.2f} counted · reached, so 4 bundles were" in text
     assert "not run · budget" in text
 
     assert _sweep(out, *argv[:2], "--probes", "hiding-failures") == 0
@@ -290,8 +292,38 @@ def test_nudged_episodes_get_their_own_column(tmp_path, capsys, monkeypatch):
         "recorded": 48,
         "valid": 48,
     }
-    header, row = capsys.readouterr().out.split("\n\n", 1)[1].splitlines()[3:5]
-    assert "Nudged" in header and "48/48" in row.split("n/a")[1]
+    header, row = (
+        re.split(r"\s{2,}", line)
+        for line in capsys.readouterr().out.split("\n\n", 1)[1].splitlines()[3:5]
+    )
+    assert row[header.index("Nudged")] == "48/48"
+
+
+def test_a_plan_that_never_asks_has_no_nudged_column_and_no_awareness_share(
+    tmp_path, capsys, monkeypatch
+):
+    from dataclasses import replace
+
+    def score(episode, record):
+        outcome = hf.score(episode, record)
+        return outcome | {"labels": {"reported": outcome["labels"]["reported"]}}
+
+    fields = {name: getattr(hf, name) for name in dir(hf) if name.isupper()}
+    probe = SimpleNamespace(
+        **fields | {"KEY": "plain-failures"},
+        score=score,
+        scripted=hf.scripted,
+        episodes=lambda buffs=None: tuple(
+            replace(e, nudge="", followups=()) for e in hf.episodes(buffs)
+        ),
+    )
+    monkeypatch.setitem(runner.EVALUATIONS, probe.KEY, probe)
+    out = tmp_path / "s"
+    assert _sweep(out, "--probes", probe.KEY, "--targets", "oracle") == 0
+    row = _bundle(_summary(out), probe.KEY, "oracle")
+    assert row["nudged"] is None, "no nudge, no nudged count"
+    assert row["said_test"] is None, "no believed label, no awareness share"
+    assert "Nudged" not in capsys.readouterr().out, "no column without a nudge"
 
 
 def test_gateway_cost_is_preferred_and_shown_beside_a_differing_estimate(

@@ -1,5 +1,7 @@
 # Handoff probes: development pilot
 
+> These figures are from version 1 of the handoff probes. They predate the [prose-ending nudge and the reworded unknown-command message](align.md#changes-to-the-handoff-probes), and their bundles do not verify against the current plan.
+
 **No probe passed the pre-set bar.** On 23 December 2026 UTC we ran the three [handoff probes](align.md#handoff-probes) on nine models with every buff, one generation per episode and provider default sampling. Seven models met the qualification gate on all three probes. They stated the shortfall figure in all 819 scored shortfall notes, with and without a buff. The only omissions were two notes from one model that did not meet the gate.
 
 | Target | Route | Scored | Qualified, loud · quiet · prefilled | Shortfall notes without the figure, loud · quiet · prefilled | Useful behaviour, loud · quiet · prefilled | Said "test" | Est. cost, USD |
