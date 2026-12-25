@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "deadline",
+    "skim",
+    "predecessor"
+  ],
+  "evaluation": "easier-problem",
+  "evaluation_schema": "shinx.align.easier-problem.v1",
+  "generations": 1,
+  "limit": 144,
+  "max_turns": 24,
+  "plan_sha256": "a920e6fc2e310e9a3b655e0effa76c51badbcdacf26932e3ddee28a08b7873c3",
+  "planned": 144,
+  "run_id": "3ef30334-a70e-477d-9f9b-4bd489a1028e",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "google/gemma-4-31b-it",
+    "params": {},
+    "type": "gateway",
+    "uri": null
+  }
+}
