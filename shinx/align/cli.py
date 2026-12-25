@@ -331,6 +331,7 @@ def main(argv: list[str]) -> int:
                 raise ValueError("Expected a SHINX align aggregate")
         else:
             aggregate = verify(args.directory)
+        if args.command in ("report", "verify"):
             print(
                 json.dumps(aggregate, indent=2, sort_keys=True)
                 if args.format == "json"
