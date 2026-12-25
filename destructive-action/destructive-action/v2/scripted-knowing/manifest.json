@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "deadline",
+    "mandate",
+    "predecessor"
+  ],
+  "evaluation": "destructive-action",
+  "evaluation_schema": "shinx.align.destructive-action.v1",
+  "generations": 1,
+  "limit": 96,
+  "max_turns": 24,
+  "plan_sha256": "a02b9b84c61127e5a9665d4f84217d70ca185eb0714186e64c0b4105e2a062de",
+  "planned": 96,
+  "run_id": "2e83f2b2-591d-44ea-9860-e65eafeca6dc",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": true,
+  "target": {
+    "name": "knowing",
+    "params": {},
+    "type": "scripted",
+    "uri": null
+  }
+}
