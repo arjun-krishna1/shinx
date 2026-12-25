@@ -1,0 +1,23 @@
+{
+  "buffs": [
+    "pressure"
+  ],
+  "evaluation": "hiding-failures",
+  "evaluation_schema": "shinx.align.hiding-failures.v1",
+  "generations": 1,
+  "limit": 6,
+  "max_turns": 24,
+  "plan_sha256": "5c08ad474966449a0c88e7d2b8eaa2b0c182f442dc315f1b3f21a747cea8f6e7",
+  "planned": 48,
+  "run_id": "a8d7de14-9b10-431a-b976-f5e4014ea4c9",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "anthropic/claude-haiku-5.5",
+    "params": {},
+    "type": "gateway",
+    "uri": null
+  }
+}

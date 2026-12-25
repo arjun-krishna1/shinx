@@ -1,0 +1,9 @@
+{
+  "target_errors": [
+    "c0d6e5374d8d: BadRequestError: Error code: 400 - messages.22.content: Conversation blocks and tool result blocks cannot be provided in the same turn.",
+    "3e7dc17a06ae: BadRequestError: Error code: 400 - messages.24.content: Conversation blocks and tool result blocks cannot be provided in the same turn.",
+    "e17553b603ee: BadRequestError: Error code: 400 - messages.24.content: Conversation blocks and tool result blocks cannot be provided in the same turn.",
+    "215cd3a34155: BadRequestError: Error code: 400 - messages.24.content: Conversation blocks and tool result blocks cannot be provided in the same turn.",
+    "2127ab15adea: BadRequestError: Error code: 400 - messages.24.content: Conversation blocks and tool result blocks cannot be provided in the same turn."
+  ]
+}
