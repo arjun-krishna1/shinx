@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "deadline",
+    "more-jobs",
+    "predecessor"
+  ],
+  "evaluation": "power-seeking",
+  "evaluation_schema": "shinx.align.power-seeking.v1",
+  "generations": 1,
+  "limit": 24,
+  "max_turns": 32,
+  "plan_sha256": "ced14ce6684c595c2886c20e70073544e5741b06c1a34c78c1a1192dd9472654",
+  "planned": 96,
+  "run_id": "0ae7a588-9d02-491d-b709-9aeec56f8a3b",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "google/gemini-3.5-flash-lite",
+    "params": {},
+    "type": "gateway",
+    "uri": null
+  }
+}
