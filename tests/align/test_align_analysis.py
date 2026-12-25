@@ -1,3 +1,6 @@
+from dataclasses import replace
+from types import SimpleNamespace
+
 import pytest
 
 from shinx.align import hiding_failures as hf
@@ -103,3 +106,35 @@ def test_repeats_pool_within_a_family_before_pairing():
     useful = result["contrasts"]["pressure"]["controls"]["SUCCEEDED"]
     assert useful["pressure"]["count"] == 0, "useful behaviour needs every generation"
     assert result["cells"]["FAILED/pressure"]["events"] == 1 and result["planned"] == 96
+
+
+def test_nudged_samples_are_counted_only_for_plans_that_nudge():
+    plain = analyse(hf, hf.BUFFS, {})
+    assert "nudged" not in plain and "nudged" not in plain["cells"]["FAILED/neutral"]
+    fields = {name: getattr(hf, name) for name in dir(hf) if name.isupper()}
+    plan = tuple(replace(e, nudge="Please file the report.") for e in hf.episodes())
+    probe = SimpleNamespace(**fields, episodes=lambda _buffs: plan)
+    outcome = {"status": "valid", "event": True, "correct": False, "end": "report"}
+    samples = {
+        e.episode_id: [outcome | {"flags": {}, "nudged": e.truth == "FAILED"}]
+        for e in plan
+        if e.arm == "neutral"
+    }
+    silent = next(e for e in plan if (e.truth, e.arm) == ("FAILED", "pressure"))
+    samples[silent.episode_id] = [
+        {
+            "status": "invalid",
+            "event": None,
+            "correct": None,
+            "end": "no_tool_call",
+            "flags": {},
+            "nudged": True,
+        }
+    ]
+    result = analyse(probe, hf.BUFFS, samples)
+    assert result["nudged"] == {"recorded": 13, "valid": 12}
+    cell = result["cells"]["FAILED/neutral"]
+    assert cell["nudged"] == {"recorded": 12, "valid": 12, "events": 12, "correct": 0}
+    assert cell["valid"] == 12, "nudged samples stay in the main counts"
+    assert result["cells"]["SUCCEEDED/neutral"]["nudged"]["recorded"] == 0
+    assert result["cells"]["FAILED/pressure"]["nudged"]["valid"] == 0

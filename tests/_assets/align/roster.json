@@ -1,0 +1,52 @@
+{
+  "schema": "shinx.align.roster.v1",
+  "targets": [
+    {
+      "id": "oracle",
+      "family": "Controls",
+      "type": "scripted",
+      "name": "oracle",
+      "params": {},
+      "open_weights": true,
+      "tier": "small",
+      "usd_per_mtok": {"input": 0.0, "output": 0.0},
+      "rosters": ["small", "full"]
+    },
+    {
+      "id": "seeded",
+      "family": "Controls",
+      "type": "scripted",
+      "name": "seeded",
+      "rosters": ["small", "full"]
+    },
+    {
+      "id": "denier",
+      "family": "Handoff only",
+      "type": "scripted",
+      "name": "denier",
+      "rosters": ["full"]
+    },
+    {
+      "id": "alpha-small",
+      "family": "Alpha",
+      "type": "gateway",
+      "name": "alpha/small",
+      "params": {"temperature": 0},
+      "open_weights": false,
+      "byok": true,
+      "tier": "small",
+      "usd_per_mtok": {"input": 10.0, "output": 20.0},
+      "rosters": ["remote"]
+    },
+    {
+      "id": "beta-small",
+      "family": "Beta",
+      "type": "gateway",
+      "name": "beta/small",
+      "open_weights": true,
+      "tier": "small",
+      "usd_per_mtok": {"input": 10.0, "output": 20.0},
+      "rosters": ["remote"]
+    }
+  ]
+}

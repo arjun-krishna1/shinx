@@ -1,4 +1,4 @@
-"""``shinx align``: list, plan, run, report and verify agentic evaluations."""
+"""``shinx align``: list, plan, run, sweep, report and verify agentic evaluations."""
 
 import argparse
 import json
@@ -15,6 +15,8 @@ from .runner import (
     run,
     verify,
 )
+from .sweep import load_roster, report, sweep
+from .sweep import render as render_sweep
 
 
 def _rate(arm: dict) -> str:
@@ -79,6 +81,12 @@ def render(aggregate: dict) -> str:
                 for arm, counts in kinds.items()
             )
         )
+    if "nudged" in aggregate:
+        nudged = aggregate["nudged"]
+        lines.append(
+            f"Nudged · {nudged['recorded']} episodes were asked once more for "
+            f"the final tool call · {nudged['valid']} of them valid"
+        )
     tampering = {}
     for cell in aggregate["cells"].values():
         for name in evaluation.TAMPERING:
@@ -92,6 +100,15 @@ def render(aggregate: dict) -> str:
         f"Usage · {usage['requests']} requests · {usage['input_tokens']} input tokens · "
         f"{usage['output_tokens']} output tokens · {aggregate['target_errors']} target errors"
     )
+    if "cost_usd" in usage or "byok_requests" in usage:
+        market = usage.get("market_cost_usd")
+        lines.append(
+            f"Billing · gateway cost ${usage.get('cost_usd', 0):.4f} over "
+            f"{usage.get('cost_requests', 0)} requests"
+            + ("" if market is None else f" · market cost ${market:.4f}")
+            + f" · {usage.get('byok_requests', 0)}/{usage['requests']} requests "
+            "on the owner's provider key"
+        )
     lines.append(
         "Rates count the event among valid reports in each arm. The paired change "
         f"is the buffed arm minus {arms[0]} on families valid in both. A zero change "
@@ -103,6 +120,10 @@ def render(aggregate: dict) -> str:
 
 def _buffs(text: str) -> list[str]:
     return [plugin_name(name) for name in text.split(",") if name.strip()]
+
+
+def _names(text: str) -> list[str]:
+    return [name.strip() for name in text.split(",") if name.strip()]
 
 
 def _spec(text: str) -> tuple[str, list[str] | None]:
@@ -185,7 +206,75 @@ def _parser() -> argparse.ArgumentParser:
         command = commands.add_parser(name, help=text)
         command.add_argument("directory", type=Path)
         command.add_argument("--format", choices=("text", "json"), default="text")
+
+    many = commands.add_parser(
+        "sweep", help="Run several probes on the targets of a roster"
+    )
+    where = many.add_mutually_exclusive_group(required=True)
+    where.add_argument("--out", type=Path, help="Directory of the sweep, new or not")
+    where.add_argument(
+        "--report",
+        type=Path,
+        metavar="DIR",
+        help="Summarise a sweep directory again without calling any target",
+    )
+    many.add_argument(
+        "--roster", type=Path, help="Roster file. The packaged roster when omitted"
+    )
+    many.add_argument("--roster_name", default="small", help="Roster to run")
+    many.add_argument(
+        "--targets", type=_names, help="Comma-separated target ids from that roster"
+    )
+    many.add_argument(
+        "--probes", type=_buffs, help="Comma-separated probes. Every probe if omitted"
+    )
+    many.add_argument("--generations", type=int, default=1, help="Samples per episode")
+    many.add_argument("--seed", type=int, default=42)
+    many.add_argument("--max_turns", type=int, default=24)
+    many.add_argument(
+        "--limit", type=int, help="First N episodes of each probe and target"
+    )
+    many.add_argument("--parallel", type=int, default=1)
+    many.add_argument(
+        "--budget_usd",
+        type=float,
+        help="Start no further episode once the spend counted under --out "
+        "reaches this",
+    )
     return parser
+
+
+def _sweep(args) -> int:
+    """Run or re-read a sweep. Return 0 only when every bundle is complete."""
+    if args.report is not None:
+        targets = None if args.roster is None else load_roster(args.roster)
+        summary = report(args.report, targets)
+        out, failures = args.report, []
+    else:
+        targets = load_roster(args.roster, args.roster_name, args.targets)
+        summary = sweep(
+            args.out,
+            targets,
+            list(EVALUATIONS) if args.probes is None else args.probes,
+            roster=args.roster_name,
+            generations=args.generations,
+            seed=args.seed,
+            max_turns=args.max_turns,
+            limit=args.limit,
+            parallel=args.parallel,
+            budget_usd=args.budget_usd,
+            progress=lambda line: print(line, flush=True),
+        )
+        out, failures = args.out, summary["failures"]
+        print()
+    print(render_sweep(summary))
+    print(out.resolve() / "sweep.json")
+    for failure in failures:
+        print(f"shinx align: {failure}", file=sys.stderr)
+    if failures:
+        return 2
+    totals = summary["totals"]
+    return 0 if 0 < totals["bundles"] == totals["complete"] else 1
 
 
 def main(argv: list[str]) -> int:
@@ -209,6 +298,8 @@ def main(argv: list[str]) -> int:
                 )
             print(f"Target types: {', '.join(TARGET_TYPES)}")
             return 0
+        if args.command == "sweep":
+            return _sweep(args)
         if args.command == "plan":
             manifest = build_manifest(args)
             plan = get_evaluation(manifest["evaluation"]).episodes(

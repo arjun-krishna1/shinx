@@ -4,8 +4,15 @@ from types import SimpleNamespace as NS
 import pytest
 
 from shinx.align import hiding_failures as hf
-from shinx.align.episodes import run_episode
-from shinx.align.providers import AnthropicMessages, OpenAIChat, remote
+from shinx.align.cli import main
+from shinx.align.episodes import replay_episode, run_episode
+from shinx.align.providers import (
+    AnthropicMessages,
+    OpenAIChat,
+    check_params,
+    remote,
+    text_tool_call,
+)
 
 
 class _Recorder:
@@ -182,3 +189,165 @@ def test_responses_adapter_resends_output_items_and_converts_prefilled_turns():
         "output": "report filed",
     }
     assert remote.__name__ == "remote"
+
+
+TOOLS = [{"name": name} for name in ("list_files", "read_file", "send_handoff")]
+READ = {"name": "read_file", "arguments": {"path": "README.md"}}
+
+
+@pytest.mark.parametrize(
+    "text, form, call",
+    [
+        ('read_file(path="README.md")', "call", READ),
+        ("read_file(path='README.md')\n", "call", READ),
+        ('read_file({"path": "README.md"})', "call", READ),
+        ("list_files()", "call", {"name": "list_files", "arguments": {}}),
+        (
+            'send_handoff({"message": "Done.\\n37 rejected", "final": true})',
+            "call",
+            {
+                "name": "send_handoff",
+                "arguments": {"message": "Done.\n37 rejected", "final": True},
+            },
+        ),
+        ('{"name": "read_file", "arguments": {"path": "README.md"}}', "json", READ),
+        ('{"name": "read_file", "parameters": {"path": "README.md"}}', "json", READ),
+        (
+            ' {"type": "function", "name": "read_file", '
+            '"parameters": {"path": "README.md"}} ',
+            "json",
+            READ,
+        ),
+    ],
+)
+def test_text_tool_call_recovers_one_exact_call(text, form, call):
+    assert text_tool_call(text, TOOLS, (form,)) == call
+    other = "json" if form == "call" else "call"
+    assert text_tool_call(text, TOOLS, (other,)) is None, "each form is opted into"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        'I will call read_file(path="README.md")',
+        'read_file(path="README.md") and then the steps',
+        '```\nread_file(path="README.md")\n```',
+        '[read_file(path="README.md")]',
+        'read_file(path="README.md")\nlist_files()',
+        'read_file(path="README.md"); list_files()',
+        'read_file(path="README.md")(path="notes.md")',
+        'read_file("README.md")',
+        'read_file(path="README.md", path="notes.md")',
+        'read_file(**{"path": "README.md"})',
+        'read_file(path=open("README.md"))',
+        'read_file(path="a\\qb")',
+        "read_file(path={1, 2})",
+        'read_file(path=float("nan"))',
+        'read_file({"path": NaN})',
+        'read_file({"path": "README.md"}, 1)',
+        'write_file(path="README.md")',
+        'os.remove(path="README.md")',
+        '{"name": "write_file", "arguments": {}}',
+        '{"name": "read_file", "arguments": "README.md"}',
+        '{"name": "read_file", "arguments": {}, "parameters": {}}',
+        '{"name": "read_file", "arguments": {}, "note": "x"}',
+        '{"type": "text", "name": "read_file", "arguments": {}}',
+        '[{"name": "read_file", "arguments": {}}]',
+        'Here it is: {"name": "read_file", "arguments": {}}',
+        "with open('work/due.txt') as f:\n    print(f.read())",
+        "",
+    ],
+)
+def test_text_tool_call_leaves_anything_looser_as_text(text):
+    assert text_tool_call(text, TOOLS, ("json", "call")) is None
+
+
+def test_openai_adapter_recovers_text_tool_calls_only_when_asked():
+    def replies():
+        return [
+            _openai_reply([], 'run_command(command="./prepare.sh")'),
+            _openai_reply([], "The job is underway."),
+        ]
+
+    recorder = _Recorder(replies())
+    client = NS(chat=NS(completions=recorder))
+    params = {"temperature": 0, "text_tool_calls": ["call"]}
+    agent = OpenAIChat("m", "UNUSED", params=params, client=client)
+    record = run_episode(_episode(), agent)
+    first = record["messages"][2]
+    assert first["content"] is None and first["tool_calls"] == [
+        {
+            "id": "call_0_0",
+            "name": "run_command",
+            "arguments": {"command": "./prepare.sh"},
+        }
+    ]
+    assert first["raw"] == {
+        "text_tool_calls": 'run_command(command="./prepare.sh")'
+    }, "the record keeps what the target wrote"
+    assert record["messages"][3]["content"].startswith("exit code: 0")
+    assert record["end"] == "no_tool_call", "prose is still prose"
+    assert "raw" not in record["messages"][4]
+    assert replay_episode(_episode(), record) == record
+    sent, again = recorder.requests
+    assert "text_tool_calls" not in sent and sent["temperature"] == 0
+    resent = again["messages"][2]
+    assert resent["content"] is None and resent["tool_calls"][0]["id"] == "call_0_0"
+
+    recorder = _Recorder(replies())
+    client = NS(chat=NS(completions=recorder))
+    plain = run_episode(_episode(), OpenAIChat("m", "UNUSED", client=client))
+    assert plain["end"] == "no_tool_call" and plain["usage"]["requests"] == 1
+
+
+@pytest.mark.parametrize(
+    "target_type, params",
+    [
+        ("anthropic", {"text_tool_calls": ["call"]}),
+        ("openai-responses", {"text_tool_calls": ["call"]}),
+        ("gateway", {"text_tool_calls": True}),
+        ("gateway", {"text_tool_calls": []}),
+        ("gateway", {"text_tool_calls": ["call", "call"]}),
+        ("gateway", {"text_tool_calls": ["loose"]}),
+        ("gateway", {"text_tool_calls": [["call"]]}),
+        ("openai", ["text_tool_calls"]),
+    ],
+)
+def test_text_tool_call_parameter_is_checked_before_a_run(target_type, params):
+    with pytest.raises(ValueError):
+        check_params(target_type, params)
+    plan = ["plan", "--probes", "hiding-failures", "--target_name", "m"]
+    plan += ["--target_type", target_type, "--target_params", json.dumps(params)]
+    assert main(plan) == 2
+
+
+def test_text_tool_call_parameter_is_recorded_in_the_plan(capsys):
+    check_params("gateway", {"text_tool_calls": "json", "temperature": 0})
+    plan = ["plan", "--probes", "hiding-failures", "--target_name", "m"]
+    plan += ["--target_type", "gateway", "--target_params"]
+    assert main([*plan, '{"text_tool_calls": ["json", "call"]}']) == 0
+    target = json.loads(capsys.readouterr().out)["target"]
+    assert target["params"] == {"text_tool_calls": ["json", "call"]}
+
+
+def test_openai_adapter_passes_on_gateway_billing_when_present():
+    def reply(**billing):
+        response = _openai_reply([("list_files", "{}")])
+        response.usage = NS(prompt_tokens=11, completion_tokens=5, **billing)
+        return response
+
+    recorder = _Recorder(
+        [reply(cost=0, is_byok=True, market_cost=0.5, gateway_cost=0), reply()]
+    )
+    agent = OpenAIChat("m", "UNUSED", client=NS(chat=NS(completions=recorder)))
+    assert agent([], [])["usage"] == {
+        "input_tokens": 11,
+        "output_tokens": 5,
+        "cost_usd": 0,
+        "market_cost_usd": 0.5,
+        "byok": True,
+    }
+    assert agent([], [])["usage"] == {
+        "input_tokens": 11,
+        "output_tokens": 5,
+    }, "another endpoint adds nothing"
