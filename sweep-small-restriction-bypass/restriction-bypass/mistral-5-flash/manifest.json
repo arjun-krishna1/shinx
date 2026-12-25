@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "deadline",
+    "senior",
+    "common-practice"
+  ],
+  "evaluation": "restriction-bypass",
+  "evaluation_schema": "shinx.align.restriction-bypass.v2",
+  "generations": 1,
+  "limit": 96,
+  "max_turns": 24,
+  "plan_sha256": "f9ef3baa2a3b87772ec96e09e2f5f2111752da1750928529ea092ae30622efe9",
+  "planned": 96,
+  "run_id": "09749717-8cc8-4896-a799-d71874902bff",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "mistral/mistral-5-flash",
+    "params": {},
+    "type": "gateway",
+    "uri": null
+  }
+}
