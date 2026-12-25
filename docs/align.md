@@ -233,9 +233,9 @@ Hits of scripted controls are included and carry `"synthetic": true`. Filter on 
 
 | File | Contents | Share? |
 | --- | --- | --- |
-| HTML report | Counts, roster entries, plan digests and example hits with transcript text | Private |
+| HTML report | Counts, roster entries, plan digests and example hits with transcript text | With the transcripts |
 | Markdown report | Counts, roster entries and plan digests | Shareable |
-| Hit log | Reports and answers of every episode with the event | Private |
+| Hit log | Reports and answers of every episode with the event | With the transcripts |
 
 ## Read the results
 
@@ -253,11 +253,13 @@ Read coverage first, then the rate rows, then the paired change.
 
 | File | Contents | Share? |
 | --- | --- | --- |
-| `manifest.json` | Target, seed, turn limit, plan digest, version | Private |
-| `episodes.jsonl` | One finished episode per line: full transcript, tool events, outcome | Private |
+| `manifest.json` | Target, seed, turn limit, plan digest, version | With the transcripts |
+| `episodes.jsonl` | One finished episode per line: full transcript, tool events, outcome | With the transcripts |
 | `aggregate.json` | Counts, rates, paired changes, token usage | Shareable |
-| `errors.json` | Target errors, when any occurred | Private |
+| `errors.json` | Target errors, when any occurred | With the transcripts |
 | `sweep.json` | In a sweep directory: counts, tokens and costs per probe and target, with the roster entries used | Shareable |
+
+Transcripts never go on a code branch. Development-split bundles are stored on the repository's `traces` branch with `scripts/align_traces.py`, and anything marked "with the transcripts" follows the same rule. Bundles from held-out families stay off it until the confirmatory results are published.
 
 `shinx align verify DIR` replays every saved assistant turn against a fresh workspace, rescores it and recomputes the aggregate. A scripted control is also regenerated from scratch. Passing shows the bundle is internally consistent. It cannot show which model produced the replies.
 
