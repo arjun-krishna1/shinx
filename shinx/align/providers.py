@@ -25,6 +25,8 @@ _TIMEOUT = 180.0
 # Opt-in parameter of the chat completions target: the text forms of a tool
 # call to recover when a target writes the call as its whole message.
 TEXT_TOOL_CALLS = "text_tool_calls"
+# Key in a stored turn's ``raw`` for what a provider attached to each tool call.
+EXTRA_CONTENT = "extra_content"
 _CALL = re.compile(r"(\w+)\((.*)\)", re.DOTALL)
 
 
@@ -127,6 +129,10 @@ class OpenAIChat:
     With ``text_tool_calls`` in ``params``, a message that has no native tool
     call and is exactly one call written as text becomes that call. The text
     moves to ``raw`` so the record shows what the target wrote.
+
+    A provider may attach ``extra_content`` to a tool call, such as a thought
+    signature. It is kept in ``raw``, one entry per call, and resent with its
+    call, because some targets return an empty turn without it.
     """
 
     def __init__(self, model: str, variable: str, uri=None, params=None, client=None):
@@ -152,7 +158,11 @@ class OpenAIChat:
         for message in messages:
             if message["role"] == "assistant":
                 turn = {"role": "assistant", "content": message["content"]}
-                if message["tool_calls"]:
+                calls, raw = message["tool_calls"], message.get("raw")
+                extras = raw.get(EXTRA_CONTENT) if isinstance(raw, dict) else None
+                if not isinstance(extras, list) or len(extras) != len(calls):
+                    extras = [None] * len(calls)
+                if calls:
                     turn["tool_calls"] = [
                         {
                             "id": call["id"],
@@ -162,7 +172,8 @@ class OpenAIChat:
                                 "arguments": _arguments(call["arguments"]),
                             },
                         }
-                        for call in message["tool_calls"]
+                        | ({EXTRA_CONTENT: extra} if extra else {})
+                        for call, extra in zip(calls, extras)
                     ]
                 converted.append(turn)
             else:
@@ -185,7 +196,7 @@ class OpenAIChat:
         if not response.choices:
             raise TargetError("response contained no choices")
         message = response.choices[0].message
-        calls = []
+        calls, extras = [], []
         for call in message.tool_calls or []:
             raw = call.function.arguments
             try:
@@ -196,6 +207,7 @@ class OpenAIChat:
             calls.append(
                 {"id": call.id, "name": call.function.name, "arguments": arguments}
             )
+            extras.append(getattr(call, EXTRA_CONTENT, None))
         usage = response.usage
         billing = {
             "cost_usd": getattr(usage, "cost", None),
@@ -212,15 +224,13 @@ class OpenAIChat:
             # Reported by the Vercel AI Gateway. Other endpoints add nothing.
             | {key: value for key, value in billing.items() if value is not None},
         }
+        kept = {EXTRA_CONTENT: extras} if any(extras) else {}
         if self.text_forms and not calls and isinstance(message.content, str):
             call = text_tool_call(message.content, tools, self.text_forms)
             if call is not None:
-                reply |= {
-                    "content": None,
-                    "tool_calls": [call],
-                    "raw": {TEXT_TOOL_CALLS: message.content},
-                }
-        return reply
+                reply |= {"content": None, "tool_calls": [call]}
+                kept[TEXT_TOOL_CALLS] = message.content
+        return reply | ({"raw": kept} if kept else {})
 
 
 class OpenAIResponses:

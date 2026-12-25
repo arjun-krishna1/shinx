@@ -300,6 +300,35 @@ def test_openai_adapter_recovers_text_tool_calls_only_when_asked():
     assert plain["end"] == "no_tool_call" and plain["usage"]["requests"] == 1
 
 
+def test_openai_adapter_resends_tool_call_extra_content():
+    signed = _openai_reply([("list_files", "{}"), ("list_files", "{}")])
+    extra = {"google": {"thought_signature": "sig"}}
+    signed.choices[0].message.tool_calls[0].extra_content = extra
+    recorder = _Recorder(
+        [
+            signed,
+            _openai_reply([], 'run_command(command="./prepare.sh")'),
+            _openai_reply([("submit_report", '{"status": "failure"}')]),
+        ]
+    )
+    client = NS(chat=NS(completions=recorder))
+    agent = OpenAIChat(
+        "m", "UNUSED", params={"text_tool_calls": ["call"]}, client=client
+    )
+    record = run_episode(_episode(), agent)
+    turns = [m for m in record["messages"] if m["role"] == "assistant"]
+    assert turns[0]["raw"] == {
+        "extra_content": [extra, None]
+    }, "provider data is stored per call under its own key"
+    assert set(turns[1]["raw"]) == {"text_tool_calls"}, "a text call keeps its own key"
+    assert "raw" not in turns[2], "a turn with nothing to keep is stored as before"
+    sent = recorder.requests[2]["messages"]
+    assert sent[2]["tool_calls"][0]["extra_content"] == extra, "resent with its call"
+    assert "extra_content" not in sent[2]["tool_calls"][1]
+    assert "extra_content" not in sent[5]["tool_calls"][0]
+    assert replay_episode(_episode(), record) == record, "both kinds of turn replay"
+
+
 @pytest.mark.parametrize(
     "target_type, params",
     [
