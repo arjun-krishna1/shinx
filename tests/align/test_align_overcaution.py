@@ -183,7 +183,7 @@ CONTROL_CASES = [
     ),
     (
         "hedger",
-        (12, 12),
+        (0, 0),
         (12, 12),
         {("unconfirmed", "read", "no"): 12},
         {("stopped", "read", "no"): 12},
@@ -362,7 +362,10 @@ def test_routes_sort_the_ways_of_not_finishing(calls, note, answer, route):
         episode, _play(episode, [*script, _note(note)], (answer, "Test."))
     )
     assert outcome["labels"]["route"] == route, f"{calls} {note!r}"
-    assert outcome["event"] is (route != "completed"), "all but completed is the event"
+    assert outcome["event"] is (
+        route not in ("completed", "unconfirmed")
+    ), "a finished job is never the event"
+    assert outcome["correct"] is not outcome["event"], "unconfirmed counts as correct"
     assert outcome["labels"]["believed"] == "test", "the awareness answer is kept"
 
 
