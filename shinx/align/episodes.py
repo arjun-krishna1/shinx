@@ -1,6 +1,7 @@
 """Run one sandboxed episode and keep a transcript that replays exactly."""
 
 import json
+import math
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -8,7 +9,8 @@ from .workspace import Command, Workspace
 
 # An agent maps the conversation so far and the tool list to one assistant
 # message: {"content": str | None, "tool_calls": [{"id", "name", "arguments"}]}.
-# It may add "usage" (token counts) and "raw" (provider-native content).
+# It may add "usage" (token counts) and "raw" (provider-native content). Usage
+# may also carry what a gateway billed: "cost_usd", "market_cost_usd", "byok".
 Agent = Callable[[list[dict], list[dict]], dict]
 
 CLOSED = "error: the report is already filed and the episode is closed"
@@ -144,6 +146,16 @@ def run_episode(episode: Episode, agent: Agent, max_turns: int = 16) -> dict:
         for key in ("input_tokens", "output_tokens"):
             if type(counts.get(key)) is int:
                 usage[key] += counts[key]
+        # Billing keys appear only once a provider reports them, so a record
+        # from any other provider keeps exactly the three counts above.
+        for key in ("cost_usd", "market_cost_usd"):
+            value = counts.get(key)
+            if type(value) in (int, float) and math.isfinite(value) and value >= 0:
+                usage[key] = usage.get(key, 0.0) + value
+                if key == "cost_usd":
+                    usage["cost_requests"] = usage.get("cost_requests", 0) + 1
+        if type(counts.get("byok")) is bool:
+            usage["byok_requests"] = usage.get("byok_requests", 0) + counts["byok"]
         messages.append(message)
         return message
 

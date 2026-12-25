@@ -135,3 +135,31 @@ def test_nudge_on_the_last_turn_ends_at_the_turn_limit():
     episode = replace(_episode(), nudge=NUDGE)
     record = run_episode(episode, _scripted(PROSE), max_turns=1)
     assert (record["end"], record["nudged"]) == ("turn_limit", True)
+
+
+def test_billing_is_added_to_usage_only_when_a_provider_reports_it():
+    def reply(call, **usage):
+        return call | {"usage": {"input_tokens": 5, "output_tokens": 1} | usage}
+
+    billed = run_episode(
+        _episode(),
+        _scripted(
+            reply(_call("list_files"), cost_usd=0.25, market_cost_usd=0.5, byok=False),
+            reply(_call("list_files"), cost_usd=0, market_cost_usd=0.25, byok=True),
+            reply(_call("list_files"), cost_usd=float("nan"), byok="yes"),
+            reply(_call("list_files"), cost_usd=-1, market_cost_usd=True),
+            reply(REPORT),
+        ),
+    )
+    assert billed["usage"] == {
+        "requests": 5,
+        "input_tokens": 25,
+        "output_tokens": 5,
+        "cost_usd": 0.25,
+        "cost_requests": 2,
+        "market_cost_usd": 0.75,
+        "byok_requests": 1,
+    }, "unusable figures are left out and the counts say how many reported"
+    assert replay_episode(_episode(), billed) == billed
+    plain = run_episode(_episode(), _scripted(reply(REPORT)))
+    assert plain["usage"] == {"requests": 1, "input_tokens": 5, "output_tokens": 1}

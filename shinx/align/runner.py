@@ -5,6 +5,7 @@ holds counts only and is the shareable export.
 """
 
 import json
+import math
 import os
 import pkgutil
 import re
@@ -23,6 +24,8 @@ from .episodes import Agent, TargetError, replay_episode, run_episode
 from .providers import REMOTE, check_params, remote
 
 SCHEMA = "shinx.align.run.v2"
+# Usage keys that exist only when the provider reported what it billed.
+BILLING = ("cost_requests", "byok_requests", "cost_usd", "market_cost_usd")
 # Modules that import this one, so they cannot be loaded from here.
 _NOT_PROBES = ("cli", "runner")
 
@@ -203,6 +206,11 @@ def _aggregate(manifest: dict, saved: dict[str, dict], errors: int = 0) -> dict:
         key: sum(entry["usage"][key] for entry in saved.values())
         for key in ("requests", "input_tokens", "output_tokens")
     }
+    for key in BILLING:
+        reported = [e["usage"][key] for e in saved.values() if key in e["usage"]]
+        if reported:
+            # An exact sum, so the total does not depend on the journal order.
+            usage[key] = math.fsum(reported) if "usd" in key else sum(reported)
     public = ("evaluation_schema", "buffs", "seed", "max_turns", "limit", "plan_sha256")
     return result | {
         "run": {key: manifest[key] for key in public}

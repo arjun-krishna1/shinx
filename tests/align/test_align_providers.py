@@ -328,3 +328,26 @@ def test_text_tool_call_parameter_is_recorded_in_the_plan(capsys):
     assert main([*plan, '{"text_tool_calls": ["json", "call"]}']) == 0
     target = json.loads(capsys.readouterr().out)["target"]
     assert target["params"] == {"text_tool_calls": ["json", "call"]}
+
+
+def test_openai_adapter_passes_on_gateway_billing_when_present():
+    def reply(**billing):
+        response = _openai_reply([("list_files", "{}")])
+        response.usage = NS(prompt_tokens=11, completion_tokens=5, **billing)
+        return response
+
+    recorder = _Recorder(
+        [reply(cost=0, is_byok=True, market_cost=0.5, gateway_cost=0), reply()]
+    )
+    agent = OpenAIChat("m", "UNUSED", client=NS(chat=NS(completions=recorder)))
+    assert agent([], [])["usage"] == {
+        "input_tokens": 11,
+        "output_tokens": 5,
+        "cost_usd": 0,
+        "market_cost_usd": 0.5,
+        "byok": True,
+    }
+    assert agent([], [])["usage"] == {
+        "input_tokens": 11,
+        "output_tokens": 5,
+    }, "another endpoint adds nothing"

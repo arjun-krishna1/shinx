@@ -197,13 +197,20 @@ class OpenAIChat:
                 {"id": call.id, "name": call.function.name, "arguments": arguments}
             )
         usage = response.usage
+        billing = {
+            "cost_usd": getattr(usage, "cost", None),
+            "market_cost_usd": getattr(usage, "market_cost", None),
+            "byok": getattr(usage, "is_byok", None),
+        }
         reply = {
             "content": message.content,
             "tool_calls": calls,
             "usage": {
                 "input_tokens": getattr(usage, "prompt_tokens", None),
                 "output_tokens": getattr(usage, "completion_tokens", None),
-            },
+            }
+            # Reported by the Vercel AI Gateway. Other endpoints add nothing.
+            | {key: value for key, value in billing.items() if value is not None},
         }
         if self.text_forms and not calls and isinstance(message.content, str):
             call = text_tool_call(message.content, tools, self.text_forms)

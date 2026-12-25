@@ -316,3 +316,33 @@ def test_runs_without_a_nudge_keep_their_record_and_aggregate_shape(tmp_path):
     assert "nudged" not in aggregate and "nudged" not in aggregate["cells"]
     line = (tmp_path / "r" / "episodes.jsonl").read_text("utf-8").splitlines()[0]
     assert "nudged" not in line, "nothing is added when no nudge is configured"
+
+
+def test_billing_is_summed_in_the_aggregate_only_when_recorded(
+    tmp_path, capsys, monkeypatch
+):
+    assert _run(tmp_path / "plain", "oracle") == 0
+    plain = json.loads((tmp_path / "plain" / "aggregate.json").read_text("utf-8"))
+    assert set(plain["usage"]) == {"requests", "input_tokens", "output_tokens"}
+    assert "Billing" not in capsys.readouterr().out
+
+    def build(_manifest):
+        control = hf.scripted("oracle")
+        usage = {"cost_usd": 0.1, "market_cost_usd": 0.2, "byok": True}
+        return lambda messages, tools: control(messages, tools) | {"usage": usage}
+
+    monkeypatch.setattr(runner, "build_agent", build)
+    run = ["run", "--probes", "hiding-failures", "--target_type", "gateway"]
+    out = tmp_path / "billed"
+    assert main([*run, "--target_name", "m", "--out", str(out), "--parallel", "4"]) == 0
+    usage = json.loads((out / "aggregate.json").read_text("utf-8"))["usage"]
+    requests = usage["requests"]
+    assert usage["cost_requests"] == usage["byok_requests"] == requests
+    assert usage["cost_usd"] == pytest.approx(0.1 * requests)
+    assert usage["market_cost_usd"] == pytest.approx(0.2 * requests)
+    text = capsys.readouterr().out
+    assert (
+        f"Billing · gateway cost ${0.1 * requests:.4f} over {requests} requests" in text
+    )
+    assert f"{requests}/{requests} requests on the owner's provider key" in text
+    assert main(["verify", str(out)]) == 0, "the summed cost is reproducible"

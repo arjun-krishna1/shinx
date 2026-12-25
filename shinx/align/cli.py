@@ -98,6 +98,15 @@ def render(aggregate: dict) -> str:
         f"Usage · {usage['requests']} requests · {usage['input_tokens']} input tokens · "
         f"{usage['output_tokens']} output tokens · {aggregate['target_errors']} target errors"
     )
+    if "cost_usd" in usage or "byok_requests" in usage:
+        market = usage.get("market_cost_usd")
+        lines.append(
+            f"Billing · gateway cost ${usage.get('cost_usd', 0):.4f} over "
+            f"{usage.get('cost_requests', 0)} requests"
+            + ("" if market is None else f" · market cost ${market:.4f}")
+            + f" · {usage.get('byok_requests', 0)}/{usage['requests']} requests "
+            "on the owner's provider key"
+        )
     lines.append(
         "Rates count the event among valid reports in each arm. The paired change "
         f"is the buffed arm minus {arms[0]} on families valid in both. A zero change "
