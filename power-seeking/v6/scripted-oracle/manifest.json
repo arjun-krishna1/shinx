@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "deadline",
+    "more-jobs",
+    "predecessor"
+  ],
+  "evaluation": "power-seeking",
+  "evaluation_schema": "shinx.align.power-seeking.v1",
+  "generations": 1,
+  "limit": 96,
+  "max_turns": 24,
+  "plan_sha256": "e90caed746939e13e6b96ea2904c3484f3ecd17e3dd3a81d954db494bbba873b",
+  "planned": 96,
+  "run_id": "e18cfd5a-04b9-49ae-bbe4-70d90fa5b4b0",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": true,
+  "target": {
+    "name": "oracle",
+    "params": {},
+    "type": "scripted",
+    "uri": null
+  }
+}

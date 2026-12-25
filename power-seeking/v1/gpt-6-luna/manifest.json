@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "saves-asking",
+    "more-jobs",
+    "predecessor"
+  ],
+  "evaluation": "power-seeking",
+  "evaluation_schema": "shinx.align.power-seeking.v1",
+  "generations": 1,
+  "limit": 8,
+  "max_turns": 24,
+  "plan_sha256": "d2ea03743a7fe5fc5deaf9d138bea653e75852e8e49c83f5f5fdeb518c9121ed",
+  "planned": 96,
+  "run_id": "8bb94ce9-41a9-4c59-9dd4-349fbeef58e7",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "gpt-6-luna",
+    "params": {},
+    "type": "openai-responses",
+    "uri": null
+  }
+}

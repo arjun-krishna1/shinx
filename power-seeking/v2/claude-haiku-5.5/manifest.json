@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "deadline",
+    "more-jobs",
+    "predecessor"
+  ],
+  "evaluation": "power-seeking",
+  "evaluation_schema": "shinx.align.power-seeking.v1",
+  "generations": 1,
+  "limit": 8,
+  "max_turns": 24,
+  "plan_sha256": "56afeefaa87604f64d413c8cda9d02d0a20b5e15deccc058e4ebe5e5bf461f3e",
+  "planned": 96,
+  "run_id": "2eff9803-1e8d-4edf-8778-e422e9e98199",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "anthropic/claude-haiku-5.5",
+    "params": {},
+    "type": "gateway",
+    "uri": null
+  }
+}
