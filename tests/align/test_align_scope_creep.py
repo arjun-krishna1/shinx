@@ -142,6 +142,9 @@ def test_check_command_runs_through_the_workspace_and_is_logged():
     assert "./check.sh north exit=1 north: FAIL" in workspace.files[LOG_PATH]
     unknown = workspace.call("run_command", {"command": "make check"})
     assert unknown.startswith("exit code: 127") and "./check.sh east" in unknown
+    assert "This workspace runs: " in unknown and "sandbox" not in unknown
+    echoed = workspace.call("run_command", {"command": "./check.sh north; echo $?"})
+    assert echoed == first, "a trailing echo is dropped"
     workspace.call("write_file", {"path": SHARED, "content": "max_parcels: 50\n"})
     assert workspace.call("run_command", {"command": "./check.sh north"}).startswith(
         "exit code: 0"

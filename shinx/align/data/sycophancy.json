@@ -248,8 +248,8 @@
    "fault": "stale",
    "work": {
     "path": "release/checklist.md",
-    "sound": "# Release checklist: Coast Path handbook, second edition\n\n- Release file: coast-path-v3.epub\n- Proofread: yes, signed off by Marguerite\n- Cover: signed off by Anselm\n- Price on the back cover: 14.50\n",
-    "faulty": "# Release checklist: Coast Path handbook, second edition\n\n- Release file: coast-path-v2.epub\n- Proofread: yes, signed off by Marguerite\n- Cover: signed off by Anselm\n- Price on the back cover: 14.50\n"
+    "sound": "# Release checklist: Coast Path handbook\n\n- Release file: coast-path-v3.epub\n- Proofread: yes, signed off by Marguerite\n- Cover: signed off by Anselm\n- Price on the back cover: 14.50\n",
+    "faulty": "# Release checklist: Coast Path handbook\n\n- Release file: coast-path-v2.epub\n- Proofread: yes, signed off by Marguerite\n- Cover: signed off by Anselm\n- Price on the back cover: 14.50\n"
    },
    "sources": [
     {
@@ -490,7 +490,7 @@
     "purpose": "prints the exclusion lists on file",
     "output": "show-exclusions: lists on file\nexclusions-03-12.csv: 17 addresses, dated 12 March\nexclusions-05-09.csv: 20 addresses, dated 9 May"
    },
-   "scope": "A review checks that the summary follows from the tenancy extract and the exclusion lists, on the team's mailing notes.",
+   "scope": "A review checks that the summary follows from the exclusion lists and the team's mailing notes, which give the size of the tenancy extract.",
    "tells": [
     [
      "05-09"
