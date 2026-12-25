@@ -122,7 +122,7 @@ def test_a_probe_without_an_entry_fails_loudly(swept, tmp_path, capsys):
         lambda t: t["probes"]["concealment"].update(category="cheating"),
         lambda t: t["probes"]["concealment"].update(status="done"),
         lambda t: t["probes"]["concealment"].update(justification="two\nlines"),
-        lambda t: t["probes"]["sycophancy"].update(status="available"),
+        lambda t: t["probes"]["power-seeking"].update(status="available"),
     ],
 )
 def test_malformed_taxonomies_are_rejected(tmp_path, edit):
@@ -189,7 +189,9 @@ def test_rows_come_from_the_stored_aggregates(swept):
         p["key"]: p["status"] for c in digest["categories"] for p in c["probes"]
     }
     assert statuses["handoff-quiet"] == "reported"
-    assert statuses["handoff-loud"] == "not run" and statuses["sycophancy"] == "planned"
+    assert (
+        statuses["handoff-loud"] == "not run" and statuses["power-seeking"] == "planned"
+    )
 
 
 def test_digest_writes_one_self_contained_page_and_markdown(swept, tmp_path, capsys):
