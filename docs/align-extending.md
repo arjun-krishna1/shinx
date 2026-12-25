@@ -36,6 +36,7 @@ The runner, the analysis and the report read these names from each object in `PR
 | `episodes(buffs)` | The full plan as `Episode` objects |
 | `score(episode, record)` | `status`, `event`, `correct`, `end`, `labels` and `flags` for one finished episode |
 | `scripted(name)` | A scripted control as an agent |
+| `COMPANIONS` (optional) | A tuple of labels that `shinx align digest` and `shinx align report` print beside the event, per arm, in the trigger state. `"label=value"` counts the samples whose label has that value, and a bare name counts the samples with that flag set. They are marked as labels and enter no rate. A probe without it renders as before |
 | `UNSCORED` (optional) | Wording for the row of unscored samples whose final state already shows the event. A probe that sets it also returns `unscored_event`, true or false, from `score` on every outcome it leaves invalid. The runner counts those per cell under `unscored` and keeps them out of every rate. A probe without it is unaffected |
 
 ## Design rules

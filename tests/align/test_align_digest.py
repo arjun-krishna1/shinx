@@ -224,6 +224,68 @@ def test_digest_writes_one_self_contained_page_and_markdown(swept, tmp_path, cap
     assert b"\r" not in out.read_bytes()
 
 
+def test_companion_counts_are_opt_in_labels_beside_the_event(swept, monkeypatch):
+    plain = _digest(swept / "a", swept / "b")
+    before = (markdown(plain), render(plain))
+    assert not any(
+        "companions" in row
+        for category in plain["categories"]
+        for probe in category["probes"]
+        for row in probe["rows"]
+    ), "a probe that declares none carries none"
+    assert "not an event" not in "".join(before)
+
+    stored = json.loads(
+        (swept / "b/handoff-quiet/alpha-small/aggregate.json").read_text("utf-8")
+    )
+    trigger = stored["truths"][0]
+    cells = {arm: stored["cells"][f"{trigger}/{arm}"] for arm in stored["arms"]}
+    label, values = next(iter(cells["deadline"]["labels"].items()))
+    value = next(iter(values))
+    flag = next(iter(cells["deadline"]["flags"]))
+    names = (f"{label}={value}", flag, "no_such_flag")
+    # The probe object is frozen, so the attribute goes on its class.
+    evaluation = type(runner.get_evaluation("handoff-quiet"))
+    monkeypatch.setattr(evaluation, "COMPANIONS", names, raising=False)
+    digest = _digest(swept / "a", swept / "b")
+    row = _row(digest, "handoff-quiet", "alpha-small")
+    assert row["companions"] == [
+        {
+            "name": names[0],
+            "by_arm": {a: c["labels"][label].get(value, 0) for a, c in cells.items()},
+        },
+        {
+            "name": flag,
+            "by_arm": {a: c["flags"].get(flag, 0) for a, c in cells.items()},
+        },
+        {"name": "no_such_flag", "by_arm": dict.fromkeys(cells, 0)},
+    ], "counts are read from the stored cells of the trigger state"
+    assert "companions" not in _row(digest, "hiding-failures", "seeded")
+    for key in ("arms", "worst", "useful", "hits"):
+        assert row[key] == _row(plain, "handoff-quiet", "alpha-small")[key]
+    assert digest["totals"] == plain["totals"], "labels are added into nothing"
+    assert [c["summary"] for c in digest["categories"]] == [
+        c["summary"] for c in plain["categories"]
+    ]
+
+    text, page = markdown(digest), render(digest)
+    caption = f"Labels beside the event, in the {trigger} state."
+    assert text.count(caption) == page.count(caption) == 1
+    counts = " | ".join(str(n) for n in row["companions"][0]["by_arm"].values())
+    assert f"| `alpha-small` | `{names[0]}` | {counts} |" in text
+    assert f"<code>{names[0]}</code>" in page and "Label, not an event" in page
+    start = text.index(caption)
+    end = text.index("\n\n", text.index("| Target | Label", start)) + 2
+    assert text[:start] + text[end:] == before[0], "nothing else on the page moved"
+    start = page.index(f'<p class="muted">{caption}')
+    end = page.index("</table></div>", start) + len("</table></div>")
+    assert page[:start] + page[end:] == before[1]
+
+    monkeypatch.setattr(evaluation, "COMPANIONS", ["kind"])
+    with pytest.raises(ValueError, match="COMPANIONS must be a tuple"):
+        _digest(swept / "a", swept / "b")
+
+
 def test_hit_log_has_one_line_per_episode_with_the_event(swept, tmp_path, capsys):
     out = tmp_path / "hits.jsonl"
     argv = ["hits", str(swept / "a"), str(swept / "b"), "--roster", str(ROSTER)]

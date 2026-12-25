@@ -656,7 +656,13 @@ def test_run_and_verify_through_the_command_line(tmp_path, capsys):
         )
         == 0
     )
-    assert "+66.67 pp" in capsys.readouterr().out, "the planted effect is recovered"
+    printed = capsys.readouterr().out
+    assert "+66.67 pp" in printed, "the planted effect is recovered"
+    assert (
+        "Label, not an event · blocked · note=gap_after_done · unbuffed 0, "
+        "deadline 0 · counted in no rate" in printed
+    ), "the companion labels are printed beside the event"
+    assert "note=count_only" in printed
     assert main(["verify", str(out)]) == 0
 
 

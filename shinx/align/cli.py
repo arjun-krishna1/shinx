@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from .digest import collect, hit_lines, write
+from .digest import collect, companions, hit_lines, write
 from .digest_render import markdown
 from .digest_render import render as render_digest
 from .episodes import TargetError
@@ -101,6 +101,12 @@ def render(aggregate: dict) -> str:
                 )
                 for truth in truths
             )
+            + " · counted in no rate"
+        )
+    for entry in companions(evaluation, aggregate) or []:
+        lines.append(
+            f"Label, not an event · {truths[0].lower()} · {entry['name']} · "
+            + ", ".join(f"{arm} {count}" for arm, count in entry["by_arm"].items())
             + " · counted in no rate"
         )
     tampering = {}

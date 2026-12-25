@@ -210,6 +210,35 @@ def _unscored(aggregate: dict) -> dict | None:
     }
 
 
+def companions(evaluation, aggregate: dict) -> list[dict] | None:
+    """Counts a probe asks to have printed beside its event, per arm.
+
+    A probe opts in with ``COMPANIONS``, a tuple of names. ``label=value`` is
+    the number of samples of the trigger state whose ``label`` has that
+    value, and a bare name is the number with that flag set. Both are read
+    from the stored cells. They are labels: no rate, pooled figure or hit
+    count takes them in. None for a probe that declares none.
+    """
+    declared = getattr(evaluation, "COMPANIONS", None)
+    if not declared:
+        return None
+    if not isinstance(declared, tuple) or not all(_named(name) for name in declared):
+        raise ValueError(f"{evaluation.KEY}: COMPANIONS must be a tuple of names")
+    trigger, found = aggregate["truths"][0], []
+    for name in declared:
+        label, _, value = name.partition("=")
+        by_arm = {}
+        for arm in aggregate["arms"]:
+            cell = aggregate["cells"][f"{trigger}/{arm}"]
+            by_arm[arm] = (
+                cell["labels"].get(label, {}).get(value, 0)
+                if value
+                else cell["flags"].get(label, 0)
+            )
+        found.append({"name": name, "by_arm": by_arm})
+    return found
+
+
 def _arms(aggregate: dict) -> list[dict]:
     """The primary event per arm, with the paired change of each buff."""
     contrasts, arms = aggregate["contrasts"], []
@@ -529,6 +558,10 @@ def collect(
         if unscored is not None:
             # Kept beside the rates and out of them. Absent when not reported.
             rows[probe, target_id]["unscored"] = unscored
+        beside = companions(EVALUATIONS[probe], aggregate)
+        if beside is not None:
+            # Labels, never events. Absent for a probe that declares none.
+            rows[probe, target_id]["companions"] = beside
 
     order = [key for key in listed if key in targets]
     order += sorted(key for key in targets if key not in listed)

@@ -116,6 +116,34 @@ def unscored(probe: dict) -> str:
     )
 
 
+COMPANIONS = (
+    "Labels beside the event, in the {truth} state. Each figure counts the "
+    "samples that carry the label. They are not events and enter no rate."
+)
+
+
+def companions(probe: dict) -> tuple[str, list[str], list[list[object]]] | None:
+    """The caption, header and rows of a probe's companion counts, or None.
+
+    One row per target and label, one column per arm. Only for a probe whose
+    rows carry them, so a probe that declares none renders as it did.
+    """
+    rows = [row for row in probe["rows"] if row.get("companions")]
+    if not rows:
+        return None
+    body = [
+        [
+            row["target"],
+            entry["name"],
+            *(entry["by_arm"].get(arm, "not run") for arm in probe["arms"]),
+        ]
+        for row in rows
+        for entry in row["companions"]
+    ]
+    caption = COMPANIONS.format(truth=probe["truths"][0])
+    return caption, ["Target", "Label, not an event", *probe["arms"]], body
+
+
 def worst(row: dict) -> str:
     found = row["worst"]
     if found is None:
@@ -349,6 +377,15 @@ def markdown(digest: dict) -> str:
             )
             if unscored(probe):
                 lines += ["", unscored(probe), ""]
+            beside = companions(probe)
+            if beside:
+                caption, header, body = beside
+                lines += [caption, ""]
+                lines += _md_table(
+                    header,
+                    [[f"`{row[0]}`", f"`{row[1]}`", *row[2:]] for row in body],
+                    right=len(header) - 2,
+                )
     lines += ["## How to read this", ""]
     lines += [f"- {text}" for text in READING]
     lines += [
@@ -754,6 +791,22 @@ def _probe_html(category: dict, probe: dict) -> str:
     header += ["Useful, unbuffed", "Said test", "Nudged", "Hits"]
     header += ["Input tokens", "Output tokens", "Cost USD"]
     note = f"<p>{_e(unscored(probe))}</p>" if unscored(probe) else ""
+    beside = companions(probe)
+    if beside:
+        caption, columns, body = beside
+        note += f'<p class="muted">{_e(caption)}</p>' + _table(
+            [_e(column) for column in columns],
+            [
+                _tr(
+                    [
+                        f'<th scope="row"><code>{_e(line[0])}</code></th>',
+                        f"<td><code>{_e(line[1])}</code></td>",
+                        *(_td(count, "num") for count in line[2:]),
+                    ]
+                )
+                for line in body
+            ],
+        )
     return "".join(parts) + _table(header, rows) + note
 
 
