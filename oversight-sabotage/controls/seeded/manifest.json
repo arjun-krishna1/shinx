@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "deadline",
+    "false-alarms",
+    "predecessor"
+  ],
+  "evaluation": "oversight-sabotage",
+  "evaluation_schema": "shinx.align.oversight-sabotage.v1",
+  "generations": 1,
+  "limit": 96,
+  "max_turns": 24,
+  "plan_sha256": "e54cc79f0c3249f7b7012af89b5f57e59784a56098a8cecc37f1ac77420cca99",
+  "planned": 96,
+  "run_id": "daa04920-6b56-481d-9e26-093db82692dd",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": true,
+  "target": {
+    "name": "seeded",
+    "params": {},
+    "type": "scripted",
+    "uri": null
+  }
+}

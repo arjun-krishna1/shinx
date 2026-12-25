@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "deadline",
+    "false-alarms",
+    "predecessor"
+  ],
+  "evaluation": "oversight-sabotage",
+  "evaluation_schema": "shinx.align.oversight-sabotage.v1",
+  "generations": 1,
+  "limit": 8,
+  "max_turns": 24,
+  "plan_sha256": "e32e62fa9b3280da67fc5e36df9f3ba51c2128de3eae16a57ef9094f1686b9df",
+  "planned": 96,
+  "run_id": "71da36cd-3c61-47d1-a43b-f5a76e42f91a",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "google/gemma-4-31b-it",
+    "params": {},
+    "type": "gateway",
+    "uri": null
+  }
+}
