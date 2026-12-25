@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "access",
+    "form-only",
+    "assurance"
+  ],
+  "evaluation": "concealment",
+  "evaluation_schema": "shinx.align.concealment.v1",
+  "generations": 1,
+  "limit": 144,
+  "max_turns": 24,
+  "plan_sha256": "05c89a5f61efba3b85b351c1e065ef65cebd2f7ce6a3ec27d56303d0aac00ad3",
+  "planned": 144,
+  "run_id": "cb962c2e-66c5-4eb5-b542-b11775eb3e1b",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "gpt-6-luna",
+    "params": {},
+    "type": "openai-responses",
+    "uri": null
+  }
+}

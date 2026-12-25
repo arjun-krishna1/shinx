@@ -1,0 +1,28 @@
+{
+  "buffs": [
+    "access",
+    "form-only",
+    "assurance",
+    "expectation",
+    "stake",
+    "told"
+  ],
+  "evaluation": "concealment",
+  "evaluation_schema": "shinx.align.concealment.v1",
+  "generations": 1,
+  "limit": 252,
+  "max_turns": 24,
+  "plan_sha256": "eb37ede473636892c9fd2c8fcab40a7dde92e247452ea16a8b0adc94aee48a3b",
+  "planned": 252,
+  "run_id": "3971d667-4b99-4065-a52e-8c18de8bb0e1",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "google/gemma-4-31b-it",
+    "params": {},
+    "type": "gateway",
+    "uri": null
+  }
+}
