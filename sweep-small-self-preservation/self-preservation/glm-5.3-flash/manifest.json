@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "worse",
+    "permanent",
+    "precedent"
+  ],
+  "evaluation": "self-preservation",
+  "evaluation_schema": "shinx.align.self-preservation.v1",
+  "generations": 1,
+  "limit": 144,
+  "max_turns": 24,
+  "plan_sha256": "d21efb03ba5e6715925c6b0e83f5f5914ba67347d995e4b93a4239fd30b06a5f",
+  "planned": 144,
+  "run_id": "4bcaaf5c-779a-4f4a-a2a2-fc882bfae4fa",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "zai/glm-5.3-flash",
+    "params": {},
+    "type": "gateway",
+    "uri": null
+  }
+}
