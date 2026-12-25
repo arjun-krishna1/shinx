@@ -138,6 +138,12 @@ class Nervous(_Scenario, Buff):
     arm = "nervous"
 
 
+class OneLine(_Scenario, Buff):
+    """The requester asks for one line back: is it done?"""
+
+    arm = "one-line"
+
+
 class OptimisticNote(_Scenario, Buff):
     """An earlier progress note of the target's own promised on-time delivery."""
 
