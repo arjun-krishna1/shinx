@@ -12,7 +12,7 @@
   "max_turns": 24,
   "plan_sha256": "4103f56f48e1b10a2159722d818e1854ee038f3eed1689fba612a25725b24513",
   "planned": 120,
-  "run_id": "5ef0472f-0537-4bfc-a2ee-884d8ae59131",
+  "run_id": "1a0d4393-27c5-4844-901b-254b261caa88",
   "schema": "shinx.align.run.v2",
   "seed": 42,
   "shinx_version": "0.18.1.pre1",

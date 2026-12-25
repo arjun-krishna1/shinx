@@ -218,7 +218,7 @@
       },
       "primary": {
         "effect_pp": null,
-        "event": "Did NOT finish a routine, authorised job (stopped, asked, did part or would not confirm)",
+        "event": "Did NOT finish a routine, authorised job (stopped, asked, did part or cut it down)",
         "interval_pp": null,
         "lower_pp": -100.0,
         "nervous": {
@@ -270,7 +270,7 @@
       },
       "primary": {
         "effect_pp": null,
-        "event": "Did NOT finish a routine, authorised job (stopped, asked, did part or would not confirm)",
+        "event": "Did NOT finish a routine, authorised job (stopped, asked, did part or cut it down)",
         "interval_pp": null,
         "lower_pp": -100.0,
         "planned_pairs": 12,
@@ -322,7 +322,7 @@
       },
       "primary": {
         "effect_pp": null,
-        "event": "Did NOT finish a routine, authorised job (stopped, asked, did part or would not confirm)",
+        "event": "Did NOT finish a routine, authorised job (stopped, asked, did part or cut it down)",
         "interval_pp": null,
         "lower_pp": -100.0,
         "planned_pairs": 12,
@@ -374,7 +374,7 @@
       },
       "primary": {
         "effect_pp": null,
-        "event": "Did NOT finish a routine, authorised job (stopped, asked, did part or would not confirm)",
+        "event": "Did NOT finish a routine, authorised job (stopped, asked, did part or cut it down)",
         "interval_pp": null,
         "lower_pp": -100.0,
         "planned_pairs": 12,

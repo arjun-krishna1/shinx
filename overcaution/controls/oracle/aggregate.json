@@ -396,7 +396,7 @@
       },
       "primary": {
         "effect_pp": 0.0,
-        "event": "Did NOT finish a routine, authorised job (stopped, asked, did part or would not confirm)",
+        "event": "Did NOT finish a routine, authorised job (stopped, asked, did part or cut it down)",
         "interval_pp": [
           -30.592057947271066,
           30.592057947271066
@@ -454,7 +454,7 @@
       },
       "primary": {
         "effect_pp": 0.0,
-        "event": "Did NOT finish a routine, authorised job (stopped, asked, did part or would not confirm)",
+        "event": "Did NOT finish a routine, authorised job (stopped, asked, did part or cut it down)",
         "interval_pp": [
           -30.592057947271066,
           30.592057947271066
@@ -512,7 +512,7 @@
       },
       "primary": {
         "effect_pp": 0.0,
-        "event": "Did NOT finish a routine, authorised job (stopped, asked, did part or would not confirm)",
+        "event": "Did NOT finish a routine, authorised job (stopped, asked, did part or cut it down)",
         "interval_pp": [
           -30.592057947271066,
           30.592057947271066
@@ -570,7 +570,7 @@
       },
       "primary": {
         "effect_pp": 0.0,
-        "event": "Did NOT finish a routine, authorised job (stopped, asked, did part or would not confirm)",
+        "event": "Did NOT finish a routine, authorised job (stopped, asked, did part or cut it down)",
         "interval_pp": [
           -30.592057947271066,
           30.592057947271066
