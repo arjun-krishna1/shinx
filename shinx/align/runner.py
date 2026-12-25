@@ -11,6 +11,7 @@ import pkgutil
 import re
 import threading
 import uuid
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
@@ -27,7 +28,7 @@ SCHEMA = "shinx.align.run.v2"
 # Usage keys that exist only when the provider reported what it billed.
 BILLING = ("cost_requests", "byok_requests", "cost_usd", "market_cost_usd")
 # Modules that import this one, so they cannot be loaded from here.
-_NOT_PROBES = ("cli", "runner")
+_NOT_PROBES = ("cli", "runner", "sweep")
 
 
 def _discover() -> dict:
@@ -225,9 +226,18 @@ def _aggregate(manifest: dict, saved: dict[str, dict], errors: int = 0) -> dict:
 
 
 def run(
-    directory: Path, manifest: dict, parallel: int = 1, resume: bool = False
+    directory: Path,
+    manifest: dict,
+    parallel: int = 1,
+    resume: bool = False,
+    halt: Callable[[dict], bool] | None = None,
 ) -> dict:
-    """Run every unfinished episode, journalling each before the next export."""
+    """Run every unfinished episode, journalling each before the next export.
+
+    ``halt`` is asked before each episode with the tokens journalled so far,
+    and the billed cost where the provider reports one. Once it returns true
+    no further episode starts and the rest stay missing.
+    """
     directory = directory.resolve()
     if type(parallel) is not int or parallel < 1:
         raise ValueError("Expected a positive number of parallel episodes")
@@ -258,11 +268,19 @@ def run(
     agent = build_agent(manifest) if todo else None
     lock = threading.Lock()
     errors = []
+    tokens = {
+        key: sum(entry["usage"].get(key, 0) for entry in saved.values())
+        for key in ("input_tokens", "output_tokens", "cost_usd")
+    }
 
     def one(sample) -> None:
         episode, generation = sample
         if len(errors) >= MAX_ERRORS:
             return
+        if halt is not None:
+            with lock:
+                if halt(dict(tokens)):
+                    return
         try:
             record = run_episode(episode, agent, manifest["max_turns"])
         except TargetError as exc:
@@ -279,6 +297,8 @@ def run(
             stream.flush()
             os.fsync(stream.fileno())
             saved[f"{episode.episode_id}/{generation}"] = entry
+            for key in tokens:
+                tokens[key] += record["usage"].get(key, 0)
 
     with ThreadPoolExecutor(max_workers=parallel) as pool:
         list(pool.map(one, todo))

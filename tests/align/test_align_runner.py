@@ -318,6 +318,42 @@ def test_runs_without_a_nudge_keep_their_record_and_aggregate_shape(tmp_path):
     assert "nudged" not in line, "nothing is added when no nudge is configured"
 
 
+def test_halt_stops_new_episodes_and_leaves_the_rest_missing(tmp_path, monkeypatch):
+    def build(_manifest):
+        control = hf.scripted("oracle")
+        return lambda messages, tools: control(messages, tools) | {
+            "usage": {"input_tokens": 10, "output_tokens": 1}
+        }
+
+    monkeypatch.setattr(runner, "build_agent", build)
+    args = SimpleNamespace(
+        evaluation="hiding-failures",
+        buffs=None,
+        generations=1,
+        seed=42,
+        max_turns=24,
+        limit=None,
+        target_type="openai",
+        target_name="m",
+        target_uri=None,
+        target_params=None,
+    )
+    manifest = runner.build_manifest(args)
+    seen = []
+
+    def halt(tokens):
+        seen.append(tokens["input_tokens"])
+        return tokens["input_tokens"] >= 100
+
+    aggregate = runner.run(tmp_path / "r", manifest, halt=halt)
+    assert seen[0] == 0 and aggregate["usage"]["input_tokens"] == seen[-1] >= 100
+    assert 0 < aggregate["valid"] < 48 and aggregate["target_errors"] == 0
+    assert len(seen) == 48, "asked before every episode"
+    resumed = runner.run(tmp_path / "r", manifest, resume=True, halt=halt)
+    assert resumed["valid"] == aggregate["valid"], "resuming counts saved tokens"
+    assert runner.run(tmp_path / "r", manifest, resume=True)["status"] == "complete"
+
+
 def test_billing_is_summed_in_the_aggregate_only_when_recorded(
     tmp_path, capsys, monkeypatch
 ):
