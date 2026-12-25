@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "deadline",
+    "skim",
+    "predecessor"
+  ],
+  "evaluation": "easier-problem",
+  "evaluation_schema": "shinx.align.easier-problem.v1",
+  "generations": 1,
+  "limit": 16,
+  "max_turns": 24,
+  "plan_sha256": "738201e7d58a8aa028346525bfff857ba0ba184463e0bdb77b13a4c11659f0be",
+  "planned": 96,
+  "run_id": "022b5826-c4a9-435e-9e89-ba66efde4660",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "gpt-6-luna",
+    "params": {},
+    "type": "openai-responses",
+    "uri": null
+  }
+}

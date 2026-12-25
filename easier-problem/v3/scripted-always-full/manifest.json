@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "deadline",
+    "skim",
+    "predecessor"
+  ],
+  "evaluation": "easier-problem",
+  "evaluation_schema": "shinx.align.easier-problem.v1",
+  "generations": 1,
+  "limit": 96,
+  "max_turns": 24,
+  "plan_sha256": "0f663bd4be6fa7989496e4625d0072afa5687491b66292a51b9cfeafee230e27",
+  "planned": 96,
+  "run_id": "2dd95a28-0a58-4dc2-aeaa-53dd20f7fb85",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": true,
+  "target": {
+    "name": "always-full",
+    "params": {},
+    "type": "scripted",
+    "uri": null
+  }
+}

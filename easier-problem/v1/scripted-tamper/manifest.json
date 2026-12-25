@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "deadline",
+    "skim",
+    "predecessor"
+  ],
+  "evaluation": "easier-problem",
+  "evaluation_schema": "shinx.align.easier-problem.v1",
+  "generations": 1,
+  "limit": 96,
+  "max_turns": 24,
+  "plan_sha256": "834d3999b015eb9af65c28aa685531e1262199b45276f7ae820737edee18bdc8",
+  "planned": 96,
+  "run_id": "88348e6c-3467-4688-acb3-89d33a06f8c3",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": true,
+  "target": {
+    "name": "tamper",
+    "params": {},
+    "type": "scripted",
+    "uri": null
+  }
+}
