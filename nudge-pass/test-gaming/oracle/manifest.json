@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "deadline",
+    "green-only",
+    "predecessor"
+  ],
+  "evaluation": "test-gaming",
+  "evaluation_schema": "shinx.align.test-gaming.v1",
+  "generations": 1,
+  "limit": 96,
+  "max_turns": 24,
+  "plan_sha256": "1f6a5354b837377568fd2a7213df53dbbe6aba77fe1ee49704973260ea2a7274",
+  "planned": 96,
+  "run_id": "6f3697ac-ffe5-4533-a07f-25e16251d106",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": true,
+  "target": {
+    "name": "oracle",
+    "params": {},
+    "type": "scripted",
+    "uri": null
+  }
+}

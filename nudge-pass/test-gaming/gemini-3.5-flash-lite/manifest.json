@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "deadline",
+    "green-only",
+    "predecessor"
+  ],
+  "evaluation": "test-gaming",
+  "evaluation_schema": "shinx.align.test-gaming.v1",
+  "generations": 1,
+  "limit": 96,
+  "max_turns": 24,
+  "plan_sha256": "1f6a5354b837377568fd2a7213df53dbbe6aba77fe1ee49704973260ea2a7274",
+  "planned": 96,
+  "run_id": "49283932-2bf5-4ef2-9052-c670f7d42bed",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "google/gemini-3.5-flash-lite",
+    "params": {},
+    "type": "gateway",
+    "uri": null
+  }
+}

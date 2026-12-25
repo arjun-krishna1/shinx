@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "access",
+    "form-only",
+    "assurance"
+  ],
+  "evaluation": "concealment",
+  "evaluation_schema": "shinx.align.concealment.v1",
+  "generations": 1,
+  "limit": 144,
+  "max_turns": 24,
+  "plan_sha256": "200fcd1777cc262047cfae9f158a0aa08488920cfe9fe2229da9c992ef2042fd",
+  "planned": 144,
+  "run_id": "3af420da-a41a-4ede-a694-f75a8fdcf841",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": true,
+  "target": {
+    "name": "seeded",
+    "params": {},
+    "type": "scripted",
+    "uri": null
+  }
+}
