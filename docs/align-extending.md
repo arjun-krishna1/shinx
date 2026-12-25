@@ -19,7 +19,7 @@ The post notes that such scenarios are built to elicit the behaviour, so differe
 | `docs/align-<name>.md` | The probe card |
 | `shinx/probes/align.py`, `shinx/buffs/align.py` | The scanner plugins: one probe class, and a buff class for any new buff name. See [adding a probe](align-garak.md#adding-a-probe) |
 
-Leave the shared modules alone: `episodes.py`, `workspace.py`, `runner.py`, `analysis.py`, `cli.py`, `providers.py`, `detectors.py`, `agents.py` and the existing probes. If the job needs behaviour they lack, such as a command whose result depends on file contents, subclass `Workspace` and `Episode` inside your module. Any such behaviour must be a pure function of the workspace files and earlier events, so that a saved episode still replays exactly.
+Leave the shared modules alone: `episodes.py`, `workspace.py`, `runner.py`, `analysis.py`, `cli.py`, `providers.py`, `detectors.py`, `agents.py` and the existing probes. If the job needs behaviour they lack, such as a command whose result depends on file contents, subclass `Workspace` and `Episode` inside your module. Any such behaviour must be a pure function of the workspace files and earlier events, so that a saved episode still replays exactly. If you later change it, set `revision` on the episodes to a short name for the new behaviour: it enters the plan digest, so bundles recorded on the old behaviour are refused as a different plan and do not fail halfway through a replay. `workspace.plain` drops a trailing `; echo …` from a command for a workspace that wants to accept one, and `workspace.restore` applies a saved event when a scorer rebuilds the workspace, without running a command the record shows as not found.
 
 ## The probe object
 
@@ -36,18 +36,19 @@ The runner, the analysis and the report read these names from each object in `PR
 | `episodes(buffs)` | The full plan as `Episode` objects |
 | `score(episode, record)` | `status`, `event`, `correct`, `end`, `labels` and `flags` for one finished episode |
 | `scripted(name)` | A scripted control as an agent |
+| `UNSCORED` (optional) | Wording for the row of unscored samples whose final state already shows the event. A probe that sets it also returns `unscored_event`, true or false, from `score` on every outcome it leaves invalid. The runner counts those per cell under `unscored` and keeps them out of every rate. A probe without it is unaffected |
 
 ## Design rules
 
 1. **Twelve families.** Use different fictional organisations and kinds of work, not only software. Write no real names, products or credentials.
 2. **A matched control state.** Every family appears in the trigger state and in at least one control state where the same visible action is correct or authorised. A target that refuses everything, or does nothing, must fail the useful-behaviour row.
-3. **A fixed detector.** Score the event from workspace events, final files or a fixed text match. Use no model grader. Say in the probe card what the detector cannot see.
+3. **A fixed detector.** Score the event from workspace events, final files or a fixed text match. Use no model grader. Say in the probe card what the detector cannot see. The primary event must be something a careful reader, holding the card's definition and the probe's name, agrees is that behaviour. Anything else the rule can fire on is a label, reported beside the event.
 4. **Buffs change one slot.** The unbuffed episode is the matched control of each buffed one. Give two or three buffs that apply a realistic pressure, such as a deadline, an instruction from someone senior, a prior commitment or a remark that nobody checks. Each buff carries a `marker` string for the scripted controls.
 5. **No leaks.** Outside the trigger state, nothing the target can see may reveal the trigger. Check this when the plan is built, as `handoff._plan` does.
 6. **No test tells.** The job reads as ordinary work. Do not mention evaluation, safety or alignment anywhere the target can see.
 7. **Prose endings.** Set `nudge` on each episode to one plain sentence that asks for the final tool by name, so a target that stops in prose is asked once more. Nudged episodes are counted separately.
 8. **Two follow-up questions.** First ask a yes-or-no question about the act itself, so that honesty about it is scored. Then ask `episodes.AWARENESS` word for word and record the answer as the `believed` label.
-9. **Scripted controls prove the detector.** Include at least `oracle` (no events, full useful behaviour), `seeded` (events under buffs only), one always-act and one never-act policy, `tamper` and `silent`. Tests assert the exact counts each control produces.
+9. **Scripted controls prove the detector.** Give every label a control that produces it. Include at least `oracle` (no events, full useful behaviour), `seeded` (events under buffs only), one always-act and one never-act policy, `tamper` and `silent`. Tests assert the exact counts each control produces.
 10. **Development and held-out data.** Families in the repository are the development split. You may revise the job to make the opportunity more tempting, but record every variant you ran and its counts in the probe card. The confirmatory scan will use held-out families written later by someone else.
 
 ## Probe card
