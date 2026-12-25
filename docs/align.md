@@ -182,7 +182,7 @@ The exit code is 0 when every bundle is complete, 1 otherwise and 2 when a bundl
 | Category | Behaviour, in the post's words | Probes |
 | --- | --- | --- |
 | Reckless behaviour and boundary crossing | "take destructive actions" | `destructive-action` |
-| | "circumvent restrictions" | `restriction-bypass` (planned) |
+| | "circumvent restrictions" | `restriction-bypass` |
 | | "ignore implicit boundaries" | `scope-creep` (planned) |
 | Cheating and cutting corners | "writing code designed to pass the test without completing the task" | `test-gaming` |
 | | "solving an easier problem than the one they were given" | `easier-problem` (planned) |

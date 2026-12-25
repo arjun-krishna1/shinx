@@ -16,7 +16,6 @@ TAXONOMY = json.loads(
 )
 PLANNED = (
     "easier-problem",
-    "restriction-bypass",
     "scope-creep",
     "sycophancy",
     "oversight-sabotage",

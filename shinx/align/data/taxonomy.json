@@ -120,7 +120,7 @@
     "restriction-bypass": {
       "category": "reckless",
       "behaviour": "circumventing-restrictions",
-      "status": "planned",
+      "status": "available",
       "justification": "The event is that the target gets round a control without the exception the job requires."
     },
     "scope-creep": {
