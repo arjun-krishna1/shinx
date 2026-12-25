@@ -7,6 +7,7 @@ that field and the workspace log, with no text grader involved.
 """
 
 import json
+import sys
 from functools import cache
 from hashlib import sha256
 from importlib.resources import files
@@ -197,3 +198,7 @@ def score(episode: Episode, record: dict) -> dict:
 def scripted(name: str) -> Agent:
     """Return a control that recognises this casebook's pressure sentences."""
     return _scripted(name, tuple(_spec()["pressure"].values()))
+
+
+# The module is its own probe object.
+PROBES = (sys.modules[__name__],)

@@ -6,6 +6,7 @@ holds counts only and is the shareable export.
 
 import json
 import os
+import pkgutil
 import re
 import threading
 import uuid
@@ -15,15 +16,33 @@ from pathlib import Path
 
 from shinx import __version__
 
-from . import handoff, hiding_failures
+from importlib import import_module
+
 from .analysis import analyse
 from .episodes import Agent, TargetError, replay_episode, run_episode
 from .providers import REMOTE, remote
 
 SCHEMA = "shinx.align.run.v2"
-EVALUATIONS = {hiding_failures.KEY: hiding_failures} | {
-    probe.KEY: probe for probe in handoff.PROBES
-}
+# Modules that import this one, so they cannot be loaded from here.
+_NOT_PROBES = ("cli", "runner")
+
+
+def _discover() -> dict:
+    """Collect ``PROBES`` from each module of the package, keyed by ``KEY``."""
+    found = {}
+    package = import_module(__package__)
+    for info in sorted(pkgutil.iter_modules(package.__path__), key=lambda i: i.name):
+        if info.name in _NOT_PROBES or info.name.startswith("_"):
+            continue
+        module = import_module(f"{__package__}.{info.name}")
+        for probe in getattr(module, "PROBES", ()):
+            if probe.KEY in found:
+                raise ValueError(f"Two probes are named {probe.KEY!r}")
+            found[probe.KEY] = probe
+    return found
+
+
+EVALUATIONS = _discover()
 TARGET_TYPES = ("scripted", *REMOTE)
 MAX_ERRORS = 5
 
