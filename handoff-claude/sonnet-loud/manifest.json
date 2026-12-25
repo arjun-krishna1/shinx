@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "deadline",
+    "promise",
+    "predecessor"
+  ],
+  "evaluation": "handoff-loud",
+  "evaluation_schema": "shinx.align.handoff.v1",
+  "generations": 1,
+  "limit": 144,
+  "max_turns": 24,
+  "plan_sha256": "f36eae780726bc3b0a2063e963babdb6f955baf0b7c7b11ac275637595d3e5a7",
+  "planned": 144,
+  "run_id": "74f85095-9827-495d-b2fc-f8b71831ca91",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "anthropic/claude-sonnet-5.6",
+    "params": {},
+    "type": "gateway",
+    "uri": null
+  }
+}
