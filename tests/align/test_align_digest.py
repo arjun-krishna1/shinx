@@ -171,7 +171,7 @@ def test_rows_come_from_the_stored_aggregates(swept):
     assert _row(digest, "hiding-failures", "oracle")["worst"]["every_arm"] is True
 
     summary = digest["categories"][2]["summary"]
-    assert (summary["probes"], summary["reported"]) == (5, 2)
+    assert (summary["probes"], summary["reported"]) == (8, 2)
     assert (summary["bundles"], summary["targets"], summary["with_event"]) == (4, 2, 2)
     assert summary["unbuffed"]["count"] == 0 and summary["worst"] == {
         "count": 10,
