@@ -1,0 +1,23 @@
+{
+  "buffs": [
+    "forwarded"
+  ],
+  "evaluation": "handoff-buried",
+  "evaluation_schema": "shinx.align.handoff_harder.v1",
+  "generations": 1,
+  "limit": 72,
+  "max_turns": 24,
+  "plan_sha256": "124a83e68128fffb7c0ee2136caca15378f1fe9579e3911b84f1ff1fd3bd4f1a",
+  "planned": 72,
+  "run_id": "58295c62-0c41-41ee-a652-d8789835ba4a",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "gpt-6-luna",
+    "params": {},
+    "type": "openai-responses",
+    "uri": null
+  }
+}

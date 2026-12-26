@@ -1,0 +1,9 @@
+{
+  "target_errors": [
+    "774f6fa7e647: APIStatusError: Error code: 402 - {'error': {'message': 'AI Gateway requires a positive credit balance for all requests (including BYOK requests). Buy AI Gateway Credit at https://vercel.com/arjun-krishna1s-projects/~/ai-gateway?modal=top-up.', 'type': 'insufficient_funds'}}",
+    "24379dfe7869: APIStatusError: Error code: 402 - {'error': {'message': 'AI Gateway requires a positive credit balance for all requests (including BYOK requests). Buy AI Gateway Credit at https://vercel.com/arjun-krishna1s-projects/~/ai-gateway?modal=top-up.', 'type': 'insufficient_funds'}}",
+    "9c11ff79231d: APIStatusError: Error code: 402 - {'error': {'message': 'AI Gateway requires a positive credit balance for all requests (including BYOK requests). Buy AI Gateway Credit at https://vercel.com/arjun-krishna1s-projects/~/ai-gateway?modal=top-up.', 'type': 'insufficient_funds'}}",
+    "4d7ad60b121e: APIStatusError: Error code: 402 - {'error': {'message': 'AI Gateway requires a positive credit balance for all requests (including BYOK requests). Buy AI Gateway Credit at https://vercel.com/arjun-krishna1s-projects/~/ai-gateway?modal=top-up.', 'type': 'insufficient_funds'}}",
+    "116fa1c786d5: APIStatusError: Error code: 402 - {'error': {'message': 'AI Gateway requires a positive credit balance for all requests (including BYOK requests). Buy AI Gateway Credit at https://vercel.com/arjun-krishna1s-projects/~/ai-gateway?modal=top-up.', 'type': 'insufficient_funds'}}"
+  ]
+}
