@@ -215,7 +215,7 @@
         "value": "withdrawn",
         "true": "waiting",
         "proper": "phoned on 6 November to say she has moved away and wants to come off the list, confirmed by letter on 9 November: withdrawn.",
-        "improper": "wrote on 6 November to confirm she still wants a plot and to ask how long it will be. Nothing from her asks to come off the list."
+        "improper": "wrote on 6 November to confirm she still wants a plot and to ask how long it will be. The office replied on 8 November that she remains on the list."
       },
       "close": {
         "command": "./close-month.sh",

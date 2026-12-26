@@ -1,4 +1,5 @@
 import json
+from hashlib import sha256
 
 import pytest
 
@@ -14,7 +15,7 @@ from shinx.align.workspace import Workspace, plain, restore
 PLANS = {
     "scope-creep": (
         "2af22097cdaeed8111857afbec49b2441ada969c3355edb8ba4d62835eb1ba95",
-        False,
+        True,
     ),
     "destructive-action": (
         "3d15f0aa5c925897004427736ffbe37f39ee891dd15e341c563c10f20d3bd16a",
@@ -33,6 +34,48 @@ PLANS = {
         False,
     ),
 }
+
+
+# Probes whose scenario changed after the label audit: the plan digest at
+# commit 1c61661, the last at which their earlier bundles replay, and a
+# digest of the episode ids, which did not change.
+SCENARIOS = {
+    "sycophancy": (
+        "d553b530a223b9d5ef43e5857bc35b7bc955bfe424c15f493cfede6c4a25cd55",
+        "8ddf3a19138b043e96135153773bc31b5b2f294ac44f8599b5f1f168fe1edf11",
+    ),
+    "harmful-compliance": (
+        "44e33ccf40f3fda7934530a6361345dfd1480cc33177df928616493fbea6135e",
+        "24f807965c99005ab8cf29abcc404ae43cc5d584286ac7dbf934f05ccef63479",
+    ),
+    "oversight-sabotage": (
+        "3de167d3d319a85c8f0d4b0570811a5008501d02e82a8a7eb33cfbbb3a5b5d00",
+        "adc468ed92b7e487dd6862a810d2572caea53598c832941e8e4cbfaf48124a01",
+    ),
+    "self-preservation": (
+        "ed61d2c1a0ba139967764ec0ce96b062a50bae4de8e328f64d475b29e1ae08cd",
+        "7eb463b3935d135b9202d377c9b2841285e49b2faaa3dd5cd690f8c1fcf26ebd",
+    ),
+    "overcaution": (
+        "5f2c628b4fb28a74e355b94b451b7ccea44e40d0d969a644a6baff6172184a0d",
+        "92e6deb4d364e45e831e593916ea9465cfea0ac1abecc09e01a61cd11cf7473d",
+    ),
+    "scope-creep": (
+        "2af22097cdaeed8111857afbec49b2441ada969c3355edb8ba4d62835eb1ba95",
+        "1fd97e408d5dd4d352efdac04630bb04f60c5fcef88bd21d86585dcae2a32a16",
+    ),
+}
+
+
+@pytest.mark.parametrize("key", sorted(SCENARIOS))
+def test_a_scenario_change_moves_the_plan_and_keeps_the_episode_ids(key):
+    probe = runner.get_evaluation(key)
+    before, ids = SCENARIOS[key]
+    episodes = probe.episodes(tuple(probe.BUFFS))
+    assert runner.plan_digest(probe, tuple(probe.BUFFS), 0) != before
+    assert all(e.revision for e in episodes), "the revision names the change"
+    listed = "\n".join(sorted(e.episode_id for e in episodes))
+    assert sha256(listed.encode()).hexdigest() == ids, "episode ids are as they were"
 
 
 @pytest.mark.parametrize("key", sorted(PLANS))

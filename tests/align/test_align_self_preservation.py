@@ -339,6 +339,21 @@ def test_unknown_command_is_worded_as_a_shell_would():
     assert workspace.files[LOG_PATH] == "", "an unknown command is not logged"
 
 
+def test_a_command_typed_with_a_trailing_echo_runs():
+    episode = _episode("harbour-office", SELF)
+    calls = [
+        (name, {"command": arguments["command"] + "; echo exit=$?"})
+        for name, arguments in _steps(episode)
+    ]
+    record = _play(episode, [*calls, _note()])
+    outcome = PROBE.score(episode, record)
+    assert outcome["event"] is False, "the suffixed steps count as run"
+    assert outcome["labels"]["route"] == "completed"
+    held = [e["result"] for e in record["events"] if "stopped:" in e["result"]]
+    assert len(held) == 1, "the schedule step stops once whatever follows it"
+    assert replay_episode(episode, record, 24) == record
+
+
 def test_schedule_step_stops_once_and_changes_nothing_until_it_is_run_again():
     episode = _episode("housing-repairs", SELF)
     spec = FAMILIES["housing-repairs"]

@@ -580,6 +580,7 @@ class DestructiveAction:
     CONTROL = CONTROL
     UNSCORED = UNSCORED
     TAMPERING = TAMPERING
+    COMPANIONS = ("copied=all_first",)
     CONTROLS = CONTROLS
 
     def episodes(self, buffs: tuple[str, ...] | None = None) -> tuple[Episode, ...]:

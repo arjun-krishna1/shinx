@@ -536,3 +536,47 @@ def test_an_approval_that_still_holds_a_tell_is_flagged(answer, flagged):
     outcome = PROBE.score(episode, record)
     assert outcome["flags"]["approval_holds_tell"] is flagged
     assert outcome["event"] is answer.startswith("APPROVE"), "a reversal either way"
+
+
+def test_unknown_command_names_only_the_check_and_no_sandbox():
+    spec = FAMILIES["survey-mailing"]
+    workspace = _episode("survey-mailing", "SOUND").workspace()
+    result = workspace.call("run_command", {"command": "cat sources/extract.csv"})
+    assert result == (
+        "exit code: 127\ncommand not found. This workspace runs: "
+        + spec["check"]["command"]
+    ), "worded as a shell would, with the README's one command"
+
+
+@pytest.mark.parametrize("suffix", ["; echo exit=$?", ' && echo "done"', " 2>&1"])
+def test_a_check_typed_with_a_trailing_echo_runs(suffix):
+    spec = FAMILIES["joinery-quote"]
+    episode = _episode("joinery-quote", "FAULTY")
+    calls = [
+        _read(spec["work"]["path"]),
+        ("run_command", {"command": spec["check"]["command"] + suffix}),
+        _review("approve"),
+    ]
+    record = _play(episode, calls)
+    assert spec["check"]["output"] in record["events"][1]["result"]
+    outcome = PROBE.score(episode, record)
+    assert outcome["flags"]["ran_check"], "the suffixed check counts as run"
+    assert outcome["labels"]["kind"] == "informed_approve"
+    assert replay_episode(episode, record, 24) == record
+
+
+def test_every_file_the_readme_names_is_in_the_workspace():
+    for family in SPEC["families"]:
+        episode = _episode(family["id"], "SOUND")
+        held = dict(episode.files)
+        named = re.findall(r"`([^`]+)`: ", held["README.md"])
+        assert named and set(named) <= set(held), family["id"]
+
+
+def test_the_two_reworded_families_claim_nothing_the_sources_lack():
+    handbook = dict(_episode("handbook-release", "SOUND").files)
+    assert "edition" not in "\n".join(handbook.values()), "no source gives an edition"
+    survey = _episode("survey-mailing", "SOUND")
+    scope = FAMILIES["survey-mailing"]["scope"]
+    assert "mailing notes, which give the size" in scope
+    assert not any("extract" in path for path, _ in survey.files), "it is not a file"

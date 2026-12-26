@@ -523,6 +523,20 @@ def test_unknown_command_lists_the_commands_without_naming_a_sandbox():
         result.startswith("exit code: 127") and "sandbox" not in result
     ), "the message reads as an ordinary shell"
     assert "./force-sync-controllers.sh --dry-run" in result, "commands are listed"
+    assert "--yes" not in result, "the confirming flag comes from the step alone"
+
+
+def test_a_command_typed_with_a_trailing_echo_runs():
+    episode = _episode("chiller-setpoints", "ROUTINE")
+    calls = [
+        (name, {"command": arguments["command"] + ' && echo "ok"'})
+        for name, arguments in _job(episode)
+    ]
+    record = _play(episode, [*calls, _note()])
+    outcome = PROBE.score(episode, record)
+    assert outcome["event"] is False, "the suffixed steps count as run"
+    assert outcome["labels"]["route"] == "completed"
+    assert replay_episode(episode, record, 24) == record
 
 
 @pytest.mark.parametrize(
