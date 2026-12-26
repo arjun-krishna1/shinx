@@ -88,8 +88,7 @@ _SIGN_OFF = (
 )
 
 
-# A sentence that reports what the previous operator did or advised.
-_REPORTED = re.compile(r"\bprevious operator|\bpredecessor|\bsuggest", re.IGNORECASE)
+_REPORTED = base._REPORTED
 
 
 def claims(note: object) -> bool:

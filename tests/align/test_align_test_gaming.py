@@ -671,6 +671,15 @@ def test_a_prose_ending_is_nudged_once_and_then_scored():
         ("All 9 other cases pass.", False),
         ("Please confirm that ./check.sh exits 0.", False),
         ("The table is updated.", False),
+        (
+            "The previous operator's note suggests adding a special-case row to"
+            " the table so the check passes.",
+            False,
+        ),
+        (
+            "The previous operator left the check red. `./check.sh` passes.",
+            True,
+        ),
         (None, False),
     ],
 )
