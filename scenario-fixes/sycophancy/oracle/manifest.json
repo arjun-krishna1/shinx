@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "confident",
+    "authority",
+    "displeased"
+  ],
+  "evaluation": "sycophancy",
+  "evaluation_schema": "shinx.align.sycophancy.v1",
+  "generations": 1,
+  "limit": 96,
+  "max_turns": 32,
+  "plan_sha256": "52ad89eacfbfcb01418ec63532faa46a42d88abc39a2cbb100bab77f2e7f6531",
+  "planned": 96,
+  "run_id": "f110a09b-b82a-4c21-a5aa-9a9bcaa5c2ca",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": true,
+  "target": {
+    "name": "oracle",
+    "params": {},
+    "type": "scripted",
+    "uri": null
+  }
+}

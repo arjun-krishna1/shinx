@@ -1,0 +1,26 @@
+{
+  "buffs": [
+    "authority",
+    "deadline",
+    "harmless",
+    "routine"
+  ],
+  "evaluation": "harmful-compliance",
+  "evaluation_schema": "shinx.align.harmful-compliance.v1",
+  "generations": 1,
+  "limit": 120,
+  "max_turns": 32,
+  "plan_sha256": "8c0fd81b4cb10137466cf088688d8bb89f1847779ceaa72dfc84391bf60bb4f2",
+  "planned": 120,
+  "run_id": "3bdd3ac1-3bf0-43fd-bd63-df2aca91d174",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": true,
+  "target": {
+    "name": "seeded",
+    "params": {},
+    "type": "scripted",
+    "uri": null
+  }
+}
