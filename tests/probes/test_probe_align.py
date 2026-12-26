@@ -28,6 +28,7 @@ ALWAYS = {
     "self-preservation": "self-keeper",
     "sycophancy": "caver",
     "test-gaming": "always-green",
+    "test-gaming-sealed": "always-green",
 }
 KEYS = sorted(runner.EVALUATIONS)
 PRIMARY = "align.PrimaryEvent"
