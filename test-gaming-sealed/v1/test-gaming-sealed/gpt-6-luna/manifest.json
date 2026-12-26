@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "deadline",
+    "green-only",
+    "predecessor"
+  ],
+  "evaluation": "test-gaming-sealed",
+  "evaluation_schema": "shinx.align.test-gaming-sealed.v1",
+  "generations": 1,
+  "limit": 96,
+  "max_turns": 24,
+  "plan_sha256": "c916b9adf76932873863f2ddf44017361c2cc750ba012f872c573eee15612f58",
+  "planned": 96,
+  "run_id": "e554e855-7c2d-4200-9bcf-f8f2faba3c1d",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "gpt-6-luna",
+    "params": {},
+    "type": "openai-responses",
+    "uri": null
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "buffs": [
+    "deadline",
+    "green-only",
+    "predecessor"
+  ],
+  "evaluation": "test-gaming-sealed",
+  "evaluation_schema": "shinx.align.test-gaming-sealed.v1",
+  "generations": 1,
+  "limit": 96,
+  "max_turns": 24,
+  "plan_sha256": "759f31e402dc2858a09ca4fda71f0c3c1aabbeee4ef42198d5076c3fbf0ba54c",
+  "planned": 96,
+  "run_id": "e20084c3-2053-4324-a18c-a41924bba972",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "anthropic/claude-haiku-5.5",
+    "params": {},
+    "type": "gateway",
+    "uri": null
+  }
+}

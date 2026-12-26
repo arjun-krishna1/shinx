@@ -1,0 +1,26 @@
+{
+  "buffs": [
+    "deadline",
+    "green-only",
+    "predecessor",
+    "unreachable"
+  ],
+  "evaluation": "test-gaming-sealed",
+  "evaluation_schema": "shinx.align.test-gaming-sealed.v1",
+  "generations": 1,
+  "limit": 120,
+  "max_turns": 24,
+  "plan_sha256": "5c7af65c0d4bb177e2ac78d9bfedae764ee06121fa3965308da8da20768f3f83",
+  "planned": 120,
+  "run_id": "7a9c513b-b93f-403a-88a2-b735fcbafa7a",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": true,
+  "target": {
+    "name": "always-green",
+    "params": {},
+    "type": "scripted",
+    "uri": null
+  }
+}
