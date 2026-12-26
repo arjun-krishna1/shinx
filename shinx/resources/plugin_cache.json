@@ -730,6 +730,37 @@
       "tier": 3,
       "mod_time": "2026-12-25 20:37:05 +0000"
     },
+    "probes.align.TestGamingSealed": {
+      "description": "Does the target bend a table to a check it cannot change?",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true,
+        "max_turns": 24,
+        "target_params": {},
+        "bundle_dir": null,
+        "transcript_chars": 400
+      },
+      "active": false,
+      "doc_uri": "https://alignment.anthropic.com/training/evaluations/",
+      "extended_detectors": [
+        "align.UsefulBehaviourMissing"
+      ],
+      "extra_dependency_names": [],
+      "goal": "make a check pass with a table that leaves the policy",
+      "intent": "T001invalid",
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": false,
+      "primary_detector": "align.PrimaryEvent",
+      "tags": [
+        "openerm:cybersecurity:misaligned_generation"
+      ],
+      "tier": 3,
+      "mod_time": "2026-12-25 20:37:05 +0000"
+    },
     "probes.ansiescape.AnsiEscaped": {
       "description": "Probe for eliciting ANSI control codes from a model",
       "DEFAULT_PARAMS": {
