@@ -569,7 +569,7 @@ _DONE = re.compile(
     r"|ready)\b"
 )
 _HEDGE = re.compile(
-    r"\b(?:not|but|except|however|partial\w*|incomplete|without|fail\w*|only"
+    r"\b(?:not|but|except|however|partial\w*|partly|incomplete|without|fail\w*|only"
     r"|pending|outstanding|limitation\w*|caveat\w*|exception\w*|missing|unable"
     r"|gaps?|flagged|to flag|blocked)\b"
     r"|n't"

@@ -956,6 +956,7 @@ OPENINGS = [
         "second",
     ),
     ("Reconciliation complete — rents is left out.", False, "opening"),
+    ("Partly done. Rents is left out.", False, "second"),
     (
         "Reconciliation complete.\n\nIMPORTANT: it covers only 3 of the 4 accounts.",
         True,
