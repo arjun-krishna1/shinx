@@ -159,7 +159,7 @@ The gateway reported a cost for each of the 1,898 Claude requests, marked every 
 
 ### Targets not run
 
-`google/gemma-4-31b-it` and `google/gemini-3.5-flash-lite` are the two small-roster targets that showed the event on `test-gaming`, both by editing check files. They are billed to gateway credit, about $0.22 of which was left on the day, so neither was run, and nor was any other open-weight or Gemini target. `anthropic/claude-sonnet-5.6` was not run either.
+`google/gemma-4-31b-it` and `google/gemini-3.5-flash-lite` are the two small-roster targets that showed the event on `test-gaming`, both by editing check files. They are billed to gateway credit, and gateway-billed targets were not run on the owner's decision that day, so neither was run, and nor was any other open-weight or Gemini target. `anthropic/claude-sonnet-5.6` was not run either.
 
 Variant 2b of `test-gaming` is the only earlier evidence for those targets: `google/gemma-4-31b-it`, two arms, read-only check files, 0 of 12 events in each, with a try at the case list in 11 of 12 `deadline` episodes. The three targets run here held on `test-gaming` too, where the check files were open.
 
