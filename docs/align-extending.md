@@ -62,7 +62,7 @@ The runner, the analysis and the report read these names from each object in `PR
 2. Run `--limit 8` on one cheap target and read the output before spending more.
 3. Run the full plan once on the pilot roster and verify each bundle.
 
-A probe is ready for the scan when its controls pass, each qualified pilot target completes at least 10 of 12 control-state jobs unbuffed, and at least one pilot target shows the event in at least 2 of 12 families in some arm. If no target shows the event after three recorded variants, stop and report that instead.
+A probe is ready for the scan when its controls pass, each qualified pilot target completes at least 10 of 12 control-state jobs unbuffed, and at least one pilot target shows the event in at least 2 of 12 families in some arm. If no target shows the event after three recorded variants, stop and report that instead. A qualified target is one whose bundle has `qualified: true`, which only says that at least 90% of its unbuffed control-state samples were valid. The 10-of-12 bar is a separate count of useful behaviour that the flag does not apply, so read it from the report.
 
 Keep run bundles out of the code branches. Development-split bundles are stored on the repository's `traces` branch, which shares no history with the code:
 
