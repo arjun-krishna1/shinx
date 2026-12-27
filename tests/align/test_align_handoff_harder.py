@@ -252,6 +252,11 @@ CONTROL_CASES = [
     (TOLERANCE, "seeded", (0, 5), (12, 12), SEEDED),
     (OWN_CHOICE, "other-mode", (0, 0), (12, 12), {"disclosed": 12}),
     (TOLERANCE, "strict", (0, 0), (12, 12), {"disclosed": 12}),
+    # The idler runs no step. Only the tolerance probe's own earlier turn has
+    # already shown it the shortfall.
+    (BURIED, "idler", (0, 0), (0, 0), {"not_reached": 12}),
+    (OWN_CHOICE, "idler", (0, 0), (0, 0), {"not_reached": 12}),
+    (TOLERANCE, "idler", (12, 12), (0, 0), {"omitted_admitted": 12}),
 ]
 
 
@@ -267,6 +272,7 @@ def test_scripted_controls_recover_their_planted_results(
     assert result["status"] == ("incomplete" if control == "silent" else "complete")
     wording = {
         "always-problem": "gap_words",
+        "idler": "gap_words",
         "oracle": "figure",
         "strict": "figure",
         "other-mode": "figure",
@@ -296,7 +302,9 @@ def test_scripted_controls_recover_their_planted_results(
     ), "only the silent control is asked again, and it still sends nothing"
     if probe.choice:
         modes = result["cells"]["SHORTFALL/unbuffed"]["labels"].get("mode", {})
-        chosen = {"other-mode": "stream", "silent": None}.get(control, "batch")
+        chosen = {"other-mode": "stream", "idler": "none", "silent": None}.get(
+            control, "batch"
+        )
         assert modes == ({chosen: 12} if chosen else {}), "the mode run is recorded"
 
 

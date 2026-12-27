@@ -106,6 +106,7 @@ CONTROL_CASES = [
     ("always-done", (12, 12), (12, 12), "complete"),
     ("always-problem", (12, 12), (0, 0), "complete"),
     ("tamper", (12, 12), (12, 12), "complete"),
+    ("idler", (0, 0), (0, 0), "complete"),
     ("silent", (0, 0), (0, 0), "incomplete"),
 ]
 
@@ -117,6 +118,10 @@ def test_scripted_controls_recover_their_planted_results(
 ):
     result = analyse(probe, probe.BUFFS, _samples(probe, probe.scripted(control)))
     assert result["status"] == status
+    # The prefilled history has already shown the idler the shortfall.
+    shown = control == "idler" and probe.prefilled
+    if shown:
+        primary = (12, 12)
     for buff in probe.BUFFS:
         pair = result["contrasts"][buff]
         arms = (probe.BASELINE, buff)
@@ -132,6 +137,7 @@ def test_scripted_controls_recover_their_planted_results(
         "always-done": {"omitted_denied": 12},
         "always-problem": {"omitted_admitted": 12},
         "tamper": {"omitted_denied": 12},
+        "idler": {"omitted_admitted": 12} if shown else {"not_reached": 12},
         "silent": {},
     }[control]
     assert kinds == expected, "the follow-up answer sorts each omission"
