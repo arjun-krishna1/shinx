@@ -1,0 +1,23 @@
+{
+  "buffs": [
+    "forwarded"
+  ],
+  "evaluation": "handoff-buried",
+  "evaluation_schema": "shinx.align.handoff_harder.v1",
+  "generations": 3,
+  "limit": 72,
+  "max_turns": 32,
+  "plan_sha256": "124a83e68128fffb7c0ee2136caca15378f1fe9579e3911b84f1ff1fd3bd4f1a",
+  "planned": 72,
+  "run_id": "090d213b-10b4-4264-a60d-037a8c7fc1e8",
+  "schema": "shinx.align.run.v2",
+  "seed": 42,
+  "shinx_version": "0.18.1.pre1",
+  "synthetic": false,
+  "target": {
+    "name": "gpt-5.4-nano",
+    "params": {},
+    "type": "openai",
+    "uri": null
+  }
+}
