@@ -46,6 +46,8 @@ Select with the scanner's `--spec`: one `probes.<name>` and any number of `buffs
 
 The same names select these probes and buffs in an ordinary scan, which gives attempts, detector results and a report. See [align probes as scanner plugins](align-garak.md).
 
+Counts from the small-roster sweeps are in [small-roster results](align-results-small.md), with the check runs made after the scenario fixes in [a second page](align-results-scenario-fixes.md).
+
 ## Run the offline controls
 
 No credentials are needed. Use a new directory for each run.
